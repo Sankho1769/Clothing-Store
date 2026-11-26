@@ -24,16 +24,16 @@ The digital flagship fuses:
 
 ## 2. VERIFIED PRODUCT CAPABILITIES & LIVE SCREENSHOTS
 
-### 2.1 Scroll-Controlled Cinematic Fashion Hero
-Features a sticky viewport stage tracking scroll progress to transform featured garments across a 3-act runway narrative with zero header overlap, zero black voids, and responsive clearance:
+### 2.1 Option D Adaptive Cinematic Hybrid Hero
+Features a sticky viewport stage tracking scroll progress across a 140vh–150vh track with dual-drive navigation (scroll + clickable tabs `01 WOMEN`, `02 MEN`, `03 KIDS`, `04 ARCHIVE`) on a vibrant Pink & Lemon palette canvas, zero header overlap, and zero solid black voids:
 
-| Act I: Women's Silk Trench (Desktop) | Act II: Men's Wool Blazer in Lemon |
+| Act I: Women's Runway (Belted Trench Coat) | Act II: Men's Sartorial (Relaxed Blazer) |
 | :---: | :---: |
-| ![Act I Silk Trench](assets/screenshots/step_60_shot_1_desktop-01-hero-initial-act1.png) | ![Act II Wool Blazer](assets/screenshots/step_60_shot_3_desktop-03-hero-50pct.png) |
+| ![Act I Women](assets/screenshots/option-d-01-women-hero.png) | ![Act II Men](assets/screenshots/option-d-02-men-hero.png) |
 
-| Act III: Runway Finale Archive | Mobile Initial Viewport (390px) |
+| Act III: Kids' Atelier (Lightweight Jacket) | Act IV: Runway Archive ("WEAR IT YOUR WAY.") |
 | :---: | :---: |
-| ![Act III Runway Finale](assets/screenshots/step_60_shot_5_desktop-05-hero-final-actions.png) | ![Mobile Runway Initial](assets/screenshots/step_62_shot_1_mobile-01-hero-initial.png) |
+| ![Act III Kids](assets/screenshots/option-d-03-kids-hero.png) | ![Act IV Archive](assets/screenshots/option-d-04-archive-hero.png) |
 
 ---
 
@@ -42,16 +42,16 @@ Interactive pulsing hotspot pins overlaid on editorial runway photography, provi
 
 | Shoppable Runway Lookbook with Pins | Mobile Responsive Experience (390px) |
 | :---: | :---: |
-| ![Shoppable Lookbook](assets/screenshots/lookbook-hotspots.png) | ![Mobile Runway](assets/screenshots/homepage-mobile.png) |
+| ![Shoppable Lookbook](assets/screenshots/lookbook-hotspots.png) | ![Mobile Runway](assets/screenshots/option-d-07-mobile-hero.png) |
 
 ---
 
-### 2.3 Dedicated 3D Garment Atelier
-Flagship garments feature an interactive 3D WebGL stage allowing 360-degree rotation, zoom inspection, colorway preview, and an accessible 2D photo fallback:
+### 2.3 Multi-Angle Studio Photography & Macro Textile Zoom
+Customer-facing PDP replaces procedural 3D lathe meshes with a multi-angle studio photography gallery (Perspectives 01–04) and an interactive macro textile inspection zoom modal:
 
-| Interactive 3D WebGL Inspection (Desktop) | Shopping Bag Slide-Over Drawer |
+| PDP Multi-Angle Studio Gallery | Editorial Craftsmanship & Textile Showcase |
 | :---: | :---: |
-| ![3D Garment Stage](assets/screenshots/product-3d-desktop.png) | ![Bag Drawer](assets/screenshots/bag-drawer-open.png) |
+| ![PDP Studio Gallery](assets/screenshots/option-d-06-pdp-multiangle-gallery.png) | ![Craftsmanship Showcase](assets/screenshots/option-d-05-editorial-craftsmanship.png) |
 
 ---
 

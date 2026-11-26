@@ -15,8 +15,8 @@
 
 <br/>
 
-### 📸 ACTUAL REDESIGNED STOREFRONT (VERIFIED AT `http://localhost:3000`)
-![Pink & Lemon Scroll-Controlled Fashion Hero](assets/screenshots/step_40_shot_1_v2-act-I.png)
+### 📸 ACTUAL REDESIGNED STOREFRONT (OPTION D VERIFIED AT `http://localhost:3000`)
+![Option D Adaptive Cinematic Hybrid Hero](assets/screenshots/option-d-01-women-hero.png)
 
 <br/>
 
@@ -29,44 +29,46 @@
 
 ---
 
-## ✦ REBUILT CINEMATIC FASHION EXPERIENCES & CRITICAL HERO FIXES
+## ✦ APPROVED OPTION D ADAPTIVE CINEMATIC HYBRID HERO & COMMERCIAL SANITIZATION
 
-In accordance with haute-couture digital art direction and rigorous frontend engineering, the hero architecture has been completely rebuilt with verified sticky viewport pinning, continuous interpolation, zero header overlap, and zero black voids:
+In accordance with haute-couture digital art direction, commercial integrity standards, and rigorous frontend engineering, the storefront features the approved **Option D Adaptive Cinematic Hybrid Hero** on a pure white / soft neutral canvas, fully eliminating solid black voids and replacing customer-facing procedural 3D meshes with multi-angle studio photography:
 
-### 1. Scroll-Controlled Cinematic Fashion Hero (3-Act Runway Sequence)
-The hero uses native CSS sticky positioning (`sticky top-16 sm:top-20 h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)]`) with zero scroll hijacking or wheel interception, naturally unlocking as the user advances through the 3-act runway:
-- **Root Cause Fix:** Changed `overflow-x: hidden` to `overflow-x: clip` on `<body>` and `<main>`, preserving viewport sticky pinning across Chromium and WebKit.
-- **Header Clearance:** Pinned immediately beneath the 64px/80px sticky header with zero overlap or clipping.
-- **Act I (0% to 36%):** Women's Haute Couture — Sculptural Mulberry Silk Trench Coat in fluid Parisian drape with signature Lemon interior bindings.
-- **Act II (32% to 69%):** Men's Sartorial Atelier — Double-faced Tasmanian Virgin Wool Blazer with natural horn buttons in Lemon Yellow campaign surface.
-- **Act III (65% to 100%):** Grand Runway Finale — Complete 96-piece archive discovery with multi-department action grid (`SHOP WOMEN`, `SHOP MEN`, `SHOP KIDS`, `VIEW FULL ARCHIVE`).
-- **Direct Store Access:** Prominent "SKIP TO STORE" button with `scroll-mt-24` anchor smoothly navigates directly to storefront content.
+### 1. Option D Adaptive Cinematic Hybrid Hero (4-Stage Runway)
+The hero uses native CSS sticky positioning (`sticky top-16 sm:top-20 h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)]`) with dual-drive navigation (smooth 140vh–150vh scroll progression and direct interactive tab switching):
+- **Luminous Pink & Lemon Palette:** Pure White canvas (`#FFFFFF`), Soft Neutral (`#FAFAFA`), Signature Pink (`#F43F91`), and Lemon Yellow (`#FFE51A`). Zero black voids or empty backgrounds.
+- **Act I: Women's Haute Couture (0% to 26%):** Belted Trench Coat with structured raglan sleeves and signature Lemon interior seam bindings.
+- **Act II: Men's Sartorial Atelier (26% to 52%):** Relaxed Wool-Style Blazer in an unstructured silhouette with Lemon Yellow campaign framing.
+- **Act III: Kids' Atelier (52% to 78%):** Kids' Lightweight Jacket in lightweight gabardine with playful Pink & Lemon accents.
+- **Act IV: Spring/Summer 2026 Archive Finale (78% to 100%):** Grand Runway Archive ("WEAR IT YOUR WAY.") with direct department access (`SHOP WOMEN`, `SHOP MEN`, `SHOP KIDS`, `VIEW FULL ARCHIVE`).
+- **Dual-Drive Navigation:** Clickable tabs (`01 WOMEN`, `02 MEN`, `03 KIDS`, `04 ARCHIVE`) for instant jumping, plus smooth bounded scroll release.
+- **Direct Store Access:** Prominent "SKIP TO STORE" button smoothly scrolls to `#storefront-content` (`scroll-mt-24`).
 
-| Act I: Women's Haute Couture (Mulberry Silk) | Act II: Men's Sartorial Atelier (Tasmanian Wool) |
+| Act I: Women's Runway (Belted Trench Coat) | Act II: Men's Sartorial (Relaxed Blazer) |
 | :---: | :---: |
-| ![Act I Silk Trench](assets/screenshots/step_60_shot_1_desktop-01-hero-initial-act1.png) | ![Act II Wool Blazer](assets/screenshots/step_60_shot_3_desktop-03-hero-50pct.png) |
+| ![Act I Women](assets/screenshots/option-d-01-women-hero.png) | ![Act II Men](assets/screenshots/option-d-02-men-hero.png) |
 
-| Act III: Spring/Summer 2026 Runway Finale | Mobile Viewport (390px) |
+| Act III: Kids' Atelier (Lightweight Jacket) | Act IV: Runway Archive ("WEAR IT YOUR WAY.") |
 | :---: | :---: |
-| ![Act III Runway Finale](assets/screenshots/step_60_shot_5_desktop-05-hero-final-actions.png) | ![Mobile Runway Initial](assets/screenshots/step_62_shot_1_mobile-01-hero-initial.png) |
+| ![Act III Kids](assets/screenshots/option-d-03-kids-hero.png) | ![Act IV Archive](assets/screenshots/option-d-04-archive-hero.png) |
 
 ---
 
-### 2. Shoppable Runway Lookbook & Interactive Garment Hotspots
-Full-bleed editorial runway photography featuring interactive pulsing hotspot pins. Clicking or tapping any pin reveals real-time garment specs, localized multi-currency pricing, and one-click navigation to the product:
+### 2. Multi-Angle Studio Photography Gallery & Macro Textile Inspection
+In line with commercial fashion standards, customer-facing procedural lathe 3D meshes have been removed from the Product Detail Page and homepage:
+- **PDP Studio Gallery:** High-resolution multi-angle photography (Perspectives 01–04), active colorway indicators, and one-click **Inspect Textile (Macro Zoom)** modal.
+- **Homepage Craftsmanship Showcase:** Replaced WebGL mesh demonstration with the **Editorial Craftsmanship & Textile Showcase** (*Anatomy of Contemporary Luxury*) featuring interactive angle switching and 4X weave zoom.
+- Internal `src/components/3d/` is preserved for future photogrammetry GLB model assets.
 
-| Shoppable Runway Lookbook with Pins | Mobile Responsive Experience (390px) |
+| Multi-Angle Studio PDP Gallery | Editorial Craftsmanship Showcase |
 | :---: | :---: |
-| ![Shoppable Lookbook](assets/screenshots/lookbook-hotspots.png) | ![Mobile Runway](assets/screenshots/homepage-mobile.png) |
+| ![PDP Studio Gallery](assets/screenshots/option-d-06-pdp-multiangle-gallery.png) | ![Craftsmanship Showcase](assets/screenshots/option-d-05-editorial-craftsmanship.png) |
 
 ---
 
-### 3. Dedicated 3D Garment Atelier & Interactive Inspection Stage
-Real-time 3D WebGL garment inspection is preserved in its appropriate context: an interactive Atelier Showcase allowing 360° orbital rotation, real-time colorway switching (Signature Pink, Lemon Yellow, Ink Black, Pure White), and accessible 2D photo fallback:
-
-| Interactive 3D WebGL Inspection (Desktop) | Shopping Bag Slide-Over Drawer |
-| :---: | :---: |
-| ![3D Garment Stage](assets/screenshots/product-3d-desktop.png) | ![Bag Drawer](assets/screenshots/bag-drawer-open.png) |
+### 3. Commercial Sanitation & Demonstration Disclosures
+- **Sanitized Product Copy:** Removed all unverified textile and luxury claims ("Mulberry silk 22 Momme", "Tasmanian Wool Super 150s", "GOTS certified"). Replaced with honest sample attributes ("Sample Woven Silk-Style Twill", "Sample Suiting Wool-Style Blend", "Demonstration model").
+- **Demonstration Disclosures:** Clear notices in the footer and checkout: *"Development preview. Products, pricing and checkout are currently for demonstration purposes."*
+- **Engineering Integrity:** Checkout idempotency powered by standard `crypto.randomUUID()`. Mock limitations honestly documented.
 
 ---
 

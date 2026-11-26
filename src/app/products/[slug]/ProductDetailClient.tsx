@@ -2,8 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
-import { Heart, ShieldCheck, RefreshCw, Globe, Check } from "lucide-react";
+import { Heart, ShieldCheck, RefreshCw, Globe, Check, ZoomIn, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { Product } from "@/lib/commerce/types";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 import { SizeGuideModal } from "@/components/product/SizeGuideModal";
@@ -11,24 +10,6 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { useCartStore } from "@/lib/store/useCartStore";
 import { useWishlistStore } from "@/lib/store/useWishlistStore";
 import { useMarketStore } from "@/lib/store/useMarketStore";
-
-// Dynamic import for GarmentViewer3D to isolate WebGL bundle and optimize initial load
-const GarmentViewer3D = dynamic(
-  () => import("@/components/3d/GarmentViewer3D").then((mod) => mod.GarmentViewer3D),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="w-full aspect-[4/5] bg-brand-neutral flex items-center justify-center border border-brand-border">
-        <div className="flex flex-col items-center gap-2">
-          <div className="w-7 h-7 border-2 border-brand-pink border-t-transparent rounded-full animate-spin" />
-          <span className="text-[10px] text-brand-black uppercase tracking-widest font-semibold">
-            Initializing 3D Garment...
-          </span>
-        </div>
-      </div>
-    ),
-  }
-);
 
 interface ProductDetailClientProps {
   product: Product;
@@ -39,6 +20,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   const [selectedSize, setSelectedSize] = useState(product.sizes[0] || "M");
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
   const [addedAnimation, setAddedAnimation] = useState(false);
 
   const addItem = useCartStore((s) => s.addItem);
@@ -92,36 +74,56 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
           
-          {/* Left Column: 3D Garment Stage or Multi-angle Photography (7 cols) */}
+          {/* Left Column: Multi-Angle Studio Photography Gallery (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
-            {product.has3DModel ? (
-              <GarmentViewer3D
-                colorHex={selectedColor.hex}
-                staticFallbackImage={product.images[activeImageIndex] || product.images[0]}
-                title={product.title}
-                modelType={product.model3DType}
+            <div className="relative w-full aspect-[4/5] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border group">
+              <img
+                src={product.images[activeImageIndex] || product.images[0]}
+                alt={`${product.title} - ${selectedColor.name}`}
+                className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
               />
-            ) : (
-              <div className="w-full aspect-[4/5] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border">
-                <img
-                  src={product.images[activeImageIndex] || product.images[0]}
-                  alt={product.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
 
-            {/* Thumbnail Navigation Strip */}
+              {/* Angle & Perspective Badge */}
+              <div className="absolute top-4 left-4 z-10">
+                <span className="px-2.5 py-1 bg-brand-black text-white text-[10px] font-bold tracking-widest uppercase shadow-subtle">
+                  PERSPECTIVE 0{activeImageIndex + 1} • STUDIO CAPTURE
+                </span>
+              </div>
+
+              {/* Colorway Indicator */}
+              <div className="absolute top-4 right-4 z-10 flex items-center gap-1.5 px-2.5 py-1 bg-white/95 backdrop-blur-sm border border-brand-border text-[10px] font-bold text-brand-black shadow-subtle">
+                <span className="w-2.5 h-2.5 rounded-full border border-black/20" style={{ backgroundColor: selectedColor.hex }} />
+                <span>{selectedColor.name}</span>
+              </div>
+
+              {/* Inspect Textile Button */}
+              <button
+                onClick={() => setIsZoomModalOpen(true)}
+                className="absolute bottom-4 right-4 z-10 px-3 py-2 bg-white/95 hover:bg-brand-lemon text-brand-black text-[11px] font-bold tracking-wider uppercase border border-brand-border shadow-subtle flex items-center gap-1.5 transition-colors"
+                aria-label="Inspect textile and macro fabric weave in high resolution"
+              >
+                <ZoomIn size={14} />
+                <span>INSPECT TEXTILE</span>
+              </button>
+            </div>
+
+            {/* Thumbnail Navigation Strip with perspective tags */}
             <div className="flex gap-3 overflow-x-auto pb-2">
               {product.images.map((img, idx) => (
                 <button
                   key={idx}
                   onClick={() => setActiveImageIndex(idx)}
-                  className={`w-20 aspect-[3/4] flex-shrink-0 border overflow-hidden transition-all ${
-                    activeImageIndex === idx ? "border-brand-pink ring-1 ring-brand-pink" : "border-neutral-200 opacity-70 hover:opacity-100"
+                  className={`w-20 aspect-[3/4] flex-shrink-0 border overflow-hidden transition-all relative ${
+                    activeImageIndex === idx
+                      ? "border-brand-pink ring-2 ring-brand-pink"
+                      : "border-neutral-200 opacity-70 hover:opacity-100"
                   }`}
+                  aria-label={`View perspective ${idx + 1}`}
                 >
-                  <img src={img} alt={`${product.title} angle ${idx + 1}`} className="w-full h-full object-cover" />
+                  <img src={img} alt={`${product.title} perspective ${idx + 1}`} className="w-full h-full object-cover" />
+                  <span className="absolute bottom-0 inset-x-0 bg-black/60 text-[8px] font-bold text-white text-center py-0.5 uppercase">
+                    0{idx + 1}
+                  </span>
                 </button>
               ))}
             </div>
@@ -296,6 +298,69 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
         onClose={() => setSizeGuideOpen(false)}
         department={product.department}
       />
+
+      {/* Textile Macro Zoom Modal */}
+      {isZoomModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="High-resolution textile inspection"
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col justify-between p-4 sm:p-8"
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between text-white pb-4 border-b border-white/20">
+            <div>
+              <span className="text-[10px] font-bold text-brand-lemon uppercase tracking-widest block">
+                TEXTILE INSPECTION • {product.title}
+              </span>
+              <span className="text-xs text-neutral-300">
+                {product.material} — Perspective 0{activeImageIndex + 1}
+              </span>
+            </div>
+            <button
+              onClick={() => setIsZoomModalOpen(false)}
+              className="p-2 text-white hover:text-brand-pink transition-colors"
+              aria-label="Close textile inspection modal"
+            >
+              <X size={24} />
+            </button>
+          </div>
+
+          {/* High-Resolution Zoom Stage */}
+          <div className="flex-1 flex items-center justify-center overflow-hidden my-4">
+            <img
+              src={product.images[activeImageIndex] || product.images[0]}
+              alt={`${product.title} macro inspection`}
+              className="max-h-[75vh] w-auto max-w-full object-contain shadow-2xl"
+            />
+          </div>
+
+          {/* Footer Controls */}
+          <div className="flex items-center justify-between pt-4 border-t border-white/20 text-white">
+            <div className="flex gap-2">
+              {product.images.map((img, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setActiveImageIndex(idx)}
+                  className={`w-12 h-12 border overflow-hidden ${
+                    activeImageIndex === idx ? "border-brand-pink ring-2 ring-brand-pink" : "border-white/30 opacity-60"
+                  }`}
+                  aria-label={`Switch to perspective 0${idx + 1}`}
+                >
+                  <img src={img} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={() => setIsZoomModalOpen(false)}
+              className="px-5 py-2.5 bg-brand-pink text-white text-xs font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors"
+            >
+              Close Inspection
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

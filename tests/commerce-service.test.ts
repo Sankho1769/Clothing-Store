@@ -21,8 +21,7 @@ describe("CommerceService Unit & Integration Tests", () => {
   it("should retrieve flagship product by slug with complete variant matrix", () => {
     const trench = CommerceService.getProductBySlug("sculptural-silk-trench-coat");
     expect(trench).toBeDefined();
-    expect(trench?.title).toBe("Sculptural Silk Trench Coat");
-    expect(trench?.has3DModel).toBe(true);
+    expect(trench?.title).toBe("Belted Trench Coat");
     expect(trench?.basePriceUSD).toBe(68000); // $680.00
     expect(trench?.variants.length).toBeGreaterThan(0);
   });

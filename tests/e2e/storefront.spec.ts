@@ -23,7 +23,7 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
 
     // Verify Act I of Runway Hero is rendered
     await expect(page.getByText("WOMEN'S HAUTE COUTURE", { exact: true })).toBeVisible();
-    await expect(page.getByText("Sculptural Silk Trench Coat").first()).toBeVisible();
+    await expect(page.getByText("Belted Trench Coat").first()).toBeVisible();
 
     // Verify no unexpected console errors occurred during initial render
     expect(consoleErrors.filter((e) => !e.includes("favicon"))).toHaveLength(0);
@@ -52,10 +52,10 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await act2Button.click();
     await page.waitForTimeout(500);
 
-    // 4. Jump to Act III (Runway Finale)
-    const act3Button = page.getByRole("button", { name: /Jump to ACT III:/i });
-    await expect(act3Button).toBeVisible();
-    await act3Button.click();
+    // 4. Jump to Act IV (Runway Finale)
+    const act4Button = page.getByRole("button", { name: /Jump to ACT IV:/i });
+    await expect(act4Button).toBeVisible();
+    await act4Button.click();
     await page.waitForTimeout(600);
     await expect(page.getByText("WEAR IT YOUR WAY.")).toBeVisible();
 
@@ -95,9 +95,9 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     }
   });
 
-  test("Product Details Page renders 3D stage and adds piece to shopping bag", async ({ page }) => {
+  test("Product Details Page renders multi-angle gallery and adds piece to shopping bag", async ({ page }) => {
     await page.goto("/products/sculptural-silk-trench-coat");
-    await expect(page.getByRole("heading", { name: "Sculptural Silk Trench Coat" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Belted Trench Coat" })).toBeVisible();
 
     // Select Size S
     const sizeButton = page.getByRole("button", { name: "S", exact: true });
@@ -115,7 +115,7 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     // Open shopping bag page
     await page.goto("/bag");
     await expect(page.getByRole("heading", { name: /Shopping Bag/i })).toBeVisible();
-    await expect(page.getByText("Sculptural Silk Trench Coat").first()).toBeVisible();
+    await expect(page.getByText("Belted Trench Coat").first()).toBeVisible();
   });
 
   test("Command Menu modal opens with search functionality", async ({ page }) => {
@@ -128,8 +128,8 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await expect(searchInput).toBeVisible();
 
     // Type query
-    await searchInput.fill("silk");
-    await expect(page.getByText(/Sculptural Silk Trench Coat/i).first()).toBeVisible();
+    await searchInput.fill("trench");
+    await expect(page.getByText(/Belted Trench Coat/i).first()).toBeVisible();
   });
 
   test("Simulated checkout flow navigates to order confirmation", async ({ page }) => {

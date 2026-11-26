@@ -34,14 +34,16 @@ Strictly adheres to Anti-Vibe-Coding standards. Eliminates generic AI gradients 
 
 ## 3. SPECIFIC SYSTEM REQUIREMENTS
 
-### `REQ-HERO-01`: Scroll-Controlled Cinematic Fashion Hero
-- Sticky viewport container with zero scroll hijacking or wheel interception.
+### `REQ-HERO-01`: Option D Adaptive Cinematic Hybrid Hero
+- Sticky viewport container pinned at `top-16 sm:top-20` with zero scroll hijacking.
+- Dual-drive navigation: clickable/swipeable department tabs (`01 WOMEN`, `02 MEN`, `03 KIDS`, `04 ARCHIVE`) and bounded 140vh–150vh scroll-linked transitions.
+- Luminous Pink & Lemon palette canvas (Pure White `#FFFFFF`, Soft Neutral `#FAFAFA`, Signature Pink `#F43F91`, Lemon Yellow `#FFE51A`), strictly avoiding dark black voids.
 - 4-Act bounded runway sequence:
-  - Act I: Women's Haute Couture (Mulberry Silk Trench).
-  - Act II: Men's Sartorial Atelier (Tasmanian Wool Blazer in Lemon).
-  - Act III: Junior Atelier (Weatherproof Organic Mini Trench).
-  - Act IV: Grand Runway Finale (All 96 pieces & department navigation).
-- "Skip to Store" button allowing instant jump to collection catalog.
+  - Act I: Women's Haute Couture (Belted Trench Coat in sample woven twill).
+  - Act II: Men's Sartorial Atelier (Relaxed Wool-Style Blazer in Lemon framing).
+  - Act III: Kids' Atelier (Kids' Lightweight Jacket in sample cotton gabardine).
+  - Act IV: Grand Runway Archive (All 96 pieces & 4-department portals).
+- "Skip to Store" button allowing instant smooth scroll to `#storefront-content`.
 
 ### `REQ-MARQ-01`: Accessible Text & Image Marquees
 - Infinite CSS hardware-accelerated translation (`@keyframes marquee`).
@@ -57,12 +59,13 @@ Strictly adheres to Anti-Vibe-Coding standards. Eliminates generic AI gradients 
 
 ### `REQ-FEAT-02`: Multi-Department Catalog Browsing
 - Complete 96-piece demonstration catalog with Women (36), Men (36), and Kids (24).
+- Sanitized copywriting with honest sample attributes and demonstration disclosures.
 - Instant client-side filtering by category and sorting by price or arrival date.
 
-### `REQ-FEAT-03`: Interactive 3D WebGL Garment Viewer
-- Three.js / React Three Fiber canvas with OrbitControls (360° rotation, constrained elevation).
-- Real-time colorway switching (Signature Pink, Lemon Yellow, Ink Black, Pure White).
-- Accessible 2D photo fallback toggle and keyboard accessibility (`Left/Right`, `R`, `F`).
+### `REQ-FEAT-03`: Multi-Angle Studio Photography & Macro Textile Zoom
+- Replaces customer-facing procedural lathe 3D meshes with multi-angle studio photography gallery (Perspectives 01–04).
+- Interactive high-resolution macro textile weave inspection modal with 4X zoom.
+- Internal `src/components/3d/` retained for future photogrammetry GLB models.
 
 ### `REQ-FEAT-04`: Instant Command Menu Search (`Cmd+K`)
 - Fuzzy substring search across product titles, descriptions, and materials.

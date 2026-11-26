@@ -77,11 +77,16 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom Legal & Security Notice */}
+        {/* Bottom Legal & Demonstration Disclosure Notice */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between text-[11px] text-neutral-500 space-y-4 md:space-y-0">
-          <p>© {new Date().getFullYear()} PINK &amp; LEMON FLAGSHIP ATELIER. ALL RIGHTS RESERVED.</p>
+          <div>
+            <p>© {new Date().getFullYear()} PINK &amp; LEMON FLAGSHIP ATELIER. ALL RIGHTS RESERVED.</p>
+            <p className="text-neutral-400 mt-1">
+              Development preview. Products, pricing and checkout are currently for demonstration purposes.
+            </p>
+          </div>
           <div className="flex space-x-6">
-            <span className="text-neutral-400">Phase 1 Authorized Frontend Prototype</span>
+            <span className="text-neutral-400">Phase 1 Commercial Prototype</span>
             <Link href="/support" className="hover:text-neutral-300">Privacy Policy</Link>
             <Link href="/support" className="hover:text-neutral-300">Terms of Service</Link>
             <Link href="/support" className="hover:text-neutral-300">Security Disclosure</Link>

@@ -11,7 +11,7 @@ import { TextMarquee } from "@/components/marquee/TextMarquee";
 import { ImageMarquee } from "@/components/marquee/ImageMarquee";
 import { StickyStorytelling } from "@/components/home/StickyStorytelling";
 import { ShoppableLookbook } from "@/components/home/ShoppableLookbook";
-import { Atelier3DShowcase } from "@/components/home/Atelier3DShowcase";
+import { EditorialCraftsmanshipShowcase } from "@/components/home/EditorialCraftsmanshipShowcase";
 
 export default function HomePage() {
   const allProducts = CommerceService.getProducts();
@@ -184,8 +184,8 @@ export default function HomePage() {
       {/* 7. SHOPPABLE EDITORIAL RUNWAY LOOKBOOK */}
       <ShoppableLookbook />
 
-      {/* 8. DEDICATED 3D GARMENT ATELIER INSPECTION SHOWCASE */}
-      <Atelier3DShowcase />
+      {/* 8. DEDICATED EDITORIAL CRAFTSMANSHIP & TEXTILE SHOWCASE */}
+      <EditorialCraftsmanshipShowcase />
 
       {/* 9. BESTSELLING PIECES GRID */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">

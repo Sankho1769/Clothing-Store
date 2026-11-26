@@ -35,29 +35,26 @@ This Master Engineering Audit and Implementation Report documents the complete d
 
 ---
 
-## 2. VERIFIED FASHION RUNWAY ACTS & OUTLOOK TRANSFORMATION
+## 2. VERIFIED OPTION D ADAPTIVE CINEMATIC HYBRID HERO & EVIDENCE MATRIX
 
 | Act | Department | Featured Piece & Materials | Live Localized Price | Screenshot Reference |
 | :--- | :--- | :--- | :--- | :--- |
-| **ACT I** | Women's Haute Couture | Sculptural Silk Trench Coat (100% Mulberry Silk • 22 Momme) | `$680.00` | [step_60_shot_1_desktop-01-hero-initial-act1.png](assets/screenshots/step_60_shot_1_desktop-01-hero-initial-act1.png) |
-| **ACT II** | Men's Sartorial Atelier | Architectural Wool Blazer (100% Tasmanian Virgin Wool • Super 150s) | `$540.00` | [step_60_shot_3_desktop-03-hero-50pct.png](assets/screenshots/step_60_shot_3_desktop-03-hero-50pct.png) |
-| **ACT III** | Grand Runway Archive | Complete 96-Piece SS26 Capsule Archive (Women, Men, Kids) | `$680.00` | [step_60_shot_5_desktop-05-hero-final-actions.png](assets/screenshots/step_60_shot_5_desktop-05-hero-final-actions.png) |
+| **ACT I** | Women's Haute Couture | Belted Trench Coat (Sample Woven Silk-Style Twill • Cupro Blend) | `$680.00` | [option-d-01-women-hero.png](assets/screenshots/option-d-01-women-hero.png) |
+| **ACT II** | Men's Sartorial Atelier | Relaxed Wool-Style Blazer (Sample Suiting Wool-Style Blend) | `$520.00` | [option-d-02-men-hero.png](assets/screenshots/option-d-02-men-hero.png) |
+| **ACT III** | Kids' Atelier | Kids' Lightweight Jacket (Sample Cotton-Blend Gabardine) | `$210.00` | [option-d-03-kids-hero.png](assets/screenshots/option-d-03-kids-hero.png) |
+| **ACT IV** | Grand Runway Archive | Complete 96-Piece SS26 Capsule Archive ("WEAR IT YOUR WAY.") | `$680.00` | [option-d-04-archive-hero.png](assets/screenshots/option-d-04-archive-hero.png) |
 
-### 2.1 Complete Mandatory Visual Evidence Matrix
+### 2.1 Complete Option D Mandatory Visual Evidence Matrix
 
 | Viewport & Stage | Screenshot Description | Evidence Path |
 | :--- | :--- | :--- |
-| **Desktop Initial (1440px)** | Initial hero render at scroll = 0 (Act I: Women's Haute Couture) | [desktop-01-initial](assets/screenshots/step_60_shot_1_desktop-01-hero-initial-act1.png) |
-| **Desktop 25% Scroll** | Hero pinned cleanly beneath 80px header with zero black void | [desktop-02-25pct](assets/screenshots/step_60_shot_2_desktop-02-hero-25pct.png) |
-| **Desktop 50% Scroll** | Act II: Men's Sartorial Atelier in Lemon Yellow campaign palette | [desktop-03-50pct](assets/screenshots/step_60_shot_3_desktop-03-hero-50pct.png) |
-| **Desktop 75% Scroll** | Act III: Spring/Summer 2026 Archive ("WEAR IT YOUR WAY.") | [desktop-04-75pct](assets/screenshots/step_60_shot_4_desktop-04-hero-75pct.png) |
-| **Desktop Final Hero** | Full 4-department action grid (`SHOP WOMEN`, `MEN`, `KIDS`, `ARCHIVE`) | [desktop-05-actions](assets/screenshots/step_60_shot_5_desktop-05-hero-final-actions.png) |
-| **Desktop Hero Release** | Natural unpinning into yellow promotional ticker & New Arrivals | [desktop-06-release](assets/screenshots/step_60_shot_6_desktop-06-hero-release.png) |
-| **Desktop Text Marquee** | Infinite ticker with accessible pause controls and zero overlap | [desktop-07-text-marquee](assets/screenshots/step_60_shot_7_desktop-07-text-marquee.png) |
-| **Desktop Image Marquee** | Dual-row continuous collection stream with price overlays | [desktop-08-image-marquee](assets/screenshots/step_60_shot_8_desktop-08-image-marquee.png) |
-| **Mobile Initial (390px)** | Portrait-oriented Act I with legible typography and safe area | [mobile-01-initial](assets/screenshots/step_62_shot_1_mobile-01-hero-initial.png) |
-| **Mobile Midway (390px)** | Mobile Act II Sartorial Wool Blazer with wrapped control bar | [mobile-02-midway](assets/screenshots/step_62_shot_2_mobile-02-hero-midway.png) |
-| **Mobile Release (390px)** | Natural mobile scroll release into collection marquee | [mobile-03-release](assets/screenshots/step_62_shot_3_mobile-03-hero-release.png) |
+| **Desktop Act I (1440px)** | Women's Haute Couture on pure white canvas with Belted Trench Coat card | [option-d-01-women-hero](assets/screenshots/option-d-01-women-hero.png) |
+| **Desktop Act II (1440px)** | Men's Sartorial Atelier with Relaxed Wool-Style Blazer card | [option-d-02-men-hero](assets/screenshots/option-d-02-men-hero.png) |
+| **Desktop Act III (1440px)** | Kids' Atelier with Kids' Lightweight Jacket card | [option-d-03-kids-hero](assets/screenshots/option-d-03-kids-hero.png) |
+| **Desktop Act IV (1440px)** | Grand Runway Archive with full 4-department portals ("WEAR IT YOUR WAY.") | [option-d-04-archive-hero](assets/screenshots/option-d-04-archive-hero.png) |
+| **Desktop Craftsmanship** | Editorial Craftsmanship & Textile Showcase (Anatomy of Contemporary Luxury) | [option-d-05-craftsmanship](assets/screenshots/option-d-05-editorial-craftsmanship.png) |
+| **Desktop PDP Studio Gallery** | Product Details Page multi-angle studio photography & macro weave zoom | [option-d-06-pdp-gallery](assets/screenshots/option-d-06-pdp-multiangle-gallery.png) |
+| **Mobile Hero (390px)** | Portrait-oriented Option D hero with swipeable/clickable department tabs | [option-d-07-mobile-hero](assets/screenshots/option-d-07-mobile-hero.png) |
 
 ```text
 c:\Users\SHUBHAM\Desktop\Clothing Store\

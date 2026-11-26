@@ -29,8 +29,10 @@ export default function CheckoutPage() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Generate unique UUID v4 idempotency token
-    const idempotencyKey = `idemp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+    // Generate standard UUID v4 idempotency token
+    const idempotencyKey = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `idemp-${Date.now()}`;
     const orderNumber = `PKLM-${Math.floor(100000 + Math.random() * 900000)}`;
 
     setTimeout(() => {
@@ -55,14 +57,14 @@ export default function CheckoutPage() {
     <div className="w-full bg-brand-neutral/30 min-h-screen py-10 sm:py-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* Prototype Security Disclaimer Banner */}
+        {/* Demonstration Preview Disclaimer Banner */}
         <div className="bg-brand-softLemon border border-brand-lemon p-4 mb-8 text-xs text-brand-black flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Lock size={16} className="text-brand-black" />
             <span className="font-bold">SIMULATED CHECKOUT PROTOTYPE</span>
-            <span className="hidden md:inline text-neutral-600">— No real payment credentials or financial transactions are collected.</span>
+            <span className="hidden md:inline text-neutral-600">— Development preview. Products, pricing and checkout are currently for demonstration purposes.</span>
           </div>
-          <span className="text-[10px] bg-black text-white font-bold px-2 py-0.5 uppercase tracking-wider">PHASE 1</span>
+          <span className="text-[10px] bg-black text-white font-bold px-2 py-0.5 uppercase tracking-wider">PHASE 1 PREVIEW</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
