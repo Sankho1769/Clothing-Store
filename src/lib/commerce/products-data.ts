@@ -14,15 +14,15 @@ const IMAGES = {
   ],
   womenTailoring: [
     "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=80",
   ],
   womenTops: [
     "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=1200&q=80",
     "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=80",
   ],
   menTailoring: [
-    "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80",
   ],
   menOuterwear: [
     "https://images.unsplash.com/photo-1488161628813-04466f872be2?auto=format&fit=crop&w=1200&q=80",
@@ -234,7 +234,7 @@ for (let i = 0; i < 34; i++) {
   PRODUCTS.push({
     id,
     slug: `women-${cat}-${counter}`,
-    title: `Atelier ${cat.charAt(0).toUpperCase() + cat.slice(1)} No. ${counter}`,
+    title: `Everyday ${cat.charAt(0).toUpperCase() + cat.slice(1)} No. ${counter}`,
     subtitle: `Refined contemporary ${cat} in ${FABRICS[i % FABRICS.length]}`,
     description: `Designed for contemporary elegance. Crafted from ${FABRICS[i % FABRICS.length]} with tailored precision and the signature Pink & Lemon seam finish. Demonstration model.`,
     department: "women",
@@ -266,7 +266,7 @@ for (let i = 0; i < 34; i++) {
   PRODUCTS.push({
     id,
     slug: `men-${cat}-${counter}`,
-    title: `Sartorial ${cat.charAt(0).toUpperCase() + cat.slice(1)} No. ${counter}`,
+    title: `Modern ${cat.charAt(0).toUpperCase() + cat.slice(1)} No. ${counter}`,
     subtitle: `Modern tailoring crafted in ${FABRICS[i % FABRICS.length]}`,
     description: `Designed for refined daily wear. Minimalist geometric proportion, durable button closures, and subtle lemon interior lining details. Demonstration model.`,
     department: "men",
@@ -298,7 +298,7 @@ for (let i = 0; i < 23; i++) {
   PRODUCTS.push({
     id,
     slug: `kids-${cat}-${counter}`,
-    title: `Sample Kids' ${cat.charAt(0).toUpperCase() + cat.slice(1)} No. ${counter}`,
+    title: `Kids' ${cat.charAt(0).toUpperCase() + cat.slice(1)} No. ${counter}`,
     subtitle: `Everyday playwear and essentials in gentle cotton blend fabrics`,
     description: `Gentle on sensitive skin and built to endure joyful play. Double-stitched seams, tagless comfort, and playful pink and lemon colorway options. Demonstration model.`,
     department: "kids",

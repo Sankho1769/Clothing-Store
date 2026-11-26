@@ -68,13 +68,13 @@ export function EditorialCraftsmanshipShowcase() {
           <div className="max-w-2xl">
             <span className="text-xs font-bold tracking-widest text-brand-pink uppercase flex items-center gap-1.5 mb-2">
               <Sparkles size={13} />
-              <span>TEXTILE INTEGRITY &amp; ATELIER CRAFTSMANSHIP</span>
+              <span>FABRICS &amp; CRAFTSMANSHIP</span>
             </span>
             <h2 className="font-serif text-3xl sm:text-5xl font-extrabold text-brand-black tracking-tight">
-              Anatomy of Contemporary Luxury
+              A Closer Look
             </h2>
             <p className="text-xs sm:text-sm text-brand-muted mt-2 leading-relaxed">
-              Multi-angle photography and macro textile inspection. Real garment craftsmanship without artificial 3D approximations.
+              Multi-angle photography and close-up fabric inspection. Honest materials, thoughtful construction, and details designed to last.
             </p>
           </div>
 

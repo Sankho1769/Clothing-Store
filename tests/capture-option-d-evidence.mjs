@@ -160,6 +160,17 @@ async function captureEvidence() {
   await mobilePage.screenshot({ path: path.join(OUT_DIR, "shop-04-mobile.png") });
   console.log("Captured shop-04-mobile.png");
 
+  // 17. Tablet view of /shop (768 x 1024)
+  const tabletContext = await browser.newContext({
+    viewport: { width: 768, height: 1024 },
+    deviceScaleFactor: 2,
+  });
+  const tabletPage = await tabletContext.newPage();
+  await tabletPage.goto("http://localhost:3000/shop", { waitUntil: "networkidle" });
+  await tabletPage.waitForTimeout(800);
+  await tabletPage.screenshot({ path: path.join(OUT_DIR, "shop-05-tablet.png") });
+  console.log("Captured shop-05-tablet.png");
+
   await browser.close();
   console.log("All visual evidence successfully captured!");
 }

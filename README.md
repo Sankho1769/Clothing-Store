@@ -32,43 +32,47 @@
 
 Drawing direct design and usability inspiration from the commercial reference while creating an original Pink & Lemon fashion identity on a Pure White (`#FFFFFF`) canvas with Signature Pink (`#F43F91`) and Lemon Yellow (`#FFE51A`) accents, the homepage is architected into 16 structured commercial sections:
 
-### The 16-Section Commercial Flow
+### The 15-Section Commercial Flow
 1. **Section 1 — Announcement Bar:** Compact animated marquee with verified commercial shipping and regional policy notices.
 2. **Section 2 — Navigation Header:** Sticky compact navbar with prominent `SHOP` entry point, desktop mega menu, mobile navigation drawer, `⌘K` command search, customer account, wishlist counter, and slide-over bag.
-3. **Section 3 — Simplified Full-Width Fashion Campaign Hero:** Single, high-impact full-width editorial banner featuring Spring / Summer 2026 Atelier photography, architectural typography reveal, concise editorial note, direct shopping CTAs ("SHOP THE COLLECTION", "WOMEN", "MEN"), scroll-down trigger, and floating live-priced garment preview chip. Zero runway tab controls, zero scroll locking, 100% natural browser scrolling.
+3. **Section 3 — Simplified Full-Width Fashion Campaign Hero:** Single, high-impact full-width editorial banner featuring Spring / Summer 2026 Collection photography, style reveal, concise fashion note, direct shopping CTAs ("SHOP THE COLLECTION", "WOMEN", "MEN"), scroll-down trigger, and floating live-priced garment preview chip. Zero runway tab controls, zero scroll locking, 100% natural browser scrolling.
 4. **Section 4 — Shop by Department:** Distinct clickable Women, Men, and Kids editorial tiles with subtle hover elevation linking directly to dedicated archives.
 5. **Section 5 — New Arrivals:** Actual shoppable product cards immediately following department navigation, featuring accurate imagery, localized price, size selector pills, wishlist heart action, and "VIEW ALL NEW ARRIVALS →" link.
-6. **Section 6 — Collection Campaign One:** Split editorial banner (*The Monochrome Atelier*) with studio fashion photography on one side and campaign editorial context on the other.
+6. **Section 6 — Collection Campaign One:** Split editorial banner (*The Monochrome Edit*) with studio fashion photography on one side and campaign editorial context on the other.
 7. **Section 7 — Collection Product Grid One:** 4 matching shoppable pieces associated with Campaign One.
-8. **Section 8 — Collection Campaign Two:** Alternating split editorial banner (*Modern Sartorial Discipline*) reversing image and text layout with Lemon Yellow framing.
+8. **Section 8 — Collection Campaign Two:** Alternating split editorial banner (*Modern Essentials*) reversing image and text layout with Lemon Yellow framing.
 9. **Section 9 — Additional Collection Products:** 4 shoppable menswear pieces matching Campaign Two.
 10. **Section 10 — Animated Editorial Marquee:** Seamless typography marquee with brand messaging, accessible pause controls, and reduced-motion safety.
 11. **Section 11 — Dual-Row Continuous Image Marquee:** Opposing direction synchronized image strips, fixed track height (`h-[320px] sm:h-[390px]`), and zero white voids.
 12. **Section 12 — Watch & Shop (Shoppable Video Carousel):** Portrait-oriented (9:16) video reel carousel with playback controls, mute/unmute, and anchored shoppable garment chips.
-13. **Section 13 — Selected Editorial Storytelling:** Concise craftsmanship showcase (*Anatomy of Contemporary Luxury*) with interactive angle inspection and 4X macro weave zoom.
-14. **Section 14 — Customer Reviews:** 4.9 ★ average rating summary and verified customer review cards with purchased garment tags.
-15. **Section 15 — Minimal Newsletter:** Newsletter subscription with email validation, consent handling, loading states, and success confirmation.
-16. **Section 16 — Comprehensive Footer:** 5-column luxury footer with customer care, shopping portals, legal policies, country switcher, and an oversized brand wordmark ("PINK & LEMON") finishing element.
+13. **Section 13 — Selected Craftsmanship Storytelling:** Concise textile showcase (*A Closer Look*) with interactive angle inspection and 4X macro weave zoom.
+14. **Section 14 — Minimal Newsletter:** Newsletter subscription with email validation, consent handling, loading states, and success confirmation.
+15. **Section 15 — Comprehensive Footer:** 5-column luxury footer with customer care, shopping portals, legal policies, country switcher, and an oversized brand wordmark ("PINK & LEMON") finishing element.
+*(Note: Review architecture is preserved internally for future verified transaction integration; fabricated reviews and artificial ratings have been strictly eliminated from customer-facing storefronts).*
 
 ---
 
 ## ✦ 2. VISUAL EVIDENCE GALLERY
 
-| Watch & Shop Video Carousel | Customer Reviews & Rating Summary |
+| Watch & Shop Video Carousel | Dedicated Shopping Store (`/shop` Desktop) |
 | :---: | :---: |
-| ![Watch and Shop](assets/screenshots/watch-and-shop-carousel.png) | ![Customer Reviews](assets/screenshots/customer-reviews-section.png) |
+| ![Watch and Shop](assets/screenshots/watch-and-shop-carousel.png) | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) |
 
-| Split Campaign One (Women's Atelier) | Split Campaign Two (Men's Sartorial) |
+| Dedicated Shopping Store (`/shop` Tablet) | Dedicated Shopping Store (`/shop` Mobile) |
+| :---: | :---: |
+| ![Shop Tablet](assets/screenshots/shop-05-tablet.png) | ![Shop Mobile](assets/screenshots/shop-04-mobile.png) |
+
+| Split Campaign One (The Monochrome Edit) | Split Campaign Two (Modern Essentials) |
 | :---: | :---: |
 | ![Campaign One](assets/screenshots/split-campaign-one.png) | ![Campaign Two](assets/screenshots/split-campaign-two.png) |
 
-| Dedicated Storefront (`/shop`) | Slide-Over Filter Drawer |
+| Slide-Over Filter Drawer | Instant Quick View Modal |
 | :---: | :---: |
-| ![Shop Desktop](assets/screenshots/shop-01-desktop.png) | ![Filter Drawer](assets/screenshots/shop-02-filter-drawer.png) |
+| ![Filter Drawer](assets/screenshots/shop-02-filter-drawer.png) | ![Quick View Modal](assets/screenshots/shop-03-quickview-modal.png) |
 
-| Instant Quick View Modal | Footer with Oversized Wordmark |
+| A Closer Look (Craftsmanship & Weave) | Footer with Oversized Wordmark |
 | :---: | :---: |
-| ![Quick View Modal](assets/screenshots/shop-03-quickview-modal.png) | ![Footer Wordmark](assets/screenshots/footer-oversized-wordmark.png) |
+| ![A Closer Look](assets/screenshots/editorial-craftsmanship.png) | ![Footer Wordmark](assets/screenshots/footer-oversized-wordmark.png) |
 
 ---
 
@@ -93,7 +97,7 @@ Provides immediate commercial discovery without editorial friction:
 | **Automated Unit Tests** | **22 passed (100%)** | `npx vitest run` across 6 test suites |
 | **Playwright E2E User Journeys** | **24 passed (100%)** | `npx playwright test` (Desktop + Mobile) |
 | **Responsive Viewports Audited** | **19 of 19 passed (Zero Overflow)** | Automated clientWidth vs scrollWidth audit (320px–3840px) |
-| **Homepage First Load JS** | **121 kB** (Down from 324 kB) | Next.js route bundle trace |
+| **Homepage First Load JS** | **118 kB** (Down from 324 kB) | Next.js route bundle trace |
 | **Shared First Load JS** | **87.3 kB** | Webpack chunk analysis ($\le 120$ kB budget) |
 | **TypeScript Strictness** | **0 errors (Strict Mode)** | `npx tsc --noEmit` |
 | **PWA Manifest & Service Worker** | **Phase 2 Complete & Tested** | Standalone manifest + Cache-First SW |

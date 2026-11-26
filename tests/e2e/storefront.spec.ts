@@ -22,7 +22,7 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await expect(page.locator("main a[href='/men']").first()).toBeVisible();
 
     // Verify Editorial Campaign Hero is rendered
-    await expect(page.getByText("SPRING / SUMMER 2026 ATELIER", { exact: true })).toBeVisible();
+    await expect(page.getByText("SPRING / SUMMER 2026 COLLECTION", { exact: true })).toBeVisible();
     await expect(page.getByText("Belted Trench Coat").first()).toBeVisible();
 
     // Verify no unexpected console errors occurred during initial render
@@ -151,7 +151,7 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
   test("Dedicated Shopping Store (/shop) supports filtering, sorting, grid switching and quick view", async ({ page }) => {
     // 1. Visit /shop
     await page.goto("/shop");
-    await expect(page.getByRole("heading", { name: "The Complete Flagship Store" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "The Clothing Store" })).toBeVisible();
 
     // 2. Verify Department tabs are present
     await expect(page.getByRole("button", { name: /Shop All/i })).toBeVisible();
@@ -207,18 +207,13 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await page.waitForTimeout(300);
   });
 
-  test("Customer Reviews section displays 4.9 rating summary and verified feedback", async ({ page }) => {
+  test("Customer integrity: Fabricated reviews and fake ratings are not published on the storefront", async ({ page }) => {
     await page.goto("/");
-    const reviewsSection = page.locator("section[aria-label='Customer Reviews and Testimonials']");
-    await reviewsSection.scrollIntoViewIfNeeded();
-
-    // Verify rating summary
-    await expect(page.getByText("4.9")).toBeVisible();
-    await expect(page.getByText("Reviews from 10k+ Global Customers")).toBeVisible();
-
-    // Verify sample review
-    await expect(page.getByText("Dr. Anirudh Shahnaz")).toBeVisible();
-    await expect(page.getByText("Verified").first()).toBeVisible();
+    // Verify fabricated 4.9 rating and fake customer review summaries are not rendered
+    const fakeSummary = page.getByText("Reviews from 10k+ Global Customers");
+    await expect(fakeSummary).toHaveCount(0);
+    const fakeReview = page.getByText("Dr. Anirudh Shahnaz");
+    await expect(fakeReview).toHaveCount(0);
   });
 
   test("Newsletter section enforces email validation and shows confirmation", async ({ page }) => {

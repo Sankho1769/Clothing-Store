@@ -18,7 +18,7 @@ The digital flagship bridges high-editorial fashion art direction and reference-
 - **Dedicated Commercial Shopping Destination (`/shop`):** Live URL-synchronized multi-facet filtering (Department, Category, Size, Colour, Price), 4-column vs 2-column grid density switcher, slide-over filter drawer, dynamic sorting, and instant Quick View modal (`QuickViewModal`).
 - **Shoppable Video Carousel ("Watch & Shop"):** Portrait-oriented 9:16 reels with interactive play/pause, mute controls, and anchored garment preview cards.
 - **Dual Alternating Collection Split Banners:** Split editorial compositions with studio photography on one side, curated editorial typography on the other, each feeding directly into matching product grids.
-- **Customer Satisfaction & Review Architecture:** Verified 4.9 ★ rating summary with authentic buyer review cards and purchased piece tags.
+- **Customer Review Architecture:** Scalable review component architecture preserved internally for future verified transaction integration, with zero fabricated reviews or simulated star ratings on live customer pages.
 - **Natural Browser Scrolling:** Preserves standard browser wheel and touch velocity without scroll locking or animation delays.
 - **Progressive Web App (PWA) Mobility:** Offline catalog browsing, installable homescreen manifest, and high-performance caching.
 - **Next.js 14 App Router Foundation:** 116 static pre-rendered routes, typed commerce service, zero TypeScript errors, and zero horizontal scroll overflow across 19 viewports.
@@ -32,18 +32,18 @@ A dedicated shoppable fashion video section displaying portrait-oriented fashion
 - Supports play/pause, sound toggle, offscreen auto-pausing via IntersectionObserver.
 - Anchored shoppable product cards with localized pricing and direct purchase links.
 
-| Watch & Shop Video Carousel | Customer Reviews & Rating Summary |
+| Watch & Shop Video Carousel | Dedicated Shopping Store (`/shop` Tablet) |
 | :---: | :---: |
-| ![Watch and Shop](assets/screenshots/watch-and-shop-carousel.png) | ![Customer Reviews](assets/screenshots/customer-reviews-section.png) |
+| ![Watch and Shop](assets/screenshots/watch-and-shop-carousel.png) | ![Shop Tablet](assets/screenshots/shop-05-tablet.png) |
 
 ---
 
 ### 2.2 Alternating Split Editorial Campaigns & Matching Product Grids
 Two distinct split editorial banners inspired by commercial fashion presentation:
-- **Campaign One (*The Monochrome Atelier*):** High-fashion studio cut paired with architectural outerwear copy, feeding into a 4-piece women's tailoring grid.
-- **Campaign Two (*Modern Sartorial Discipline*):** Reversed composition with Lemon framing, feeding into a 4-piece menswear suiting grid.
+- **Campaign One (*The Monochrome Edit*):** High-fashion studio cut paired with clean contrast outerwear copy, feeding into a 4-piece women's tailoring grid.
+- **Campaign Two (*Modern Essentials*):** Reversed composition with Lemon framing, feeding into a 4-piece menswear suiting grid.
 
-| Split Campaign One (Women's Atelier) | Split Campaign Two (Men's Sartorial) |
+| Split Campaign One (The Monochrome Edit) | Split Campaign Two (Modern Essentials) |
 | :---: | :---: |
 | ![Campaign One](assets/screenshots/split-campaign-one.png) | ![Campaign Two](assets/screenshots/split-campaign-two.png) |
 

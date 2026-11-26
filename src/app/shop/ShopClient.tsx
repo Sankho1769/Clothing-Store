@@ -219,13 +219,13 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
       <section className="bg-[#FAFAFA] border-b border-brand-border py-10 sm:py-14 text-center px-4">
         <div className="max-w-4xl mx-auto">
           <span className="text-xs font-bold tracking-widest text-brand-pink uppercase block mb-1">
-            DEDICATED SHOPPING CATALOGUE
+            THE COMPLETE COLLECTION
           </span>
           <h1 className="font-serif text-3xl sm:text-5xl font-extrabold text-brand-black tracking-tight">
-            The Complete Flagship Store
+            The Clothing Store
           </h1>
           <p className="text-xs sm:text-sm text-brand-muted max-w-xl mx-auto mt-2 leading-relaxed">
-            Contemporary ready-to-wear, architectural tailoring, and lightweight junior essentials. Complete with live filtering, variant discovery, and direct shopping bag actions.
+            Explore Women, Men, and Kids clothing with real-time filtering, instant size selection, and direct shopping bag additions.
           </p>
 
           {/* Department Quick Tabs */}

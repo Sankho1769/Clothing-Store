@@ -50,13 +50,13 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 - Clear commercial development preview disclosure banner.
 
 ### `REQ-SPLIT-01`: Alternating Collection Split Campaigns
-- **Campaign One (*The Monochrome Atelier*):** Split editorial banner with left fashion photography and right curated editorial text, leading into a matching 4-piece women's tailoring grid.
-- **Campaign Two (*Modern Sartorial Discipline*):** Alternating split banner reversing layout (left text, right imagery) with Lemon Yellow accents, leading into a matching 4-piece menswear grid.
+- **Campaign One (*The Monochrome Edit*):** Split editorial banner with left fashion photography and right curated editorial text, leading into a matching 4-piece women's tailoring grid.
+- **Campaign Two (*Modern Essentials*):** Alternating split banner reversing layout (left text, right imagery) with Lemon Yellow accents, leading into a matching 4-piece menswear grid.
 
-### `REQ-REV-01`: Verified Customer Reviews Architecture
-- Rating summary block displaying 4.9 out of 5 stars and "Reviews from 10k+ Global Customers".
-- Responsive review cards with customer name, location, star rating, quotation, verified buyer tag, and purchased garment link.
-- Development disclosure noting architecture preparation for future review backend integration.
+### `REQ-REV-01`: Commercial Integrity & Review Architecture
+- Review architecture preserved internally in codebase (`CustomerReviews.tsx`) for future verified transaction backend integration.
+- Strict commercial integrity: Zero fabricated customer reviews, simulated 4.9-star ratings, or artificial buyer counts are published on the customer-facing storefront.
+- Pre-structured for authentic transactional reviews, customer verified buyer tags, and purchased garment linkage upon commercial deployment.
 
 ### `REQ-NEWS-01`: Minimal Newsletter Subscription
 - Client-side email validation with regular expression testing.

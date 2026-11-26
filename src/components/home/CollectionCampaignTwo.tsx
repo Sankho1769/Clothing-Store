@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 export function CollectionCampaignTwo() {
   return (
     <section
-      aria-label="Collection Campaign Two: Modern Sartorial Discipline"
+      aria-label="Collection Campaign Two: Modern Essentials"
       className="w-full bg-white border-b border-brand-border py-12 sm:py-20"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -17,16 +17,16 @@ export function CollectionCampaignTwo() {
           <div className="lg:col-span-5 space-y-5 order-2 lg:order-1">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold tracking-widest text-brand-black bg-brand-lemon px-2.5 py-0.5 uppercase">
-                EDITION 02 • MENSWEAR SARTORIAL
+                EDITION 02 • MENSWEAR ESSENTIALS
               </span>
             </div>
 
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold text-brand-black tracking-tight leading-[1.1]">
-              Relaxed Structure &amp; Clean Proportion.
+              Modern Essentials.
             </h2>
 
             <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal">
-              An unlined, comfortable take on classical menswear tailoring. Lightweight blends cut with soft shoulders, spacious chest construction, and patch pockets engineered for uninhibited movement.
+              An unlined, comfortable take on everyday menswear tailoring. Lightweight blends cut with soft shoulders, breathable cotton shirting, and relaxed trousers made for effortless movement.
             </p>
 
             <div className="pt-2">

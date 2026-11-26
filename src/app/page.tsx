@@ -15,7 +15,6 @@ import { TextMarquee } from "@/components/marquee/TextMarquee";
 import { ImageMarquee } from "@/components/marquee/ImageMarquee";
 import { WatchAndShop } from "@/components/home/WatchAndShop";
 import { EditorialCraftsmanshipShowcase } from "@/components/home/EditorialCraftsmanshipShowcase";
-import { CustomerReviews } from "@/components/home/CustomerReviews";
 import { NewsletterSection } from "@/components/home/NewsletterSection";
 
 export default function HomePage() {
@@ -81,7 +80,7 @@ export default function HomePage() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
                 <span className="text-[10px] font-bold text-brand-pink tracking-widest uppercase mb-1">
-                  HAUTE COUTURE &amp; TAILORING
+                  WOMEN&apos;S COLLECTION
                 </span>
                 <h3 className="font-serif text-2xl sm:text-3xl font-bold mb-1.5">Women</h3>
                 <p className="text-xs text-neutral-300 font-light mb-4 leading-relaxed">
@@ -106,7 +105,7 @@ export default function HomePage() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
                 <span className="text-[10px] font-bold text-brand-lemon tracking-widest uppercase mb-1">
-                  SARTORIAL ATELIER
+                  MEN&apos;S ESSENTIALS
                 </span>
                 <h3 className="font-serif text-2xl sm:text-3xl font-bold mb-1.5">Men</h3>
                 <p className="text-xs text-neutral-300 font-light mb-4 leading-relaxed">
@@ -131,7 +130,7 @@ export default function HomePage() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
                 <span className="text-[10px] font-bold text-brand-pink tracking-widest uppercase mb-1">
-                  JUNIOR ATELIER
+                  KIDS&apos; ESSENTIALS
                 </span>
                 <h3 className="font-serif text-2xl sm:text-3xl font-bold mb-1.5">Kids</h3>
                 <p className="text-xs text-neutral-300 font-light mb-4 leading-relaxed">
@@ -229,7 +228,7 @@ export default function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-4 border-b border-brand-border">
           <div>
             <span className="text-[11px] font-bold tracking-widest text-brand-lemon bg-brand-black px-2 py-0.5 uppercase inline-block mb-1">
-              SARTORIAL DISCIPLINE
+              MODERN ESSENTIALS
             </span>
             <h3 className="font-serif text-2xl sm:text-3xl font-bold text-brand-black">
               Modern Men&apos;s Tailoring &amp; Layering
@@ -299,10 +298,7 @@ export default function HomePage() {
       {/* SECTION 13 — SELECTED EDITORIAL CRAFTSMANSHIP & TEXTILE SHOWCASE */}
       <EditorialCraftsmanshipShowcase />
 
-      {/* SECTION 14 — CUSTOMER REVIEWS (4.9 Rating & Verified Buyer Feedback) */}
-      <CustomerReviews />
-
-      {/* SECTION 15 — MINIMAL NEWSLETTER SECTION */}
+      {/* SECTION 14 — MINIMAL NEWSLETTER SECTION */}
       <NewsletterSection />
 
       {/* Quick View Modal Dialog */}

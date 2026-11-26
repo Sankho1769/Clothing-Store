@@ -42,16 +42,16 @@ export function CommercialFashionHero() {
           <div className="max-w-xl space-y-4 pt-4 sm:pt-8">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-pink text-white text-[10px] sm:text-xs font-bold tracking-widest uppercase shadow-subtle">
               <Sparkles size={12} />
-              <span>SPRING / SUMMER 2026 ATELIER</span>
+              <span>SPRING / SUMMER 2026 COLLECTION</span>
             </div>
 
             <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-extrabold text-brand-black tracking-tight leading-[1.08]">
-              Architectural Drapery &amp;{" "}
-              <span className="text-brand-pink block italic font-normal">Pure Form.</span>
+              Style for{" "}
+              <span className="text-brand-pink block italic font-normal">Every Day.</span>
             </h1>
 
             <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal max-w-lg">
-              Sculptural silhouettes cut with structured raglan sleeves, fluid pleating, and signature lemon interior seam accents. Designed for modern international versatility.
+              Thoughtfully tailored coats, relaxed blazers, and clean daily essentials with signature lemon interior accents. Made for comfort, durability, and effortless dressing.
             </p>
 
             {/* Direct Shopping CTAs */}
