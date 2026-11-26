@@ -30,7 +30,7 @@ export default function HomePage() {
       <CinematicFashionHero />
 
       {/* Anchor Target for Skip to Store button */}
-      <div id="storefront-content" className="scroll-mt-20" />
+      <div id="storefront-content" className="scroll-mt-24" />
 
       {/* 2. OVERSIZED EDITORIAL TYPOGRAPHY MARQUEE */}
       <TextMarquee
@@ -160,20 +160,13 @@ export default function HomePage() {
 
       {/* 5. DUAL-ROW IMAGE-BASED FASHION MARQUEE */}
       <section className="py-8 bg-white overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-4">
-          <span className="text-[11px] font-bold tracking-widest text-brand-pink uppercase block mb-1">
-            RUNWAY ARCHIVE IN MOTION
-          </span>
-          <h2 className="font-serif text-2xl sm:text-4xl font-bold text-brand-black">
-            The Continuous Collection Stream
-          </h2>
-        </div>
-
-        {/* Row 1: Scrolling Left */}
+        {/* Row 1: Scrolling Left with Section Header and Pause Controls */}
         <ImageMarquee
           products={marqueeRow1}
           direction="left"
           speed="normal"
+          title="The Continuous Collection Stream"
+          subtitle="RUNWAY ARCHIVE IN MOTION"
         />
 
         {/* Row 2: Scrolling Right in Opposite Direction */}

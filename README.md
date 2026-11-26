@@ -9,14 +9,14 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Motion](https://img.shields.io/badge/Framer_Motion-Scroll_Linked-F43F91?style=for-the-badge&logo=framer)](https://framer.com/motion/)
 [![Vitest](https://img.shields.io/badge/Vitest-22_Passed_(100%25)-00C853?style=for-the-badge&logo=vitest)](https://vitest.dev/)
-[![Playwright](https://img.shields.io/badge/Playwright_E2E-12_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
+[![Playwright](https://img.shields.io/badge/Playwright_E2E-16_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
 [![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
 [![Static SSG](https://img.shields.io/badge/Pre--rendered_Routes-115_Pages-black?style=for-the-badge)](https://nextjs.org/)
 
 <br/>
 
 ### 📸 ACTUAL REDESIGNED STOREFRONT (VERIFIED AT `http://localhost:3000`)
-![Pink & Lemon Scroll-Controlled Fashion Hero](assets/screenshots/homepage-desktop.png)
+![Pink & Lemon Scroll-Controlled Fashion Hero](assets/screenshots/step_40_shot_1_v2-act-I.png)
 
 <br/>
 
@@ -29,21 +29,27 @@
 
 ---
 
-## ✦ REDESIGNED CINEMATIC FASHION EXPERIENCES
+## ✦ REBUILT CINEMATIC FASHION EXPERIENCES & CRITICAL HERO FIXES
 
-In accordance with haute-couture digital art direction, the abstract metallic knot has been completely excised from the homepage hero and replaced with an authentic, bounded scroll-controlled fashion runway experience:
+In accordance with haute-couture digital art direction and rigorous frontend engineering, the hero architecture has been completely rebuilt with verified sticky viewport pinning, continuous interpolation, zero header overlap, and zero black voids:
 
 ### 1. Scroll-Controlled Cinematic Fashion Hero (4-Act Sequence)
-The hero uses a sticky viewport container with zero scroll hijacking or wheel interception, naturally unlocking as the user advances through the 4-act runway:
-- **Act I (0% to 25%):** Women's Haute Couture — Sculptural Mulberry Silk Trench Coat in fluid Parisian drape with signature Lemon interior bindings.
-- **Act II (25% to 50%):** Men's Sartorial Atelier — Double-faced Tasmanian Virgin Wool Blazer in Lemon Yellow campaign surface.
-- **Act III (50% to 75%):** Junior Atelier — Weatherproof GOTS Organic Cotton Mini Trench and French linen playwear.
-- **Act IV (75% to 100%):** Grand Runway Finale — Complete 96-piece archive discovery with multi-department action grid.
-- **Direct Store Access:** Floating "SKIP TO STORE" button immediately navigates past the hero without forcing scroll completion.
+The hero uses native CSS sticky positioning (`sticky top-16 sm:top-20 h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)]`) with zero scroll hijacking or wheel interception, naturally unlocking as the user advances through the 4-act runway:
+- **Root Cause Fix:** Changed `overflow-x: hidden` to `overflow-x: clip` on `<body>` and `<main>`, preserving viewport sticky pinning across Chromium and WebKit.
+- **Header Clearance:** Pinned immediately beneath the 64px/80px sticky header with zero overlap or clipping.
+- **Act I (0% to 28%):** Women's Haute Couture — Sculptural Mulberry Silk Trench Coat in fluid Parisian drape with signature Lemon interior bindings.
+- **Act II (22% to 53%):** Men's Sartorial Atelier — Double-faced Tasmanian Virgin Wool Blazer with natural horn buttons.
+- **Act III (47% to 78%):** Junior Atelier — Weatherproof GOTS Organic Cotton Mini Trench and French linen playwear.
+- **Act IV (72% to 100%):** Grand Runway Finale — Complete 96-piece archive discovery with multi-department action grid.
+- **Direct Store Access:** Prominent "SKIP TO STORE" button with `scroll-mt-24` anchor smoothly navigates directly to storefront content.
 
-| Act I: Architectural Silk (Desktop) | Act II: Sartorial Wool Blazer in Lemon |
+| Act I: Women's Haute Couture (Mulberry Silk) | Act II: Men's Sartorial Atelier (Tasmanian Wool) |
 | :---: | :---: |
-| ![Act I Silk Trench](assets/screenshots/homepage-desktop.png) | ![Act II Wool Blazer](assets/screenshots/hero-act2-lemon.png) |
+| ![Act I Silk Trench](assets/screenshots/step_40_shot_1_v2-act-I.png) | ![Act II Wool Blazer](assets/screenshots/step_40_shot_3_v2-act-II.png) |
+
+| Act III: Junior Couture & Atelier | Act IV: Spring/Summer 2026 Runway Finale |
+| :---: | :---: |
+| ![Act III Junior Atelier](assets/screenshots/step_40_shot_4_v2-act-III.png) | ![Act IV Runway Finale](assets/screenshots/step_50_shot_1_v2-act-IV.png) |
 
 ---
 

@@ -2,6 +2,14 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
   test("Homepage renders with luxury editorial styling and 3D hero", async ({ page }) => {
+    // Collect console errors
+    const consoleErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        consoleErrors.push(msg.text());
+      }
+    });
+
     await page.goto("/");
     await expect(page).toHaveTitle(/PINK & LEMON/);
 
@@ -9,9 +17,66 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     const logo = page.locator("header").getByText("PINK & LEMON");
     await expect(logo).toBeVisible();
 
-    // Verify Department Portals
-    await expect(page.locator("main a[href='/women']").first()).toBeVisible();
-    await expect(page.locator("main a[href='/men']").first()).toBeVisible();
+    // Verify Act I of Runway Hero is rendered
+    await expect(page.getByText("WOMEN'S HAUTE COUTURE", { exact: true })).toBeVisible();
+    await expect(page.getByText("Sculptural Silk Trench Coat").first()).toBeVisible();
+
+    // Verify no unexpected console errors occurred during initial render
+    expect(consoleErrors.filter((e) => !e.includes("favicon"))).toHaveLength(0);
+  });
+
+  test("Cinematic fashion hero supports scroll-driven transitions, jump pills, and skip-to-store", async ({ page }) => {
+    await page.goto("/");
+
+    // 1. Verify Skip to Store functionality
+    const skipButton = page.getByRole("button", { name: /Skip cinematic hero/i });
+    await expect(skipButton).toBeVisible();
+    await skipButton.click();
+
+    // After skip, should be near storefront content
+    await page.waitForTimeout(600);
+    const newArrivals = page.getByText("Spring / Summer 2026 Atelier");
+    await expect(newArrivals).toBeInViewport();
+
+    // 2. Scroll back to top
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(300);
+
+    // 3. Jump to Act II via pill button
+    const act2Button = page.getByRole("button", { name: /Jump to ACT II:/i });
+    await expect(act2Button).toBeVisible();
+    await act2Button.click();
+    await page.waitForTimeout(500);
+
+    // 4. Jump to Act IV (Runway Finale)
+    const act4Button = page.getByRole("button", { name: /Jump to ACT IV:/i });
+    await expect(act4Button).toBeVisible();
+    await act4Button.click();
+    await page.waitForTimeout(600);
+    await expect(page.getByText("WEAR IT YOUR WAY.")).toBeVisible();
+
+    // 5. Test reverse scrolling back to top restores Act I
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(400);
+    await expect(page.getByText("WOMEN'S HAUTE COUTURE", { exact: true })).toBeVisible();
+  });
+
+  test("Text and Image Marquees support pause controls and accessibility", async ({ page }) => {
+    await page.goto("/");
+
+    // Text Marquee pause control
+    const textPauseButton = page.getByRole("button", { name: /Pause marquee animation/i }).first();
+    await expect(textPauseButton).toBeVisible();
+    await textPauseButton.click();
+    await expect(page.getByRole("button", { name: /Resume marquee animation/i }).first()).toBeVisible();
+    await page.getByRole("button", { name: /Resume marquee animation/i }).first().click();
+    await expect(page.getByRole("button", { name: /Pause marquee animation/i }).first()).toBeVisible();
+
+    // Image Marquee pause control
+    const imagePauseButton = page.getByRole("button", { name: /Pause image strip animation/i }).first();
+    await expect(imagePauseButton).toBeVisible();
+    await imagePauseButton.click();
+    await expect(page.getByRole("button", { name: /Resume image strip animation/i }).first()).toBeVisible();
   });
 
   test("Department browsing and category filtering work seamlessly", async ({ page }) => {
@@ -51,7 +116,7 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
 
   test("Command Menu modal opens with search functionality", async ({ page }) => {
     await page.goto("/");
-    const searchButton = page.locator("nav").getByLabel(/Search catalogue/i);
+    const searchButton = page.getByRole("button", { name: /Search catalogue/i });
     await searchButton.click();
 
     // Verify search modal input
@@ -67,6 +132,7 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await page.goto("/products/sculptural-silk-trench-coat");
     const addToBagButton = page.getByRole("button", { name: /ADD TO SHOPPING BAG/i });
     await addToBagButton.click();
+    await expect(page.getByRole("button", { name: /ADDED TO SHOPPING BAG/i })).toBeVisible({ timeout: 10000 });
 
     // Navigate to checkout
     await page.goto("/checkout");

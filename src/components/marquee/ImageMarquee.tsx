@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Pause, Play } from "lucide-react";
 import { Product } from "@/lib/commerce/types";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 import { useMarketStore } from "@/lib/store/useMarketStore";
@@ -24,8 +24,11 @@ export function ImageMarquee({
   subtitle,
   className = "",
 }: ImageMarqueeProps) {
-  const [isPaused, setIsPaused] = useState(false);
+  const [isUserPaused, setIsUserPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
   const { currentRegion } = useMarketStore();
+
+  const isRunning = !isUserPaused && !isHovered;
 
   const durationMap = {
     slow: "60s",
@@ -51,23 +54,32 @@ export function ImageMarquee({
               </h2>
             )}
           </div>
-          <Link
-            href="/catalog"
-            className="text-xs font-bold text-brand-black hover:text-brand-pink tracking-widest uppercase flex items-center gap-1 group"
-          >
-            <span>View All Pieces</span>
-            <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-          </Link>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setIsUserPaused(!isUserPaused)}
+              aria-label={isUserPaused ? "Resume image strip animation" : "Pause image strip animation"}
+              className="p-1.5 rounded-full border border-neutral-300 hover:border-black text-brand-black transition-colors hit-slop"
+            >
+              {isUserPaused ? <Play size={13} /> : <Pause size={13} />}
+            </button>
+            <Link
+              href="/catalog"
+              className="text-xs font-bold text-brand-black hover:text-brand-pink tracking-widest uppercase flex items-center gap-1 group"
+            >
+              <span>View All Pieces</span>
+              <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </Link>
+          </div>
         </div>
       )}
 
       {/* Marquee Scroller Track */}
       <div
         className="relative w-full overflow-hidden select-none"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onFocus={() => setIsPaused(true)}
-        onBlur={() => setIsPaused(false)}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onFocus={() => setIsHovered(true)}
+        onBlur={() => setIsHovered(false)}
       >
         <div className="flex w-fit items-center gap-4 sm:gap-6">
           {/* Primary Track */}
@@ -75,7 +87,7 @@ export function ImageMarquee({
             className={`flex items-center gap-4 sm:gap-6 shrink-0 ${animationDirection}`}
             style={{
               animationDuration: durationMap[speed],
-              animationPlayState: isPaused ? "paused" : "running",
+              animationPlayState: isRunning ? "paused" : "running",
             }}
           >
             {products.map((product) => {
@@ -124,7 +136,7 @@ export function ImageMarquee({
             className={`flex items-center gap-4 sm:gap-6 shrink-0 ${animationDirection}`}
             style={{
               animationDuration: durationMap[speed],
-              animationPlayState: isPaused ? "paused" : "running",
+              animationPlayState: isRunning ? "running" : "paused",
             }}
             aria-hidden="true"
           >

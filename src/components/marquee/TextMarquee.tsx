@@ -27,7 +27,11 @@ export function TextMarquee({
   interactiveLinks,
   showPauseButton = false,
 }: TextMarqueeProps) {
-  const [isPaused, setIsPaused] = useState(false);
+  const [isUserPaused, setIsUserPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+
+  // Animation is active only when not user-paused and not hovered/focused
+  const isRunning = !isUserPaused && !isHovered;
 
   // Speed mapping in seconds for infinite translation
   const durationMap = {
@@ -55,10 +59,10 @@ export function TextMarquee({
   return (
     <div
       className={`relative w-full overflow-hidden select-none ${themeClasses[theme]} ${sizeClasses[size]} ${className}`}
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
-      onFocus={() => setIsPaused(true)}
-      onBlur={() => setIsPaused(false)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsHovered(true)}
+      onBlur={() => setIsHovered(false)}
       role="region"
       aria-label="Promotional ticker"
     >
@@ -68,7 +72,7 @@ export function TextMarquee({
           className={`flex items-center shrink-0 ${animationDirection}`}
           style={{
             animationDuration: durationMap[speed],
-            animationPlayState: isPaused ? "paused" : "running",
+            animationPlayState: isRunning ? "running" : "paused",
           }}
         >
           {interactiveLinks ? (
@@ -98,7 +102,7 @@ export function TextMarquee({
           className={`flex items-center shrink-0 ${animationDirection}`}
           style={{
             animationDuration: durationMap[speed],
-            animationPlayState: isPaused ? "paused" : "running",
+            animationPlayState: isRunning ? "running" : "paused",
           }}
           aria-hidden="true"
         >
@@ -128,11 +132,11 @@ export function TextMarquee({
 
       {showPauseButton && (
         <button
-          onClick={() => setIsPaused(!isPaused)}
-          aria-label={isPaused ? "Resume marquee animation" : "Pause marquee animation"}
+          onClick={() => setIsUserPaused(!isUserPaused)}
+          aria-label={isUserPaused ? "Resume marquee animation" : "Pause marquee animation"}
           className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/20 hover:bg-black/40 text-current transition-colors hit-slop"
         >
-          {isPaused ? <Play size={13} /> : <Pause size={13} />}
+          {isUserPaused ? <Play size={13} /> : <Pause size={13} />}
         </button>
       )}
     </div>
