@@ -2,15 +2,33 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Heart, ShieldCheck, RefreshCw, Globe, Check } from "lucide-react";
 import { Product } from "@/lib/commerce/types";
 import { CommerceService } from "@/lib/commerce/commerce-service";
-import { GarmentViewer3D } from "@/components/3d/GarmentViewer3D";
 import { SizeGuideModal } from "@/components/product/SizeGuideModal";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useCartStore } from "@/lib/store/useCartStore";
 import { useWishlistStore } from "@/lib/store/useWishlistStore";
 import { useMarketStore } from "@/lib/store/useMarketStore";
+
+// Dynamic import for GarmentViewer3D to isolate WebGL bundle and optimize initial load
+const GarmentViewer3D = dynamic(
+  () => import("@/components/3d/GarmentViewer3D").then((mod) => mod.GarmentViewer3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full aspect-[4/5] bg-brand-neutral flex items-center justify-center border border-brand-border">
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-7 h-7 border-2 border-brand-pink border-t-transparent rounded-full animate-spin" />
+          <span className="text-[10px] text-brand-black uppercase tracking-widest font-semibold">
+            Initializing 3D Garment...
+          </span>
+        </div>
+      </div>
+    ),
+  }
+);
 
 interface ProductDetailClientProps {
   product: Product;

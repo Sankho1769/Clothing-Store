@@ -1,0 +1,55 @@
+{
+  "name": "Pink & Lemon Flagship Atelier",
+  "short_name": "Pink & Lemon",
+  "description": "Luxury direct-to-consumer international fashion atelier. Architectural drapery, Mulberry silk, and bespoke tailoring.",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#111111",
+  "categories": ["shopping", "fashion", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Women's Collection",
+      "short_name": "Women",
+      "description": "Browse women's silk dresses and outerwear",
+      "url": "/women",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Men's Tailoring",
+      "short_name": "Men",
+      "description": "Browse men's wool blazers and poplin shirts",
+      "url": "/men",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Kids' Atelier",
+      "short_name": "Kids",
+      "description": "Browse organic junior playwear and baby essentials",
+      "url": "/kids",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

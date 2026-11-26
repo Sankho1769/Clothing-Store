@@ -1,9 +1,28 @@
 import React from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ArrowRight, Sparkles, ShieldCheck, RefreshCw, Globe } from "lucide-react";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 import { ProductCard } from "@/components/product/ProductCard";
-import { HeroScene3D } from "@/components/3d/HeroScene3D";
+import { OrganizationJsonLd } from "@/components/seo/JsonLd";
+
+// Dynamic import with deferred client-side WebGL initialization (drastically cuts initial page JS bundle)
+const HeroScene3D = dynamic(
+  () => import("@/components/3d/HeroScene3D").then((mod) => mod.HeroScene3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full flex items-center justify-center bg-neutral-900/60">
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-7 h-7 border-2 border-brand-pink border-t-transparent rounded-full animate-spin" />
+          <span className="text-[10px] text-brand-softLemon uppercase tracking-widest font-semibold">
+            Loading Atelier 3D...
+          </span>
+        </div>
+      </div>
+    ),
+  }
+);
 
 export default function HomePage() {
   const featuredProducts = CommerceService.getFeaturedProducts();
@@ -11,6 +30,7 @@ export default function HomePage() {
 
   return (
     <div className="w-full">
+      <OrganizationJsonLd />
       {/* 1. CINEMATIC CAMPAIGN HERO (FLAGSHIP 3D PRESENTATION) */}
       <section className="relative w-full min-h-[82vh] bg-neutral-900 text-white overflow-hidden flex items-center border-b border-neutral-800">
         

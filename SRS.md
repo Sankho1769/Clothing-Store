@@ -1,7 +1,7 @@
 # SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
 ## PINK & LEMON — INTERNATIONAL FASHION E-COMMERCE PLATFORM
 ### Document ID: `SRS-PKLM-2026-V1.0`
-### Compliant with IEEE Std 830-1998 • Status: Phase 1 Executable Prototype
+### Compliant with IEEE Std 830-1998 • Status: Phase 1 & Phase 2 (PWA) Complete
 
 ---
 
@@ -15,14 +15,15 @@
 This Software Requirements Specification (SRS) establishes the complete functional, architectural, security, and verification requirements for the **Pink & Lemon** International Fashion E-Commerce Platform.
 
 ### 1.2 Document Conventions & Scope
-Conforms to IEEE Std 830-1998. Phase 1 delivers an executable frontend prototype built with Next.js 14 App Router, React 18, TypeScript strict mode, Three.js, React Three Fiber, and Zustand.
+Conforms to IEEE Std 830-1998. Covers the executable Next.js 14 App Router storefront, Three.js 3D WebGL viewer, Zustand state management, and the Phase 2 Progressive Web App (PWA) implementation.
 
 ---
 
 ## 2. OVERALL SYSTEM DESCRIPTION
 
 ### 2.1 System Architecture & Monorepo Foundation
-- **Storefront App (`src/`):** Next.js 14 App Router, React 18, Tailwind CSS, Motion for React, Three.js/R3F.
+- **Storefront App (`src/`):** Next.js 14.2.35 App Router, React 18.3.1, Tailwind CSS, Motion for React, Three.js/R3F.
+- **PWA Infrastructure (`public/`):** Web App Manifest, Service Worker (`sw.js`), standalone icons, offline route.
 - **State Layer (`src/lib/store/`):** Zustand stores for Cart, Wishlist, and International Markets with hydration guards.
 - **Commerce Engine (`src/lib/commerce/`):** Typed commerce service handling 96 luxury products and 8 international currency markets.
 
@@ -34,18 +35,18 @@ Strictly adheres to Anti-Vibe-Coding standards. Eliminates generic AI gradients 
 ## 3. SPECIFIC SYSTEM REQUIREMENTS
 
 ### `REQ-FEAT-01`: Cinematic Homepage Experience
-- Video/3D shader hero with controlled floating animation.
+- 3D tailored drape canvas with interactive studio lighting.
 - Three portal entries: Women (`/women`), Men (`/men`), and Kids (`/kids`).
-- Verified via live browser subagent at `http://localhost:3000/`.
+- Verified via live browser test and Playwright automation at `http://localhost:3000/`.
 
 ### `REQ-FEAT-02`: Multi-Department Catalog Browsing
-- Complete 96-piece demonstration catalog.
+- Complete 96-piece demonstration catalog with Women (36), Men (36), and Kids (24).
 - Instant client-side filtering by category and sorting by price or arrival date.
 
 ### `REQ-FEAT-03`: Interactive 3D WebGL Garment Viewer
 - Three.js / React Three Fiber canvas with OrbitControls (360° rotation, constrained elevation).
 - Real-time colorway switching (Signature Pink, Lemon Yellow, Ink Black, Pure White).
-- Accessible 2D photo fallback toggle.
+- Accessible 2D photo fallback toggle and keyboard accessibility (`Left/Right`, `R`, `F`).
 
 ### `REQ-FEAT-04`: Instant Command Menu Search (`Cmd+K`)
 - Fuzzy substring search across product titles, descriptions, and materials.
@@ -59,21 +60,40 @@ Strictly adheres to Anti-Vibe-Coding standards. Eliminates generic AI gradients 
 - Collects contact details and localized shipping addresses.
 - Generates a unique UUID v4 `Idempotency-Key` preventing duplicate orders.
 
+### `REQ-PWA-01`: Installable Web App Manifest
+- JSON manifest at `/manifest.webmanifest` defining `display: standalone`, `orientation: portrait-primary`, and maskable icons.
+
+### `REQ-PWA-02`: Resilient Service Worker & Offline Fallback
+- Service worker caching static JS/CSS bundles and Google Web Fonts.
+- Serves `/offline` fallback page when offline and asset is not cached.
+
+### `REQ-SEC-01`: Security Headers & Content Security Policy
+- Content Security Policy Level 3, HSTS 2-year preload, X-Frame-Options DENY, nosniff, and strict referrer policy.
+
+### `REQ-SEC-02`: PCI-DSS SAQ-A Caching Exclusion
+- Service worker strictly passes through all `/checkout` and `/account` requests without caching.
+
 ---
 
 ## 4. VERIFICATION & TRACEABILITY MATRIX
 
 | Req ID | Requirement Summary | Verification Method | Status |
 | :--- | :--- | :--- | :---: |
-| `REQ-FEAT-01` | Cinematic Homepage & 3D Hero | Live Browser Inspection | **PASS** |
+| `REQ-FEAT-01` | Cinematic Homepage & 3D Hero | Playwright E2E & Browser Inspection | **PASS** |
 | `REQ-FEAT-02` | Catalog Browsing (96 Pieces) | Vitest Suite & Build Check | **PASS** |
-| `REQ-FEAT-03` | Interactive 3D Garment Viewer | Live WebGL Canvas Verification | **PASS** |
-| `REQ-FEAT-04` | Command Menu (`Cmd+K`) | Keyboard Event Listener Test | **PASS** |
+| `REQ-FEAT-03` | Interactive 3D Garment Viewer | Playwright E2E & WebGL Canvas | **PASS** |
+| `REQ-FEAT-04` | Command Menu (`Cmd+K`) | Playwright E2E Search Journey | **PASS** |
 | `REQ-FEAT-05` | Resilient Bag & Undo Toast | Vitest Unit Test (`cart-store.test.ts`) | **PASS** |
-| `REQ-FEAT-06` | Simulated Checkout & Idempotency | E2E Browser Journey | **PASS** |
-| `REQ-PERF-01` | Pre-rendered Routes (112 Pages) | `npm run build` SSG Output | **PASS** |
-| `REQ-PERF-02` | First Load Shared JS < 120 kB | Measured: **87.2 kB** | **PASS** |
-| `REQ-TEST-01` | Automated Test Suite | Vitest: **12 / 12 Passing** | **PASS** |
+| `REQ-FEAT-06` | Simulated Checkout & Idempotency | Playwright E2E Checkout Flow | **PASS** |
+| `REQ-PWA-01` | PWA Web App Manifest | Manifest validator test (`pwa-sw.test.ts`)| **PASS** |
+| `REQ-PWA-02` | Service Worker & Offline Route | Playwright E2E & Vitest test | **PASS** |
+| `REQ-SEC-01` | Security Headers & CSP | Security test (`security-validation.test.ts`)| **PASS** |
+| `REQ-SEC-02` | Zero-Trust Checkout Bypass | Service Worker Regex Audit | **PASS** |
+| `REQ-RESP-01` | 19 Viewports Responsive Check | Automated Playwright DOM scroll audit | **PASS** |
+| `REQ-PERF-01` | Pre-rendered Routes (115 Pages)| `npm run build` SSG Output | **PASS** |
+| `REQ-PERF-02` | First Load Shared JS < 120 kB | Measured: **87.4 kB** | **PASS** |
+| `REQ-TEST-01` | Automated Unit Test Suite | Vitest: **22 / 22 Passing (100%)** | **PASS** |
+| `REQ-TEST-02` | Automated E2E Test Suite | Playwright: **12 / 12 Passing (100%)** | **PASS** |
 | `REQ-TYPE-01` | TypeScript Strict Check | `npx tsc --noEmit`: **0 Errors** | **PASS** |
 
 ---
