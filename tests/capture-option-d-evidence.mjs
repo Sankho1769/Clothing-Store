@@ -90,15 +90,60 @@ async function captureEvidence() {
 
   // 10. Image Marquee on Homepage
   await page.goto("http://localhost:3000/", { waitUntil: "networkidle" });
-  const marqueeSection = page.locator("section[aria-label='Runway in Motion - Image Marquee']");
-  if (await marqueeSection.isVisible()) {
-    await marqueeSection.scrollIntoViewIfNeeded();
+  const marqueeHeading = page.getByRole("heading", { name: "The Continuous Collection Stream" });
+  if (await marqueeHeading.isVisible()) {
+    await marqueeHeading.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(OUT_DIR, "homepage-image-marquee.png") });
     console.log("Captured homepage-image-marquee.png");
   }
 
-  // 11. Mobile view of Option D Hero
+  // 11. Watch & Shop Video Carousel
+  const watchAndShop = page.locator("#watch-and-shop");
+  if (await watchAndShop.isVisible()) {
+    await watchAndShop.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: path.join(OUT_DIR, "watch-and-shop-carousel.png") });
+    console.log("Captured watch-and-shop-carousel.png");
+  }
+
+  // 12. Split Collection Campaign One
+  const campaignOne = page.locator("section[aria-label='Collection Campaign One: The Monochrome Atelier']");
+  if (await campaignOne.isVisible()) {
+    await campaignOne.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(OUT_DIR, "split-campaign-one.png") });
+    console.log("Captured split-campaign-one.png");
+  }
+
+  // 13. Split Collection Campaign Two
+  const campaignTwo = page.locator("section[aria-label='Collection Campaign Two: Modern Sartorial Discipline']");
+  if (await campaignTwo.isVisible()) {
+    await campaignTwo.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(OUT_DIR, "split-campaign-two.png") });
+    console.log("Captured split-campaign-two.png");
+  }
+
+  // 14. Customer Reviews
+  const reviews = page.locator("section[aria-label='Customer Reviews and Testimonials']");
+  if (await reviews.isVisible()) {
+    await reviews.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(OUT_DIR, "customer-reviews-section.png") });
+    console.log("Captured customer-reviews-section.png");
+  }
+
+  // 15. Footer Oversized Wordmark
+  const footerWordmark = page.locator("footer");
+  if (await footerWordmark.isVisible()) {
+    await footerWordmark.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(OUT_DIR, "footer-oversized-wordmark.png") });
+    console.log("Captured footer-oversized-wordmark.png");
+  }
+
+  // 16. Mobile view of Option D Hero
   const mobileContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -110,7 +155,7 @@ async function captureEvidence() {
   await mobilePage.screenshot({ path: path.join(OUT_DIR, "option-d-07-mobile-hero.png") });
   console.log("Captured option-d-07-mobile-hero.png");
 
-  // 12. Mobile view of /shop
+  // 17. Mobile view of /shop
   await mobilePage.goto("http://localhost:3000/shop", { waitUntil: "networkidle" });
   await mobilePage.waitForTimeout(800);
   await mobilePage.screenshot({ path: path.join(OUT_DIR, "shop-04-mobile.png") });

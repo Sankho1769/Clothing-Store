@@ -1,45 +1,268 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Sparkles, ShieldCheck, RefreshCw, Globe, ArrowUpRight } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { Product } from "@/lib/commerce/types";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 import { ProductCard } from "@/components/product/ProductCard";
+import { QuickViewModal } from "@/components/product/QuickViewModal";
 import { OrganizationJsonLd } from "@/components/seo/JsonLd";
-import { CinematicFashionHero } from "@/components/hero/CinematicFashionHero";
+import { CommercialFashionHero } from "@/components/hero/CommercialFashionHero";
+import { CollectionCampaignOne } from "@/components/home/CollectionCampaignOne";
+import { CollectionCampaignTwo } from "@/components/home/CollectionCampaignTwo";
 import { TextMarquee } from "@/components/marquee/TextMarquee";
 import { ImageMarquee } from "@/components/marquee/ImageMarquee";
-import { StickyStorytelling } from "@/components/home/StickyStorytelling";
-import { ShoppableLookbook } from "@/components/home/ShoppableLookbook";
+import { WatchAndShop } from "@/components/home/WatchAndShop";
 import { EditorialCraftsmanshipShowcase } from "@/components/home/EditorialCraftsmanshipShowcase";
+import { CustomerReviews } from "@/components/home/CustomerReviews";
+import { NewsletterSection } from "@/components/home/NewsletterSection";
 
 export default function HomePage() {
   const allProducts = CommerceService.getProducts();
-  const featuredProducts = CommerceService.getFeaturedProducts();
   const newArrivals = CommerceService.getNewArrivals();
+  
+  // Modal quick view state
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
-  // Split products for dual-row image marquee
+  // Curated collections for Section 7 (Campaign One: Women Tailoring) and Section 9 (Campaign Two: Menswear)
+  const campaignOneProducts = allProducts
+    .filter((p) => p.department === "women" && (p.category === "tailoring" || p.category === "outerwear"))
+    .slice(0, 4);
+
+  const campaignTwoProducts = allProducts
+    .filter((p) => p.department === "men")
+    .slice(0, 4);
+
+  // Dual-row Image Marquee items (8 pieces per row)
   const marqueeRow1 = allProducts.slice(0, 8);
   const marqueeRow2 = allProducts.slice(8, 16);
 
   return (
-    <div className="w-full">
+    <div className="w-full bg-white">
       <OrganizationJsonLd />
 
-      {/* 1. SCROLL-CONTROLLED CINEMATIC FASHION HERO */}
-      <CinematicFashionHero />
+      {/* SECTION 3 — MAIN FASHION HERO (Natural browser flow, high-impact campaign) */}
+      <CommercialFashionHero />
 
       {/* Anchor Target for Skip to Store button */}
       <div id="storefront-content" className="scroll-mt-24" />
 
-      {/* 2. OVERSIZED EDITORIAL TYPOGRAPHY MARQUEE */}
+      {/* SECTION 4 — SHOP BY DEPARTMENT (Distinct clickable Women, Men & Kids tiles) */}
+      <section
+        id="shop-by-department"
+        aria-label="Shop by Department Portals"
+        className="w-full py-14 sm:py-20 bg-white border-b border-brand-border"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-10 text-center max-w-xl mx-auto">
+            <span className="text-[11px] font-bold tracking-widest text-brand-pink uppercase block mb-1">
+              THE ATELIER DEPARTMENTS
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl font-extrabold text-brand-black tracking-tight">
+              Shop by Department
+            </h2>
+            <p className="text-xs sm:text-sm text-brand-muted mt-1.5 font-light">
+              Explore contemporary ready-to-wear, architectural tailoring, and lightweight junior essentials.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+            {/* Women Portal Tile */}
+            <Link
+              href="/women"
+              className="group relative block aspect-[3/4] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border"
+            >
+              <img
+                src="https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1000&q=80"
+                alt="Women's Collection"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                loading="lazy"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
+                <span className="text-[10px] font-bold text-brand-pink tracking-widest uppercase mb-1">
+                  HAUTE COUTURE &amp; TAILORING
+                </span>
+                <h3 className="font-serif text-2xl sm:text-3xl font-bold mb-1.5">Women</h3>
+                <p className="text-xs text-neutral-300 font-light mb-4 leading-relaxed">
+                  Belted trench coats, column crepe dresses, and fluid tailoring.
+                </p>
+                <span className="text-xs font-bold text-brand-lemon tracking-widest uppercase flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                  SHOP WOMEN (36) →
+                </span>
+              </div>
+            </Link>
+
+            {/* Men Portal Tile */}
+            <Link
+              href="/men"
+              className="group relative block aspect-[3/4] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border"
+            >
+              <img
+                src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80"
+                alt="Men's Collection"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                loading="lazy"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
+                <span className="text-[10px] font-bold text-brand-lemon tracking-widest uppercase mb-1">
+                  SARTORIAL ATELIER
+                </span>
+                <h3 className="font-serif text-2xl sm:text-3xl font-bold mb-1.5">Men</h3>
+                <p className="text-xs text-neutral-300 font-light mb-4 leading-relaxed">
+                  Relaxed wool-style blazers, crisp poplin shirts, and pleated trousers.
+                </p>
+                <span className="text-xs font-bold text-brand-lemon tracking-widest uppercase flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                  SHOP MEN (36) →
+                </span>
+              </div>
+            </Link>
+
+            {/* Kids Portal Tile */}
+            <Link
+              href="/kids"
+              className="group relative block aspect-[3/4] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border"
+            >
+              <img
+                src="https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?auto=format&fit=crop&w=1000&q=80"
+                alt="Kids' Collection"
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                loading="lazy"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
+                <span className="text-[10px] font-bold text-brand-pink tracking-widest uppercase mb-1">
+                  JUNIOR ATELIER
+                </span>
+                <h3 className="font-serif text-2xl sm:text-3xl font-bold mb-1.5">Kids</h3>
+                <p className="text-xs text-neutral-300 font-light mb-4 leading-relaxed">
+                  Junior lightweight gabardine jackets, soft playwear, and knitwear.
+                </p>
+                <span className="text-xs font-bold text-brand-lemon tracking-widest uppercase flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                  SHOP KIDS (24) →
+                </span>
+              </div>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 5 — NEW ARRIVALS (Shoppable product grid with View All action) */}
+      <section
+        id="new-season-arrivals"
+        aria-label="New Season Arrivals"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 pb-4 border-b border-brand-border">
+          <div>
+            <span className="text-xs font-bold tracking-widest text-brand-pink uppercase block mb-1">
+              NEW SEASON ARRIVALS
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl font-extrabold text-brand-black tracking-tight">
+              Spring / Summer 2026 Atelier
+            </h2>
+          </div>
+
+          <Link
+            href="/shop?sort=newest"
+            className="mt-4 sm:mt-0 text-xs font-bold text-brand-black hover:text-brand-pink uppercase tracking-widest flex items-center gap-1.5 group"
+          >
+            <span>VIEW ALL NEW ARRIVALS →</span>
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          {newArrivals.slice(0, 4).map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              onQuickView={(p) => setQuickViewProduct(p)}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* SECTION 6 — COLLECTION CAMPAIGN ONE (Split Editorial Banner) */}
+      <CollectionCampaignOne />
+
+      {/* SECTION 7 — COLLECTION PRODUCT GRID ONE (Associated matching products) */}
+      <section
+        aria-label="Atelier Capsule Collection Products"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-b border-brand-border"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-4 border-b border-brand-border">
+          <div>
+            <span className="text-[11px] font-bold tracking-widest text-brand-pink uppercase block mb-1">
+              MATCHING CAPSULE PIECES
+            </span>
+            <h3 className="font-serif text-2xl sm:text-3xl font-bold text-brand-black">
+              Tailoring &amp; Outerwear Essentials
+            </h3>
+          </div>
+
+          <Link
+            href="/shop?department=women"
+            className="mt-3 sm:mt-0 text-xs font-bold text-brand-black hover:text-brand-pink uppercase tracking-widest"
+          >
+            View All Women's Pieces →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          {campaignOneProducts.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              onQuickView={(p) => setQuickViewProduct(p)}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* SECTION 8 — COLLECTION CAMPAIGN TWO (Alternating Split Editorial Banner) */}
+      <CollectionCampaignTwo />
+
+      {/* SECTION 9 — ADDITIONAL COLLECTION PRODUCTS (Associated Menswear pieces) */}
+      <section
+        aria-label="Modern Sartorial Menswear Products"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-b border-brand-border"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 pb-4 border-b border-brand-border">
+          <div>
+            <span className="text-[11px] font-bold tracking-widest text-brand-lemon bg-brand-black px-2 py-0.5 uppercase inline-block mb-1">
+              SARTORIAL DISCIPLINE
+            </span>
+            <h3 className="font-serif text-2xl sm:text-3xl font-bold text-brand-black">
+              Modern Men&apos;s Tailoring &amp; Layering
+            </h3>
+          </div>
+
+          <Link
+            href="/shop?department=men"
+            className="mt-3 sm:mt-0 text-xs font-bold text-brand-black hover:text-brand-pink uppercase tracking-widest"
+          >
+            View All Men's Pieces →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          {campaignTwoProducts.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              onQuickView={(p) => setQuickViewProduct(p)}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* SECTION 10 — ANIMATED EDITORIAL MARQUEE */}
       <TextMarquee
         items={[
           "WEAR IT YOUR WAY",
           "BEYOND THE ORDINARY",
-          "ARCHITECTURAL DRAPERY",
-          "PARISIAN SILK & SARTORIAL WOOL",
-          "AUTONOMOUS LUXURY",
+          "CONTEMPORARY TAILORING",
+          "AUTHENTIC GARMENT DRAPE",
+          "MODERN ATELIER SILHOUETTES",
         ]}
         separator="—"
         theme="lemon"
@@ -49,118 +272,9 @@ export default function HomePage() {
         showPauseButton={true}
       />
 
-      {/* 3. NEW ARRIVALS SPOTLIGHT */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 pb-4 border-b border-brand-border">
-          <div>
-            <span className="text-xs font-bold tracking-widest text-brand-pink uppercase">
-              NEW SEASON ARRIVALS
-            </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-brand-black mt-1">
-              Spring / Summer 2026 Atelier
-            </h2>
-          </div>
-          <Link
-            href="/shop"
-            className="mt-4 sm:mt-0 text-xs font-bold text-brand-black hover:text-brand-pink uppercase tracking-widest flex items-center gap-1 group"
-          >
-            <span>SHOP ALL ({allProducts.length} PIECES)</span>
-            <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {newArrivals.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      </section>
-
-      {/* 4. INTERACTIVE THREE-PORTAL DEPARTMENT ENTRY POINTS */}
-      <section className="bg-brand-neutral/30 py-16 sm:py-24 border-y border-brand-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-12 text-center max-w-2xl mx-auto">
-            <span className="text-xs font-bold tracking-widest text-brand-pink uppercase">
-              THE DEPARTMENTS
-            </span>
-            <h2 className="font-serif text-3xl sm:text-5xl font-bold text-brand-black mt-1">
-              Distinctive Sartorial Expressions
-            </h2>
-            <p className="text-xs sm:text-sm text-brand-muted mt-2">
-              Explore ready-to-wear, architectural tailoring, and organic junior collections.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-            {/* Women Portal */}
-            <Link href="/women" className="group relative block aspect-[3/4] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border">
-              <img
-                src="https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1000&q=80"
-                alt="Women's Collection"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-end p-8 text-white">
-                <span className="text-[11px] font-bold text-brand-pink tracking-widest uppercase mb-1">
-                  HAUTE COUTURE &amp; TAILORING
-                </span>
-                <h3 className="font-serif text-3xl font-bold mb-2">Women</h3>
-                <p className="text-xs text-neutral-300 font-light mb-4">
-                  Silk column dresses, sculptural trench coats, and fluid tailoring.
-                </p>
-                <span className="text-xs font-bold text-brand-lemon tracking-widest uppercase flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                  SHOP WOMEN →
-                </span>
-              </div>
-            </Link>
-
-            {/* Men Portal */}
-            <Link href="/men" className="group relative block aspect-[3/4] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border">
-              <img
-                src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80"
-                alt="Men's Collection"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-end p-8 text-white">
-                <span className="text-[11px] font-bold text-brand-lemon tracking-widest uppercase mb-1">
-                  SARTORIAL ATELIER
-                </span>
-                <h3 className="font-serif text-3xl font-bold mb-2">Men</h3>
-                <p className="text-xs text-neutral-300 font-light mb-4">
-                  Relaxed wool-style blazers, crisp poplin shirts, and pleated trousers.
-                </p>
-                <span className="text-xs font-bold text-brand-lemon tracking-widest uppercase flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                  SHOP MEN →
-                </span>
-              </div>
-            </Link>
-
-            {/* Kids Portal */}
-            <Link href="/kids" className="group relative block aspect-[3/4] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border">
-              <img
-                src="https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=1000&q=80"
-                alt="Kids' Collection"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-end p-8 text-white">
-                <span className="text-[11px] font-bold text-brand-pink tracking-widest uppercase mb-1">
-                  JUNIOR ATELIER
-                </span>
-                <h3 className="font-serif text-3xl font-bold mb-2">Kids</h3>
-                <p className="text-xs text-neutral-300 font-light mb-4">
-                  Gentle cotton playwear, junior lightweight jackets, and soft knitwear.
-                </p>
-                <span className="text-xs font-bold text-brand-lemon tracking-widest uppercase flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                  SHOP KIDS →
-                </span>
-              </div>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. DUAL-ROW IMAGE-BASED FASHION MARQUEE */}
+      {/* SECTION 11 — DUAL-ROW CONTINUOUS IMAGE MARQUEE */}
       <div className="w-full bg-white overflow-hidden border-b border-brand-border">
-        {/* Row 1: Scrolling Left with Section Header and Pause Controls */}
+        {/* Row 1: Scrolling Left with Title and Pause Button */}
         <ImageMarquee
           products={marqueeRow1}
           direction="left"
@@ -179,135 +293,26 @@ export default function HomePage() {
         />
       </div>
 
-      {/* 6. STICKY FASHION STORYTELLING (ANATOMY OF DRAPE & MATERIALS) */}
-      <StickyStorytelling />
+      {/* SECTION 12 — WATCH & SHOP (Dedicated Shoppable Video Carousel) */}
+      <WatchAndShop onQuickView={(p) => setQuickViewProduct(p)} />
 
-      {/* 7. SHOPPABLE EDITORIAL RUNWAY LOOKBOOK */}
-      <ShoppableLookbook />
-
-      {/* 8. DEDICATED EDITORIAL CRAFTSMANSHIP & TEXTILE SHOWCASE */}
+      {/* SECTION 13 — SELECTED EDITORIAL CRAFTSMANSHIP & TEXTILE SHOWCASE */}
       <EditorialCraftsmanshipShowcase />
 
-      {/* 9. BESTSELLING PIECES GRID */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 pb-4 border-b border-brand-border">
-          <div>
-            <span className="text-xs font-bold tracking-widest text-brand-pink uppercase">
-              ICONIC PIECES
-            </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-brand-black mt-1">
-              Curated Bestsellers
-            </h2>
-          </div>
-          <Link
-            href="/collections"
-            className="mt-4 sm:mt-0 text-xs font-bold text-brand-black hover:text-brand-pink uppercase tracking-widest flex items-center gap-1 group"
-          >
-            <span>DISCOVER CAPSULES</span>
-            <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-          </Link>
-        </div>
+      {/* SECTION 14 — CUSTOMER REVIEWS (4.9 Rating & Verified Buyer Feedback) */}
+      <CustomerReviews />
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {featuredProducts.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      </section>
+      {/* SECTION 15 — MINIMAL NEWSLETTER SECTION */}
+      <NewsletterSection />
 
-      {/* 10. INTERACTIVE COLLECTION MARQUEE */}
-      <TextMarquee
-        items={[]}
-        interactiveLinks={[
-          { text: "WOMEN'S ATELIER", href: "/women" },
-          { text: "MEN'S SARTORIAL", href: "/men" },
-          { text: "KIDS' ORGANIC", href: "/kids" },
-          { text: "SPRING / SUMMER LOOKBOOK", href: "/lookbook" },
-          { text: "DEDICATED SHOPPING STORE", href: "/shop" },
-          { text: "CAPSULE COLLECTIONS", href: "/collections" },
-        ]}
-        separator="✳"
-        theme="pink"
-        size="md"
-        speed="slow"
-        direction="right"
-        showPauseButton={true}
-      />
-
-      {/* 11. NEWSLETTER & PRIVATE CLIENT CONCIERGE */}
-      <section className="bg-brand-neutral py-16 sm:py-20 border-b border-brand-border">
-        <div className="max-w-3xl mx-auto px-4 text-center">
-          <span className="text-xs font-bold tracking-widest text-brand-pink uppercase block mb-2">
-            PRIVATE CLIENT SERVICES
-          </span>
-          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-brand-black mb-3">
-            Join the Pink &amp; Lemon Atelier
-          </h2>
-          <p className="text-xs sm:text-sm text-neutral-600 max-w-lg mx-auto leading-relaxed mb-6 font-light">
-            Receive private runway invitations, early seasonal drop reservations, and personalized sizing consultation.
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              alert("Thank you for subscribing to the Pink & Lemon Atelier dispatch.");
-            }}
-            className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto"
-          >
-            <input
-              type="email"
-              required
-              placeholder="Enter your email address"
-              className="flex-1 px-4 py-3 text-xs border border-brand-border focus:border-brand-pink focus:outline-none bg-white text-brand-black"
-            />
-            <button
-              type="submit"
-              className="px-6 py-3 bg-brand-black text-white text-xs font-bold uppercase tracking-widest hover:bg-brand-pink transition-colors shrink-0"
-            >
-              SUBSCRIBE
-            </button>
-          </form>
-          <span className="text-[10px] text-neutral-400 block mt-3">
-            Zero promotional spam. Unsubscribe with one click anytime.
-          </span>
-        </div>
-      </section>
-
-      {/* 12. SHOPPING GUARANTEES & TRUST PILLARS */}
-      <section className="bg-brand-black text-white py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8 text-center sm:text-left">
-          <div className="flex items-start gap-3.5">
-            <Globe className="text-brand-lemon shrink-0 mt-1" size={24} />
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider mb-1">Global Express</h4>
-              <p className="text-[11px] text-neutral-400">Complimentary DHL delivery on orders over $250 worldwide.</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5">
-            <ShieldCheck className="text-brand-pink shrink-0 mt-1" size={24} />
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider mb-1">DDP Pre-Calculated</h4>
-              <p className="text-[11px] text-neutral-400">All regional customs, VAT, and import duties included upfront.</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5">
-            <RefreshCw className="text-brand-lemon shrink-0 mt-1" size={24} />
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider mb-1">30-Day Returns</h4>
-              <p className="text-[11px] text-neutral-400">Complimentary doorstep return courier collection service.</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5">
-            <Sparkles className="text-brand-pink shrink-0 mt-1" size={24} />
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider mb-1">Private Client Concierge</h4>
-              <p className="text-[11px] text-neutral-400">Bespoke sizing and tailored styling advice 24/7.</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Quick View Modal Dialog */}
+      {quickViewProduct && (
+        <QuickViewModal
+          product={quickViewProduct}
+          isOpen={true}
+          onClose={() => setQuickViewProduct(null)}
+        />
+      )}
     </div>
   );
 }

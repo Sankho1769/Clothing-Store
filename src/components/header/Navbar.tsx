@@ -59,7 +59,9 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
     { label: "WOMEN", href: "/women" },
     { label: "MEN", href: "/men" },
     { label: "KIDS", href: "/kids" },
+    { label: "NEW IN", href: "/shop?sort=newest" },
     { label: "COLLECTIONS", href: "/collections" },
+    { label: "WATCH & SHOP", href: "/#watch-and-shop" },
     { label: "LOOKBOOK", href: "/lookbook" },
   ];
 
@@ -315,7 +317,9 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                   { label: "WOMEN'S COLLECTION", href: "/women" },
                   { label: "MEN'S COLLECTION", href: "/men" },
                   { label: "KIDS' COLLECTION", href: "/kids" },
+                  { label: "NEW SEASON ARRIVALS", href: "/shop?sort=newest" },
                   { label: "SEASONAL CAPSULES", href: "/collections" },
+                  { label: "WATCH & SHOP (VIDEO)", href: "/#watch-and-shop" },
                   { label: "SHOPPABLE LOOKBOOK", href: "/lookbook" },
                 ].map((item) => (
                   <Link

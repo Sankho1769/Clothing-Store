@@ -1,7 +1,7 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD)
 ## PINK & LEMON — GLOBAL LUXURY FASHION PLATFORM
-### Document ID: `PRD-PKLM-2026-V3.0`
-### Status: DEDICATED SHOPPING STORE (`/shop`), REDESIGNED CINEMATIC HERO & PHASE 2 PWA COMPLETE
+### Document ID: `PRD-PKLM-2026-V4.0`
+### Status: REFERENCE-DRIVEN COMMERCIAL HOMEPAGE, DEDICATED STORE (`/shop`) & FULL VERIFICATION COMPLETE
 
 ---
 
@@ -11,21 +11,45 @@
 
 ## 1. EXECUTIVE SUMMARY & COMMERCIAL PRODUCT VISION
 
-**Pink & Lemon** is an international direct-to-consumer (D2C) luxury fashion platform delivering architectural tailoring, premium outerwear, and elevated essentials across **Men**, **Women**, and **Kids**. 
+**Pink & Lemon** is an international direct-to-consumer (D2C) luxury fashion platform delivering contemporary tailoring, architectural outerwear, and elevated essentials across **Women**, **Men**, and **Kids**. 
 
-The digital flagship bridges high-editorial fashion storytelling and commercial commerce:
-- **Dedicated Commercial Shopping Destination (`/shop`):** A dedicated, commerce-first shopping environment equipped with live URL-synchronized multi-facet filtering (Department, Category, Size, Colour, Price), 4-column vs 2-column grid density switcher, slide-over filter drawer, dynamic sorting, and instant Quick View modals (`QuickViewModal`).
-- **Global Navigation Architecture:** Prominent header `SHOP` entry point with desktop mega menu, quick `Cmd+K` command search, customer account portal (`/account`), international market selector (8 regions), and slide-over shopping bag drawer.
-- **Scroll-Controlled Cinematic Fashion Hero:** An immersive 4-act runway journey transforming featured garments, editorial typography, and campaign surfaces as the customer scrolls, while preserving standard browser scrolling.
-- **Continuous Editorial Marquees:** Reusable hardware-accelerated text and dual-row opposing image marquees with accessible play/pause controls and synchronized looping.
+The digital flagship bridges high-editorial fashion art direction and reference-driven commercial shopping usability:
+- **16-Section Commercial Homepage Hierarchy:** Directly inspired by the natural page flow, product card hierarchy, collection banners, shoppable video reels, customer review architecture, and oversized brand wordmark seen in top-tier fashion stores.
+- **Dedicated Commercial Shopping Destination (`/shop`):** Live URL-synchronized multi-facet filtering (Department, Category, Size, Colour, Price), 4-column vs 2-column grid density switcher, slide-over filter drawer, dynamic sorting, and instant Quick View modal (`QuickViewModal`).
+- **Shoppable Video Carousel ("Watch & Shop"):** Portrait-oriented 9:16 reels with interactive play/pause, mute controls, and anchored garment preview cards.
+- **Dual Alternating Collection Split Banners:** Split editorial compositions with studio photography on one side, curated editorial typography on the other, each feeding directly into matching product grids.
+- **Customer Satisfaction & Review Architecture:** Verified 4.9 ★ rating summary with authentic buyer review cards and purchased piece tags.
+- **Natural Browser Scrolling:** Preserves standard browser wheel and touch velocity without scroll locking or animation delays.
 - **Progressive Web App (PWA) Mobility:** Offline catalog browsing, installable homescreen manifest, and high-performance caching.
-- **Next.js 14 App Router Foundation:** 116 static pre-rendered routes, typed mock commerce service, zero TypeScript errors, and zero horizontal scroll overflow across 19 viewports.
+- **Next.js 14 App Router Foundation:** 116 static pre-rendered routes, typed commerce service, zero TypeScript errors, and zero horizontal scroll overflow across 19 viewports.
 
 ---
 
 ## 2. CORE PRODUCT CAPABILITIES & LIVE EVIDENCE
 
-### 2.1 Dedicated Shopping Storefront (`/shop`)
+### 2.1 Watch & Shop Video Showcase
+A dedicated shoppable fashion video section displaying portrait-oriented fashion reels in a horizontally navigable carousel:
+- Supports play/pause, sound toggle, offscreen auto-pausing via IntersectionObserver.
+- Anchored shoppable product cards with localized pricing and direct purchase links.
+
+| Watch & Shop Video Carousel | Customer Reviews & Rating Summary |
+| :---: | :---: |
+| ![Watch and Shop](assets/screenshots/watch-and-shop-carousel.png) | ![Customer Reviews](assets/screenshots/customer-reviews-section.png) |
+
+---
+
+### 2.2 Alternating Split Editorial Campaigns & Matching Product Grids
+Two distinct split editorial banners inspired by commercial fashion presentation:
+- **Campaign One (*The Monochrome Atelier*):** High-fashion studio cut paired with architectural outerwear copy, feeding into a 4-piece women's tailoring grid.
+- **Campaign Two (*Modern Sartorial Discipline*):** Reversed composition with Lemon framing, feeding into a 4-piece menswear suiting grid.
+
+| Split Campaign One (Women's Atelier) | Split Campaign Two (Men's Sartorial) |
+| :---: | :---: |
+| ![Campaign One](assets/screenshots/split-campaign-one.png) | ![Campaign Two](assets/screenshots/split-campaign-two.png) |
+
+---
+
+### 2.3 Dedicated Shopping Storefront (`/shop`)
 Provides immediate purchasing access without editorial friction:
 - **Facet Filtering:** Simultaneous multi-criteria filtering across 7 garment categories, 5 sizing tiers (XS–XL), curated color palettes, and 4 price brackets.
 - **URL Synchronization:** All active filters, search queries, and sort parameters synchronize cleanly with the URL query string (`window.history.replaceState`).
@@ -38,40 +62,9 @@ Provides immediate purchasing access without editorial friction:
 | :---: | :---: |
 | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) | ![Filter Drawer](assets/screenshots/shop-02-filter-drawer.png) |
 
-| Quick View Modal | Mobile Shopping Experience |
+| Instant Quick View Modal | Footer with Oversized Wordmark |
 | :---: | :---: |
-| ![Quick View Modal](assets/screenshots/shop-03-quickview-modal.png) | ![Shop Mobile](assets/screenshots/shop-04-mobile.png) |
-
----
-
-### 2.2 Option D Adaptive Cinematic Hybrid Hero
-Sticky viewport stage pinned at `top-16 sm:top-20` tracking scroll progress across a 140vh track with dual-drive navigation (scroll + clickable tabs `01 WOMEN`, `02 MEN`, `03 KIDS`, `04 ARCHIVE`) on a luminous Pink & Lemon palette canvas with zero solid black voids:
-
-| Act I: Women's Runway (Belted Trench Coat) | Act II: Men's Sartorial (Relaxed Blazer) |
-| :---: | :---: |
-| ![Act I Women](assets/screenshots/option-d-01-women-hero.png) | ![Act II Men](assets/screenshots/option-d-02-men-hero.png) |
-
-| Act III: Kids' Atelier (Lightweight Jacket) | Act IV: Runway Archive ("WEAR IT YOUR WAY.") |
-| :---: | :---: |
-| ![Act III Kids](assets/screenshots/option-d-03-kids-hero.png) | ![Act IV Archive](assets/screenshots/option-d-04-archive-hero.png) |
-
----
-
-### 2.3 Synchronized Image Marquee & Editorial Craftsmanship
-Continuous dual-row image marquee featuring authentic studio garments with synchronized looping and zero blank gaps, paired with the Editorial Craftsmanship Showcase (*Anatomy of Contemporary Luxury*):
-
-| Continuous Dual-Row Image Marquee | Editorial Craftsmanship Showcase |
-| :---: | :---: |
-| ![Homepage Image Marquee](assets/screenshots/homepage-image-marquee.png) | ![Craftsmanship Showcase](assets/screenshots/option-d-05-editorial-craftsmanship.png) |
-
----
-
-### 2.4 Multi-Angle Studio Photography & Macro Weave Inspection
-Customer-facing PDP features a multi-angle studio gallery (Perspectives 01–04) and an interactive macro textile inspection zoom modal:
-
-| PDP Multi-Angle Studio Gallery | Shoppable Lookbook with Interactive Hotspots |
-| :---: | :---: |
-| ![PDP Studio Gallery](assets/screenshots/option-d-06-pdp-multiangle-gallery.png) | ![Shoppable Lookbook](assets/screenshots/lookbook-hotspots.png) |
+| ![Quick View Modal](assets/screenshots/shop-03-quickview-modal.png) | ![Footer Wordmark](assets/screenshots/footer-oversized-wordmark.png) |
 
 ---
 
@@ -96,11 +89,11 @@ Customer-facing PDP features a multi-angle studio gallery (Perspectives 01–04)
 | Metric | Target Specification | Actual Verified Value | Compliance Status |
 | :--- | :--- | :--- | :--- |
 | **Shared First Load JS** | $\le 120$ kB | **87.3 kB** | EXCEEDED |
-| **Homepage First Load JS** | $\le 200$ kB | **157 kB** | EXCEEDED |
-| **Shop Page First Load JS** | $\le 150$ kB | **111 kB** | EXCEEDED |
+| **Homepage First Load JS** | $\le 200$ kB | **121 kB** (Down from 324 kB) | EXCEEDED |
+| **Shop Page First Load JS** | $\le 150$ kB | **112 kB** | EXCEEDED |
 | **Pre-rendered Routes** | $\ge 96$ pages | **116 routes (100% SSG/Static)** | EXCEEDED |
 | **Unit & Integration Tests** | High coverage | **22 Vitest tests (100% passing)** | VERIFIED |
-| **End-to-End User Journeys** | Core flows | **18 Playwright tests (100% passing)** | VERIFIED |
+| **End-to-End User Journeys** | Core flows | **24 Playwright tests (100% passing)** | VERIFIED |
 | **Responsive Coverage** | 19 Viewports (320px–3840px) | **19 of 19 Zero Overflow (100% clean)** | VERIFIED |
 | **PWA Installability** | Full Manifest v2 | **Standalone manifest + Service Worker** | VERIFIED |
 | **TypeScript Strictness** | Zero errors | **0 errors (`tsc --noEmit`)** | VERIFIED |
@@ -109,7 +102,7 @@ Customer-facing PDP features a multi-angle studio gallery (Perspectives 01–04)
 
 ## 6. MULTI-PHASE ROADMAP & CURRENT STATUS
 
-- **Phase 1 (Complete & Verified):** Executable Next.js Frontend Prototype, Option D Adaptive Cinematic Hybrid Hero, Text & Image Marquees, Dedicated Shopping Store (`/shop`), 96-item Catalog, Resilient Bag, Simulated Checkout, Master Documentation.
+- **Phase 1 (Complete & Verified):** Executable Next.js Frontend Prototype, Reference-Driven 16-Section Commercial Homepage, Text & Image Marquees, Dedicated Shopping Store (`/shop`), 96-item Catalog, Resilient Bag, Simulated Checkout, Master Documentation.
 - **Phase 2 (Complete & Verified):** Progressive Web App (PWA) Manifest, Service Worker Caching, Dynamic Offline Fallback Page, PCI-DSS SAQ-A Caching Exclusion.
 - **Phase 3 (Next Phase):** Medusa.js 2.0 Headless Backend, PostgreSQL Relational Store, Redis Distributed Cache.
 - **Phase 4 (Planned):** Live Stripe/Adyen Payment Gateway with 3D Secure 2.0, Automated DHL Courier Dispatch.

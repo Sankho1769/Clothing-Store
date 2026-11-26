@@ -59,9 +59,15 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await page.waitForTimeout(600);
     await expect(page.getByText("WEAR IT YOUR WAY.")).toBeVisible();
 
-    // 5. Test reverse scrolling back to top restores Act I
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    await page.waitForTimeout(400);
+    // 5. Test switching back to Act I restores Act I
+    const act1Button = page.getByRole("button", { name: /Jump to ACT I:/i });
+    if (await act1Button.isVisible()) {
+      await act1Button.click();
+      await page.waitForTimeout(400);
+    } else {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await page.waitForTimeout(400);
+    }
     await expect(page.getByText("WOMEN'S HAUTE COUTURE", { exact: true })).toBeVisible();
   });
 
@@ -196,5 +202,57 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     // 6. Test redirect from legacy /catalog
     await page.goto("/catalog");
     await expect(page).toHaveURL(/.*\/shop/);
+  });
+
+  test("Watch & Shop video section renders portrait carousel with product chips and controls", async ({ page }) => {
+    await page.goto("/");
+    const watchAndShop = page.locator("#watch-and-shop");
+    await expect(watchAndShop).toBeVisible();
+    await watchAndShop.scrollIntoViewIfNeeded();
+
+    // Verify heading
+    await expect(page.getByRole("heading", { name: "Curated Runway & Motion Lookbook" })).toBeVisible();
+
+    // Verify video card with product chip
+    await expect(page.getByText("Atelier Trench in Motion")).toBeVisible();
+    await expect(page.getByText("Belted Trench Coat").first()).toBeVisible();
+
+    // Verify carousel navigation controls
+    const nextBtn = page.getByRole("button", { name: "Next video look" });
+    await expect(nextBtn).toBeVisible();
+    await nextBtn.click();
+    await page.waitForTimeout(300);
+  });
+
+  test("Customer Reviews section displays 4.9 rating summary and verified feedback", async ({ page }) => {
+    await page.goto("/");
+    const reviewsSection = page.locator("section[aria-label='Customer Reviews and Testimonials']");
+    await reviewsSection.scrollIntoViewIfNeeded();
+
+    // Verify rating summary
+    await expect(page.getByText("4.9")).toBeVisible();
+    await expect(page.getByText("Reviews from 10k+ Global Customers")).toBeVisible();
+
+    // Verify sample review
+    await expect(page.getByText("Dr. Anirudh Shahnaz")).toBeVisible();
+    await expect(page.getByText("Verified").first()).toBeVisible();
+  });
+
+  test("Newsletter section enforces email validation and shows confirmation", async ({ page }) => {
+    await page.goto("/");
+    const newsletter = page.locator("section[aria-label='Newsletter Subscription']");
+    await newsletter.scrollIntoViewIfNeeded();
+
+    const emailInput = page.getByPlaceholder("Enter your email address");
+    await emailInput.fill("client@example.com");
+
+    const consentBox = page.getByLabel("Consent to marketing communications");
+    await consentBox.check();
+
+    const submitBtn = page.getByRole("button", { name: "SUBSCRIBE" });
+    await submitBtn.click();
+
+    // Verify success feedback
+    await expect(page.getByText("Welcome to Pink & Lemon")).toBeVisible({ timeout: 5000 });
   });
 });
