@@ -59,7 +59,46 @@ async function captureEvidence() {
   await page.screenshot({ path: path.join(OUT_DIR, "option-d-06-pdp-multiangle-gallery.png") });
   console.log("Captured option-d-06-pdp-multiangle-gallery.png");
 
-  // 7. Mobile view of Option D Hero
+  // 7. Dedicated Shopping Store (/shop)
+  await page.goto("http://localhost:3000/shop", { waitUntil: "networkidle" });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(OUT_DIR, "shop-01-desktop.png") });
+  console.log("Captured shop-01-desktop.png");
+
+  // 8. /shop Filter Drawer
+  const filterBtn = page.getByRole("button", { name: "Filters" });
+  if (await filterBtn.isVisible()) {
+    await filterBtn.click();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(OUT_DIR, "shop-02-filter-drawer.png") });
+    console.log("Captured shop-02-filter-drawer.png");
+    // Close filter drawer using Escape key
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+  }
+
+  // 9. /shop Quick View Modal
+  const qvBtn = page.locator("button[aria-label*='Quick view for']").first();
+  if (await qvBtn.isVisible()) {
+    await qvBtn.click({ force: true });
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: path.join(OUT_DIR, "shop-03-quickview-modal.png") });
+    console.log("Captured shop-03-quickview-modal.png");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+  }
+
+  // 10. Image Marquee on Homepage
+  await page.goto("http://localhost:3000/", { waitUntil: "networkidle" });
+  const marqueeSection = page.locator("section[aria-label='Runway in Motion - Image Marquee']");
+  if (await marqueeSection.isVisible()) {
+    await marqueeSection.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(OUT_DIR, "homepage-image-marquee.png") });
+    console.log("Captured homepage-image-marquee.png");
+  }
+
+  // 11. Mobile view of Option D Hero
   const mobileContext = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -70,6 +109,12 @@ async function captureEvidence() {
   await mobilePage.waitForTimeout(1000);
   await mobilePage.screenshot({ path: path.join(OUT_DIR, "option-d-07-mobile-hero.png") });
   console.log("Captured option-d-07-mobile-hero.png");
+
+  // 12. Mobile view of /shop
+  await mobilePage.goto("http://localhost:3000/shop", { waitUntil: "networkidle" });
+  await mobilePage.waitForTimeout(800);
+  await mobilePage.screenshot({ path: path.join(OUT_DIR, "shop-04-mobile.png") });
+  console.log("Captured shop-04-mobile.png");
 
   await browser.close();
   console.log("All visual evidence successfully captured!");

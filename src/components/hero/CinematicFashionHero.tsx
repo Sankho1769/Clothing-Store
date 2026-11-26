@@ -39,7 +39,7 @@ const CAMPAIGN_STAGES: CampaignStage[] = [
     description:
       "Masterfully tailored with structured raglan sleeves, storm flap detail, and signature lemon interior seam bindings. Demonstration model.",
     tagline: "SCULPTURAL TAILORING",
-    image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1600&q=85",
+    image: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1600&q=85",
     garmentName: "Belted Trench Coat",
     garmentFabric: "Sample Woven Silk-Style Twill • Cupro Blend",
     garmentPriceCents: 68000,
@@ -103,7 +103,7 @@ const CAMPAIGN_STAGES: CampaignStage[] = [
     garmentName: "Full Capsule Collection",
     garmentFabric: "Sample Twill • Suiting Blend • Poplin",
     garmentPriceCents: 68000,
-    slug: "catalog",
+    slug: "shop",
     accentColor: "#FFE51A",
     badgeBg: "bg-brand-lemon",
     badgeText: "text-brand-black",
@@ -234,7 +234,7 @@ export function CinematicFashionHero() {
               {current.description}
             </p>
             <Link
-              href={current.slug === "catalog" ? "/catalog" : `/products/${current.slug}`}
+              href={current.slug === "shop" ? "/shop" : `/products/${current.slug}`}
               className="inline-block px-6 py-3 bg-brand-pink text-white text-xs font-bold uppercase tracking-widest hover:bg-brand-black transition-colors shadow-subtle"
             >
               Explore Collection →
@@ -260,9 +260,9 @@ export function CinematicFashionHero() {
       <div className="sticky top-16 sm:top-20 h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] w-full overflow-hidden flex flex-col justify-between bg-white border-b border-brand-border">
         
         {/* Top Floating Control Bar */}
-        <div className="relative z-30 w-full px-4 sm:px-8 pt-3 pb-2.5 flex items-center justify-between border-b border-brand-border bg-white/95 backdrop-blur-md">
+        <div className="relative z-30 w-full px-2 sm:px-8 pt-3 pb-2.5 flex items-center justify-between border-b border-brand-border bg-white/95 backdrop-blur-md overflow-x-auto no-scrollbar">
           {/* Active Campaign Act Indicator */}
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="hidden md:flex items-center gap-2 sm:gap-4 shrink-0">
             <span className="text-[10px] sm:text-xs font-bold text-brand-pink uppercase tracking-widest flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-brand-pink animate-pulse" />
               <span>ATELIER RUNWAY</span>
@@ -274,12 +274,12 @@ export function CinematicFashionHero() {
           </div>
 
           {/* Interactive Act Navigator Pills (Dual-Drive Clickable Tabs) */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {CAMPAIGN_STAGES.map((s, idx) => (
               <button
                 key={s.act}
                 onClick={() => scrollToStage(idx)}
-                className={`px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-bold tracking-widest transition-all rounded-none border ${
+                className={`px-2 sm:px-3 py-1 text-[10px] sm:text-[11px] font-bold tracking-widest transition-all rounded-none border ${
                   activeStage === idx
                     ? "bg-brand-black text-white border-brand-black shadow-subtle scale-105"
                     : "bg-white text-brand-black border-brand-border hover:border-brand-pink hover:text-brand-pink"
@@ -294,7 +294,7 @@ export function CinematicFashionHero() {
           {/* Skip Directly to Shopping Action */}
           <button
             onClick={skipHero}
-            className="flex items-center gap-1.5 px-3 py-1 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white text-[10px] sm:text-[11px] font-bold tracking-widest uppercase border border-brand-lemon hover:border-brand-pink transition-all hit-slop shadow-subtle"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white text-[10px] sm:text-[11px] font-bold tracking-widest uppercase border border-brand-lemon hover:border-brand-pink transition-all hit-slop shadow-subtle shrink-0"
             aria-label="Skip cinematic hero directly to collection catalogue"
           >
             <span>SKIP TO STORE</span>
@@ -532,7 +532,7 @@ export function CinematicFashionHero() {
                 </Link>
 
                 <Link
-                  href="/catalog"
+                  href="/shop"
                   className="px-5 sm:px-8 py-3 sm:py-3.5 bg-white border border-brand-border text-brand-black text-[11px] sm:text-xs font-bold uppercase tracking-widest hover:bg-brand-black hover:text-white transition-all flex items-center gap-2 shadow-subtle"
                 >
                   <span>VIEW FULL ARCHIVE (96)</span>

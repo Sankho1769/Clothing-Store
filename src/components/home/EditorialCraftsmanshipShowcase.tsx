@@ -25,8 +25,8 @@ const PERSPECTIVES: CraftsmanshipAngle[] = [
     headline: "Precision Form Meets Fluid Kinetic Drape",
     description:
       "Engineered with structured raglan sleeves, crisp storm flaps, and deliberate geometric proportion. Designed to hold shape while moving effortlessly.",
-    image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=85",
-    macroZoom: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=85",
+    image: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1200&q=85",
+    macroZoom: "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?auto=format&fit=crop&w=1200&q=85",
     details: ["Structured Raglan Construction", "Unlined Breathable Architecture", "Precision Storm Flap Draping"],
   },
   {
@@ -163,7 +163,7 @@ export function EditorialCraftsmanshipShowcase() {
             {/* Call to Action */}
             <div className="pt-4">
               <Link
-                href="/catalog"
+                href="/shop"
                 className="inline-flex items-center gap-2 px-6 py-3.5 bg-brand-black text-white text-xs font-bold uppercase tracking-widest hover:bg-brand-pink transition-colors group shadow-subtle"
               >
                 <span>EXPLORE ALL ATELIER PIECES</span>

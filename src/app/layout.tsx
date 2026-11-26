@@ -23,10 +23,9 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "PINK & LEMON | International Luxury Fashion Flagship",
-  description: "Direct-to-consumer luxury fashion atelier. Architectural drapery, Mulberry silk, and modern tailoring across Women, Men, and Kids.",
+  description: "Direct-to-consumer luxury fashion atelier. Architectural drapery, contemporary tailoring, and pure form across Women, Men, and Kids.",
   keywords: "luxury clothing, silk trench, men tailoring, women couture, kids atelier, pink and lemon fashion",
   manifest: "/manifest.webmanifest",
-  themeColor: "#111111",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
@@ -44,8 +43,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
-      <body className="min-h-screen bg-white text-brand-black antialiased font-sans flex flex-col selection:bg-brand-softPink selection:text-brand-black overflow-x-clip">
+    <html lang="en" className={`${playfair.variable} ${inter.variable} overflow-x-hidden`}>
+      <body className="min-h-screen bg-white text-brand-black antialiased font-sans flex flex-col selection:bg-brand-softPink selection:text-brand-black overflow-x-hidden">
         <PwaRegister />
         <AnnouncementBar />
         <NavbarWrapper />

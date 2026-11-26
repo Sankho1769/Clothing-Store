@@ -1,31 +1,51 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD)
 ## PINK & LEMON — GLOBAL LUXURY FASHION PLATFORM
-### Document ID: `PRD-PKLM-2026-V2.0`
-### Status: REDESIGNED CINEMATIC HERO & PHASE 2 PWA COMPLETE
+### Document ID: `PRD-PKLM-2026-V3.0`
+### Status: DEDICATED SHOPPING STORE (`/shop`), REDESIGNED CINEMATIC HERO & PHASE 2 PWA COMPLETE
 
 ---
 
-![Pink & Lemon Scroll-Controlled Fashion Hero](assets/screenshots/homepage-desktop.png)
+![Pink & Lemon Dedicated Shopping Store](assets/screenshots/shop-01-desktop.png)
 
 ---
 
-## 1. EXECUTIVE SUMMARY & REDESIGNED PRODUCT VISION
+## 1. EXECUTIVE SUMMARY & COMMERCIAL PRODUCT VISION
 
 **Pink & Lemon** is an international direct-to-consumer (D2C) luxury fashion platform delivering architectural tailoring, premium outerwear, and elevated essentials across **Men**, **Women**, and **Kids**. 
 
-The digital flagship fuses:
-- **Zara-Inspired Editorial Minimalism:** Stark typography, deliberate whitespace, art-directed photography, and intuitive navigation.
-- **Scroll-Controlled Cinematic Fashion Hero:** An immersive 4-act runway journey transforming featured garments, editorial typography, and campaign surfaces as the customer scrolls, while preserving normal browser scrolling.
-- **Apple-Inspired Interaction Quality:** Studio-lit interactive 3D WebGL garment inspection in a dedicated digital atelier, fluid 60fps spring transitions, continuous squircle geometry, and immediate tactile feedback.
+The digital flagship bridges high-editorial fashion storytelling and commercial commerce:
+- **Dedicated Commercial Shopping Destination (`/shop`):** A dedicated, commerce-first shopping environment equipped with live URL-synchronized multi-facet filtering (Department, Category, Size, Colour, Price), 4-column vs 2-column grid density switcher, slide-over filter drawer, dynamic sorting, and instant Quick View modals (`QuickViewModal`).
+- **Global Navigation Architecture:** Prominent header `SHOP` entry point with desktop mega menu, quick `Cmd+K` command search, customer account portal (`/account`), international market selector (8 regions), and slide-over shopping bag drawer.
+- **Scroll-Controlled Cinematic Fashion Hero:** An immersive 4-act runway journey transforming featured garments, editorial typography, and campaign surfaces as the customer scrolls, while preserving standard browser scrolling.
+- **Continuous Editorial Marquees:** Reusable hardware-accelerated text and dual-row opposing image marquees with accessible play/pause controls and synchronized looping.
 - **Progressive Web App (PWA) Mobility:** Offline catalog browsing, installable homescreen manifest, and high-performance caching.
-- **Executable Next.js 14 App Router Architecture:** Fully compiled with 115 static pre-rendered routes, typed mock commerce service, and verified responsive layouts.
+- **Next.js 14 App Router Foundation:** 116 static pre-rendered routes, typed mock commerce service, zero TypeScript errors, and zero horizontal scroll overflow across 19 viewports.
 
 ---
 
-## 2. VERIFIED PRODUCT CAPABILITIES & LIVE SCREENSHOTS
+## 2. CORE PRODUCT CAPABILITIES & LIVE EVIDENCE
 
-### 2.1 Option D Adaptive Cinematic Hybrid Hero
-Features a sticky viewport stage tracking scroll progress across a 140vh–150vh track with dual-drive navigation (scroll + clickable tabs `01 WOMEN`, `02 MEN`, `03 KIDS`, `04 ARCHIVE`) on a vibrant Pink & Lemon palette canvas, zero header overlap, and zero solid black voids:
+### 2.1 Dedicated Shopping Storefront (`/shop`)
+Provides immediate purchasing access without editorial friction:
+- **Facet Filtering:** Simultaneous multi-criteria filtering across 7 garment categories, 5 sizing tiers (XS–XL), curated color palettes, and 4 price brackets.
+- **URL Synchronization:** All active filters, search queries, and sort parameters synchronize cleanly with the URL query string (`window.history.replaceState`).
+- **Quick Preview Modal:** Modal overlay rendering garment multi-angle gallery, colorway swatches, size selector, and direct "Add to Shopping Bag" action.
+- **Grid Density Toggle:** Allows customers to toggle between expansive 4-column editorial display and compact 2-column high-efficiency browsing.
+- **Recently Viewed Strip:** Persists customer inspection history locally to facilitate rapid item re-discovery.
+- **Canonical Catalog Routing:** Automatically redirects legacy `/catalog` URLs to canonical `/shop`.
+
+| Dedicated Storefront Desktop | Slide-Over Filter Drawer |
+| :---: | :---: |
+| ![Shop Desktop](assets/screenshots/shop-01-desktop.png) | ![Filter Drawer](assets/screenshots/shop-02-filter-drawer.png) |
+
+| Quick View Modal | Mobile Shopping Experience |
+| :---: | :---: |
+| ![Quick View Modal](assets/screenshots/shop-03-quickview-modal.png) | ![Shop Mobile](assets/screenshots/shop-04-mobile.png) |
+
+---
+
+### 2.2 Option D Adaptive Cinematic Hybrid Hero
+Sticky viewport stage pinned at `top-16 sm:top-20` tracking scroll progress across a 140vh track with dual-drive navigation (scroll + clickable tabs `01 WOMEN`, `02 MEN`, `03 KIDS`, `04 ARCHIVE`) on a luminous Pink & Lemon palette canvas with zero solid black voids:
 
 | Act I: Women's Runway (Belted Trench Coat) | Act II: Men's Sartorial (Relaxed Blazer) |
 | :---: | :---: |
@@ -37,37 +57,37 @@ Features a sticky viewport stage tracking scroll progress across a 140vh–150vh
 
 ---
 
-### 2.2 Shoppable Lookbook & Garment Hotspots
-Interactive pulsing hotspot pins overlaid on editorial runway photography, providing instant product previews and multi-currency pricing:
+### 2.3 Synchronized Image Marquee & Editorial Craftsmanship
+Continuous dual-row image marquee featuring authentic studio garments with synchronized looping and zero blank gaps, paired with the Editorial Craftsmanship Showcase (*Anatomy of Contemporary Luxury*):
 
-| Shoppable Runway Lookbook with Pins | Mobile Responsive Experience (390px) |
+| Continuous Dual-Row Image Marquee | Editorial Craftsmanship Showcase |
 | :---: | :---: |
-| ![Shoppable Lookbook](assets/screenshots/lookbook-hotspots.png) | ![Mobile Runway](assets/screenshots/option-d-07-mobile-hero.png) |
+| ![Homepage Image Marquee](assets/screenshots/homepage-image-marquee.png) | ![Craftsmanship Showcase](assets/screenshots/option-d-05-editorial-craftsmanship.png) |
 
 ---
 
-### 2.3 Multi-Angle Studio Photography & Macro Textile Zoom
-Customer-facing PDP replaces procedural 3D lathe meshes with a multi-angle studio photography gallery (Perspectives 01–04) and an interactive macro textile inspection zoom modal:
+### 2.4 Multi-Angle Studio Photography & Macro Weave Inspection
+Customer-facing PDP features a multi-angle studio gallery (Perspectives 01–04) and an interactive macro textile inspection zoom modal:
 
-| PDP Multi-Angle Studio Gallery | Editorial Craftsmanship & Textile Showcase |
+| PDP Multi-Angle Studio Gallery | Shoppable Lookbook with Interactive Hotspots |
 | :---: | :---: |
-| ![PDP Studio Gallery](assets/screenshots/option-d-06-pdp-multiangle-gallery.png) | ![Craftsmanship Showcase](assets/screenshots/option-d-05-editorial-craftsmanship.png) |
+| ![PDP Studio Gallery](assets/screenshots/option-d-06-pdp-multiangle-gallery.png) | ![Shoppable Lookbook](assets/screenshots/lookbook-hotspots.png) |
 
 ---
 
 ## 3. TARGET AUDIENCE & PERSONAS
 
-- **Persona 1: The Contemporary Minimalist (Elena, 31):** Senior Art Director, Milan/London. Seeks architectural silhouettes in Mulberry silk and Tasmanian wool. Browses on desktop and mobile Safari.
-- **Persona 2: The Global Cosmopolitan (Marcus, 36):** Technology Founder, New York/Tokyo. Values unstructured tailoring, instant `Cmd+K` search, and transparent JPY/USD currency conversions.
-- **Persona 3: The Conscious Parent (Priya, 34):** Architectural Consultant, Mumbai/Singapore. Purchases GOTS organic cotton essentials for children alongside luxury casualwear.
+- **Persona 1: The Contemporary Minimalist (Elena, 31):** Senior Art Director, Milan/London. Seeks architectural outerwear and clean tailoring. Discovers pieces via `/shop` filtering and inspects fabrics via macro zoom.
+- **Persona 2: The Global Cosmopolitan (Marcus, 36):** Technology Founder, New York/Tokyo. Values unstructured tailoring, instant `Cmd+K` keyboard search, and transparent localized multi-currency pricing.
+- **Persona 3: The Design-Minded Parent (Priya, 34):** Architectural Consultant, Singapore/Zurich. Purchases durable lightweight junior essentials alongside tailored outerwear.
 
 ---
 
 ## 4. PRODUCT TAXONOMY (96 VERIFIED PIECES)
 
-- **Women's Collection (36 Pieces):** Outerwear (Silk Trench, Overcoats), Tailoring (Blazers), Tops, Shirts, Column Maxi Dresses, Trousers, Knitwear, Accessories.
-- **Men's Collection (36 Pieces):** Tailoring (Unstructured Wool Blazers), Egyptian Cotton Poplin Shirts, Heavyweight Tees, Pleated Trousers, Cashmere Knitwear.
-- **Kids' Atelier (24 Pieces):** Junior Weatherproof Mini Trenches, GOTS Organic Cotton Playwear, Linen Sundresses, Cashmere Baby Booties.
+- **Women's Collection (36 Pieces):** Outerwear (Belted Trench Coat, Double-Breasted Wool Coat), Tailoring (Structured Blazers), Column Maxi Dresses, Poplin Shirts, Pleated Trousers, Knitwear, Leather Accessories.
+- **Men's Collection (36 Pieces):** Tailoring (Unstructured Relaxed Blazers), Twill Overcoats, Classic Poplin Shirts, Heavyweight Cotton Tees, Pleated Trousers, Fine Gauge Knitwear.
+- **Kids' Atelier (24 Pieces):** Junior Lightweight Jackets, Weatherproof Mini Trenches, Cotton Playwear, Linen Jumpers, Soft Knits.
 
 ---
 
@@ -75,12 +95,13 @@ Customer-facing PDP replaces procedural 3D lathe meshes with a multi-angle studi
 
 | Metric | Target Specification | Actual Verified Value | Compliance Status |
 | :--- | :--- | :--- | :--- |
-| **Shared First Load JS** | $\le 120$ kB | **87.4 kB** | EXCEEDED |
-| **Homepage First Load JS** | $\le 200$ kB | **156 kB** (Down from 324 kB) | EXCEEDED |
-| **Pre-rendered Routes** | $\ge 96$ pages | **115 routes (100% SSG/Static)** | EXCEEDED |
+| **Shared First Load JS** | $\le 120$ kB | **87.3 kB** | EXCEEDED |
+| **Homepage First Load JS** | $\le 200$ kB | **157 kB** | EXCEEDED |
+| **Shop Page First Load JS** | $\le 150$ kB | **111 kB** | EXCEEDED |
+| **Pre-rendered Routes** | $\ge 96$ pages | **116 routes (100% SSG/Static)** | EXCEEDED |
 | **Unit & Integration Tests** | High coverage | **22 Vitest tests (100% passing)** | VERIFIED |
-| **End-to-End User Journeys** | Core flows | **16 Playwright tests (100% passing)** | VERIFIED |
-| **Responsive Coverage** | 19 Viewports (320px–3840px) | **19 of 19 Zero Overflow** | VERIFIED |
+| **End-to-End User Journeys** | Core flows | **18 Playwright tests (100% passing)** | VERIFIED |
+| **Responsive Coverage** | 19 Viewports (320px–3840px) | **19 of 19 Zero Overflow (100% clean)** | VERIFIED |
 | **PWA Installability** | Full Manifest v2 | **Standalone manifest + Service Worker** | VERIFIED |
 | **TypeScript Strictness** | Zero errors | **0 errors (`tsc --noEmit`)** | VERIFIED |
 
@@ -88,14 +109,10 @@ Customer-facing PDP replaces procedural 3D lathe meshes with a multi-angle studi
 
 ## 6. MULTI-PHASE ROADMAP & CURRENT STATUS
 
-- **Phase 1 (Complete & Verified):** Executable Next.js Frontend Prototype, Scroll-Controlled Fashion Hero, Text & Image Marquees, 96-item Catalogue, Resilient Bag, Simulated Checkout, Master Documentation.
+- **Phase 1 (Complete & Verified):** Executable Next.js Frontend Prototype, Option D Adaptive Cinematic Hybrid Hero, Text & Image Marquees, Dedicated Shopping Store (`/shop`), 96-item Catalog, Resilient Bag, Simulated Checkout, Master Documentation.
 - **Phase 2 (Complete & Verified):** Progressive Web App (PWA) Manifest, Service Worker Caching, Dynamic Offline Fallback Page, PCI-DSS SAQ-A Caching Exclusion.
 - **Phase 3 (Next Phase):** Medusa.js 2.0 Headless Backend, PostgreSQL Relational Store, Redis Distributed Cache.
 - **Phase 4 (Planned):** Live Stripe/Adyen Payment Gateway with 3D Secure 2.0, Automated DHL Courier Dispatch.
 - **Phase 5 (Planned):** React Native & Expo Native iOS/Android Applications.
 - **Phase 6 (Planned):** Multi-Warehouse International Logistics & Localized Translations (next-intl).
 - **Phase 7 (Planned):** Production SOC2 / PCI-DSS Level 1 Audit and Global Edge CDN Hardening.
-
----
-
-*End of Product Requirements Document (`PRD.md`)*

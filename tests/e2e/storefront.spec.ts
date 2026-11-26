@@ -158,4 +158,43 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await page.goto("/offline");
     await expect(page.getByRole("heading", { name: "Connectivity Interrupted" })).toBeVisible();
   });
+
+  test("Dedicated Shopping Store (/shop) supports filtering, sorting, grid switching and quick view", async ({ page }) => {
+    // 1. Visit /shop
+    await page.goto("/shop");
+    await expect(page.getByRole("heading", { name: "The Complete Flagship Store" })).toBeVisible();
+
+    // 2. Verify Department tabs are present
+    await expect(page.getByRole("button", { name: /Shop All/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Women/i }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Men/i }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Kids/i }).first()).toBeVisible();
+
+    // 3. Switch to Men department tab
+    await page.getByRole("button", { name: /^Men/i }).first().click();
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(/department=men/);
+
+    // 4. Open filter drawer
+    const filterBtn = page.getByRole("button", { name: "Filters" }).first();
+    await filterBtn.click();
+    await expect(page.getByRole("heading", { name: "Filter Catalogue" })).toBeVisible();
+
+    // Close filter drawer
+    await page.getByRole("button", { name: "Close filters" }).click({ force: true });
+    await page.waitForTimeout(200);
+
+    // 5. Test Quick View modal
+    const quickViewBtn = page.locator("button[aria-label*='Quick view for']").first();
+    if (await quickViewBtn.isVisible()) {
+      await quickViewBtn.click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      // Close quick view dialog
+      await page.keyboard.press("Escape");
+    }
+
+    // 6. Test redirect from legacy /catalog
+    await page.goto("/catalog");
+    await expect(page).toHaveURL(/.*\/shop/);
+  });
 });

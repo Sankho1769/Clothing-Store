@@ -2,21 +2,21 @@
 
 # ✦ PINK & LEMON ✦
 ### LUXURY INTERNATIONAL FASHION E-COMMERCE PLATFORM
-**Zara-Inspired Editorial Simplicity • Scroll-Controlled Cinematic Fashion Hero • Progressive Web App (PWA)**
+**Zara-Inspired Editorial Simplicity • Dedicated Shopping Store (`/shop`) • Scroll-Controlled Cinematic Fashion Hero • Progressive Web App (PWA)**
 
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2.35_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 18](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Motion](https://img.shields.io/badge/Framer_Motion-Scroll_Linked-F43F91?style=for-the-badge&logo=framer)](https://framer.com/motion/)
 [![Vitest](https://img.shields.io/badge/Vitest-22_Passed_(100%25)-00C853?style=for-the-badge&logo=vitest)](https://vitest.dev/)
-[![Playwright](https://img.shields.io/badge/Playwright_E2E-16_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
+[![Playwright](https://img.shields.io/badge/Playwright_E2E-18_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
 [![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
-[![Static SSG](https://img.shields.io/badge/Pre--rendered_Routes-115_Pages-black?style=for-the-badge)](https://nextjs.org/)
+[![Static SSG](https://img.shields.io/badge/Pre--rendered_Routes-116_Pages-black?style=for-the-badge)](https://nextjs.org/)
 
 <br/>
 
-### 📸 ACTUAL REDESIGNED STOREFRONT (OPTION D VERIFIED AT `http://localhost:3000`)
-![Option D Adaptive Cinematic Hybrid Hero](assets/screenshots/option-d-01-women-hero.png)
+### 📸 ACTUAL DEDICATED SHOPPING STORE (`/shop` VERIFIED AT `http://localhost:3000/shop`)
+![Dedicated Shopping Store Desktop](assets/screenshots/shop-01-desktop.png)
 
 <br/>
 
@@ -29,61 +29,88 @@
 
 ---
 
-## ✦ APPROVED OPTION D ADAPTIVE CINEMATIC HYBRID HERO & COMMERCIAL SANITIZATION
+## ✦ 1. DEDICATED SHOPPING STORE (`/shop`) & COMMERCIAL COMMERCE CORRECTIONS
 
-In accordance with haute-couture digital art direction, commercial integrity standards, and rigorous frontend engineering, the storefront features the approved **Option D Adaptive Cinematic Hybrid Hero** on a pure white / soft neutral canvas, fully eliminating solid black voids and replacing customer-facing procedural 3D meshes with multi-angle studio photography:
+To fulfill commercial international fashion e-commerce standards, the platform provides a complete, commerce-focused shopping destination at `/shop`, complementing the editorial storytelling with immediate buying discovery:
 
-### 1. Option D Adaptive Cinematic Hybrid Hero (4-Stage Runway)
-The hero uses native CSS sticky positioning (`sticky top-16 sm:top-20 h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)]`) with dual-drive navigation (smooth 140vh–150vh scroll progression and direct interactive tab switching):
-- **Luminous Pink & Lemon Palette:** Pure White canvas (`#FFFFFF`), Soft Neutral (`#FAFAFA`), Signature Pink (`#F43F91`), and Lemon Yellow (`#FFE51A`). Zero black voids or empty backgrounds.
-- **Act I: Women's Haute Couture (0% to 26%):** Belted Trench Coat with structured raglan sleeves and signature Lemon interior seam bindings.
-- **Act II: Men's Sartorial Atelier (26% to 52%):** Relaxed Wool-Style Blazer in an unstructured silhouette with Lemon Yellow campaign framing.
-- **Act III: Kids' Atelier (52% to 78%):** Kids' Lightweight Jacket in lightweight gabardine with playful Pink & Lemon accents.
-- **Act IV: Spring/Summer 2026 Archive Finale (78% to 100%):** Grand Runway Archive ("WEAR IT YOUR WAY.") with direct department access (`SHOP WOMEN`, `SHOP MEN`, `SHOP KIDS`, `VIEW FULL ARCHIVE`).
-- **Dual-Drive Navigation:** Clickable tabs (`01 WOMEN`, `02 MEN`, `03 KIDS`, `04 ARCHIVE`) for instant jumping, plus smooth bounded scroll release.
-- **Direct Store Access:** Prominent "SKIP TO STORE" button smoothly scrolls to `#storefront-content` (`scroll-mt-24`).
+### Key Shopping Capabilities at `/shop`
+1. **Live URL-Synchronized Filtering:** Filter simultaneously across Department (All, Women, Men, Kids), Garment Category (Outerwear, Tailoring, Dresses, Shirts, Trousers, Knitwear, Accessories), Size (XS–XL), Colourway, and Price Range with URL state synchronization (`window.history.replaceState`).
+2. **Instant Quick View Modal (`QuickViewModal.tsx`):** Customers can inspect full garment details, browse high-res product galleries, select size and colorway, and add directly to the shopping bag without navigating away from the grid.
+3. **Responsive Grid Density Switcher:** Seamless toggle between Standard 4-Column view and Compact 2-Column view with layout density persistence.
+4. **Slide-Over Filter Drawer:** Touch-optimized, accessible drawer featuring filter summary badges, active filter chips with one-click removal, and "Reset All Filters" action.
+5. **Dynamic Sorting & Pagination:** Sort dynamically by Featured, Newest Arrivals, Price (Ascending/Descending), and Alphabetical, with smooth load-more batching (16 pieces per batch).
+6. **Canonical Catalog Redirection:** The legacy `/catalog` route performs an instant Next.js server-side redirect (`redirect("/shop")`), ensuring all traffic converges on the canonical shopping store.
+7. **Recently Viewed Carousel:** Tracks viewed pieces locally in browser storage and renders a continuation shopping strip at the base of the page.
 
-| Act I: Women's Runway (Belted Trench Coat) | Act II: Men's Sartorial (Relaxed Blazer) |
+| Dedicated Storefront (`/shop`) | Slide-Over Filter Drawer |
 | :---: | :---: |
-| ![Act I Women](assets/screenshots/option-d-01-women-hero.png) | ![Act II Men](assets/screenshots/option-d-02-men-hero.png) |
+| ![Shop Desktop](assets/screenshots/shop-01-desktop.png) | ![Filter Drawer](assets/screenshots/shop-02-filter-drawer.png) |
 
-| Act III: Kids' Atelier (Lightweight Jacket) | Act IV: Runway Archive ("WEAR IT YOUR WAY.") |
+| Instant Quick View Modal | Mobile Shopping Experience (`/shop`) |
 | :---: | :---: |
-| ![Act III Kids](assets/screenshots/option-d-03-kids-hero.png) | ![Act IV Archive](assets/screenshots/option-d-04-archive-hero.png) |
+| ![Quick View Modal](assets/screenshots/shop-03-quickview-modal.png) | ![Shop Mobile](assets/screenshots/shop-04-mobile.png) |
 
 ---
 
-### 2. Multi-Angle Studio Photography Gallery & Macro Textile Inspection
-In line with commercial fashion standards, customer-facing procedural lathe 3D meshes have been removed from the Product Detail Page and homepage:
-- **PDP Studio Gallery:** High-resolution multi-angle photography (Perspectives 01–04), active colorway indicators, and one-click **Inspect Textile (Macro Zoom)** modal.
-- **Homepage Craftsmanship Showcase:** Replaced WebGL mesh demonstration with the **Editorial Craftsmanship & Textile Showcase** (*Anatomy of Contemporary Luxury*) featuring interactive angle switching and 4X weave zoom.
-- Internal `src/components/3d/` is preserved for future photogrammetry GLB model assets.
+## ✦ 2. GLOBAL NAVIGATION REDESIGN
 
-| Multi-Angle Studio PDP Gallery | Editorial Craftsmanship Showcase |
+The global navigation header (`src/components/header/Navbar.tsx`) has been redesigned to prioritize immediate commercial access:
+- **Prominent SHOP Portal:** Distinctive high-visibility `SHOP` button rendered with lemon accent framing alongside `HOME`, `WOMEN`, `MEN`, `KIDS`, `COLLECTIONS`, and `LOOKBOOK`.
+- **Desktop Mega Menu:** Hovering `SHOP` reveals an accessible multi-column mega menu providing direct links to New Arrivals, Bestsellers, Capsule Collections, and Women, Men, and Kids departmental categories.
+- **Search Command Menu (`⌘K`):** Instant search trigger with fuzzy matching across 96 pieces.
+- **Utility Actions:** Direct access to Customer Account (`/account`), Wishlist with dynamic counter, Currency/Region Selector (8 international markets), and Slide-Over Shopping Bag with badge count.
+- **Mobile Navigation Drawer:** Clean slide-over navigation with accessible touch targets, category portals, customer support links, and market switcher.
+
+---
+
+## ✦ 3. CRITICAL PRODUCT IMAGE & COPY SANITIZATION
+
+1. **Elimination of Unrelated Human Portraits:**
+   - Permanently removed the casual person in the yellow tracksuit (`photo-1515886657613-9f3515b0c78f`) and the black-hat portrait (`photo-1539571696357-5a69c17a67c6`) from all garment cards, heroes, and storytelling sections.
+   - Replaced with authentic outerwear studio photography (`photo-1544441893-675973e31985`, `photo-1578932750294-f5075e85f44a`), ensuring every product card visually matches its title and category.
+2. **Fixed Continuous Image Marquee (`ImageMarquee.tsx`):**
+   - Corrected inverted `animationPlayState` (`isRunning ? "running" : "paused"` synchronized across both primary and cloned tracks).
+   - Enforced fixed track height (`h-[320px] sm:h-[390px]`), `flex-nowrap`, and seamless gap padding (`pr-4 sm:pr-6`), completely eliminating isolated image blocks and white gaps.
+3. **Commercial Sanitation & Demonstration Disclosures:**
+   - Stripped all unverified luxury certifications and geographic claims ("Biella Italy", "22 Momme", "Super 150s", "Tasmanian wool", "GOTS certified", "horn buttons").
+   - Replaced with honest sample attributes ("Sample Woven Silk-Style Twill", "Sample Suiting Wool-Style Blend", "Demonstration model").
+   - Clear development disclosures in header, checkout, and footer confirming the demonstration status of the commercial prototype.
+
+| Continuous Dual-Row Image Marquee | Act I: Women's Runway Hero |
 | :---: | :---: |
-| ![PDP Studio Gallery](assets/screenshots/option-d-06-pdp-multiangle-gallery.png) | ![Craftsmanship Showcase](assets/screenshots/option-d-05-editorial-craftsmanship.png) |
+| ![Homepage Image Marquee](assets/screenshots/homepage-image-marquee.png) | ![Act I Women](assets/screenshots/option-d-01-women-hero.png) |
 
 ---
 
-### 3. Commercial Sanitation & Demonstration Disclosures
-- **Sanitized Product Copy:** Removed all unverified textile and luxury claims ("Mulberry silk 22 Momme", "Tasmanian Wool Super 150s", "GOTS certified"). Replaced with honest sample attributes ("Sample Woven Silk-Style Twill", "Sample Suiting Wool-Style Blend", "Demonstration model").
-- **Demonstration Disclosures:** Clear notices in the footer and checkout: *"Development preview. Products, pricing and checkout are currently for demonstration purposes."*
-- **Engineering Integrity:** Checkout idempotency powered by standard `crypto.randomUUID()`. Mock limitations honestly documented.
+## ✦ 4. OPTION D ADAPTIVE CINEMATIC HYBRID HERO
+
+The homepage features the approved **Option D Adaptive Cinematic Hybrid Hero** on a pure white / soft neutral canvas, completely free of solid black voids:
+- **Sticky Viewport Stage:** Pinned at `top-16 sm:top-20` (`h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)]`) with zero scroll hijacking.
+- **Dual-Drive Navigation:** Dual-control system supporting smooth 140vh scroll progression and direct tab jumping (`01 WOMEN`, `02 MEN`, `03 KIDS`, `04 ARCHIVE`).
+- **Direct Store Access:** Prominent "SKIP TO STORE" button smoothly scrolls to `#storefront-content`.
+- **Act I: Women's Haute Couture (0%–26%):** Belted Trench Coat in sample woven twill with structured raglan sleeves.
+- **Act II: Men's Sartorial Atelier (26%–52%):** Relaxed Wool-Style Blazer in an unstructured silhouette with Lemon framing.
+- **Act III: Kids' Atelier (52%–78%):** Kids' Lightweight Jacket in lightweight cotton gabardine.
+- **Act IV: SS26 Archive Finale (78%–100%):** Grand Runway Archive ("WEAR IT YOUR WAY.") with direct portals to Women, Men, Kids, and the Complete Shop.
+
+| Act II: Men's Sartorial Atelier | Act III: Kids' Atelier |
+| :---: | :---: |
+| ![Act II Men](assets/screenshots/option-d-02-men-hero.png) | ![Act III Kids](assets/screenshots/option-d-03-kids-hero.png) |
 
 ---
 
-## ✦ VERIFIED IMPLEMENTATION METRICS
+## ✦ 5. VERIFIED IMPLEMENTATION METRICS
 
-| Verification Parameter | Actual Result | Verification Method |
+| Verification Parameter | Actual Verified Result | Verification Method |
 | :--- | :--- | :--- |
-| **Framework & Engine** | Next.js 14.2.35 • React 18.3.1 | `package.json` audit |
+| **Framework & Engine** | Next.js 14.2.35 • React 18.3.1 | `package.json` manifest audit |
 | **Animation Technology** | Framer Motion (Hardware Accelerated) | Sticky container scroll interpolation |
-| **Pre-rendered Pages** | **115 static & SSG routes** | Next.js `npm run build` output |
-| **Automated Unit/Integration Tests** | **22 passed (100%)** | `npx vitest run` across 6 test suites |
-| **Playwright E2E User Journeys** | **12 passed (100%)** | `npx playwright test` (Desktop + Mobile) |
-| **Responsive Viewports Audited** | **19 of 19 passed (Zero Overflow)** | Playwright DOM clientWidth vs scrollWidth audit |
-| **Shared First Load JS** | **87.4 kB** | Webpack chunk analysis ($\le 120$ kB budget) |
-| **Homepage First Load JS** | **156 kB** (Down from 324 kB) | Next.js route bundle trace |
+| **Pre-rendered Pages** | **116 static & SSG routes** | Next.js `npm run build` output |
+| **Automated Unit Tests** | **22 passed (100%)** | `npx vitest run` across 6 test suites |
+| **Playwright E2E User Journeys** | **18 passed (100%)** | `npx playwright test` (Desktop + Mobile) |
+| **Responsive Viewports Audited** | **19 of 19 passed (Zero Overflow)** | Automated clientWidth vs scrollWidth audit (320px–3840px) |
+| **Shared First Load JS** | **87.3 kB** | Webpack chunk analysis ($\le 120$ kB budget) |
+| **Homepage First Load JS** | **157 kB** | Next.js route bundle trace |
 | **TypeScript Strictness** | **0 errors (Strict Mode)** | `npx tsc --noEmit` |
 | **PWA Manifest & Service Worker** | **Phase 2 Complete & Tested** | Standalone manifest + Cache-First SW |
 | **Security Controls** | **CSP Level 3 + HSTS Preload** | `next.config.mjs` header verification |
@@ -92,21 +119,7 @@ In line with commercial fashion standards, customer-facing procedural lathe 3D m
 
 ---
 
-## ✦ REUSABLE MARQUEE SYSTEM
-
-1. **TextMarquee Component:**
-   - Seamless infinite loop using CSS hardware-accelerated transforms (`will-change: transform`).
-   - Screen-reader accessible: duplicate loop elements marked with `aria-hidden="true"`.
-   - Hover and focus pause behavior with dedicated accessible Pause/Play button.
-   - Full reduced-motion safety (`@media (prefers-reduced-motion: reduce)`).
-   - Variants: Editorial oversized typography marquee ("WEAR IT YOUR WAY — BEYOND THE ORDINARY"), Promotional marquee, and Interactive Collection Navigation marquee.
-2. **ImageMarquee Component:**
-   - Dual-row opposing direction scrolling strips (`direction="left"` and `direction="right"`).
-   - High-resolution editorial photography of real catalog garments with hover elevation and direct product routing.
-
----
-
-## ✦ QUICK START & VERIFICATION
+## ✦ 6. QUICK START & VERIFICATION
 
 ```bash
 # 1. Install dependencies
@@ -115,15 +128,18 @@ npm install
 # 2. Run automated unit & integration test suite (22 tests)
 npm test
 
-# 3. Run Playwright end-to-end test suite (12 tests)
+# 3. Run Playwright end-to-end test suite (18 tests)
 npm run test:e2e
 
 # 4. Run automated responsive viewport audit (19 viewports)
 node tests/responsive-audit.mjs
 
-# 5. Build for production (115 static pre-rendered routes)
+# 5. Capture visual evidence screenshots
+node tests/capture-option-d-evidence.mjs
+
+# 6. Build for production (116 static pre-rendered routes)
 npm run build
 
-# 6. Start production server
+# 7. Start production server
 npm start
 ```

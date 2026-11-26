@@ -13,10 +13,10 @@ export default function KidsPage() {
           KIDS' ATELIER &amp; BABYWEAR
         </span>
         <h1 className="font-serif text-4xl sm:text-5xl font-extrabold text-brand-black tracking-tight">
-          GOTS Certified Organic Essentials
+          Junior Atelier &amp; Everyday Essentials
         </h1>
         <p className="text-xs text-brand-muted max-w-xl mx-auto mt-3">
-          Breathable organic cotton playwear, junior trench coats, and cashmere knitwear built for joyous everyday life.
+          Gentle cotton playwear, junior lightweight jackets, and soft knitwear designed for everyday play. Demonstration preview.
         </p>
       </section>
 
@@ -24,7 +24,7 @@ export default function KidsPage() {
         products={products}
         department="kids"
         title="Kids' Atelier Archive"
-        subtitle="24 durable organic garments designed with tagless comfort, reinforced seams, and timeless silhouettes."
+        subtitle="24 durable garments designed with tagless comfort, reinforced seams, and timeless silhouettes."
       />
     </div>
   );

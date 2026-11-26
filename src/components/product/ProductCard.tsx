@@ -2,74 +2,177 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Heart } from "lucide-react";
+import { Heart, Eye, Plus, Check } from "lucide-react";
 import { Product } from "@/lib/commerce/types";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 import { useWishlistStore } from "@/lib/store/useWishlistStore";
 import { useMarketStore } from "@/lib/store/useMarketStore";
+import { useCartStore } from "@/lib/store/useCartStore";
 
 interface ProductCardProps {
   product: Product;
+  onQuickView?: (product: Product) => void;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const [isHovered, setIsHovered] = useState(false);
-  const [selectedColor, setSelectedColor] = useState(product.colors[0]);
-  
+  const [selectedColor, setSelectedColor] = useState(product.colors[0] || { name: "Default", hex: "#111" });
+  const [showQuickAddSizes, setShowQuickAddSizes] = useState(false);
+  const [addedAnimation, setAddedAnimation] = useState(false);
+
   const { toggleWishlist, isInWishlist } = useWishlistStore();
   const { currentRegion } = useMarketStore();
+  const addItem = useCartStore((s) => s.addItem);
   const inWishlist = isInWishlist(product.id);
 
   const formattedPrice = CommerceService.formatPrice(product.basePriceUSD, currentRegion);
 
+  const handleQuickAdd = (size: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    addItem({
+      productId: product.id,
+      productSlug: product.slug,
+      productTitle: product.title,
+      productImage: product.images[0],
+      variantId: `${product.id}-${size}-${selectedColor.name}`,
+      size,
+      colorName: selectedColor.name,
+      colorHex: selectedColor.hex,
+      unitPriceUSD: product.basePriceUSD,
+      quantity: 1,
+    });
+
+    setAddedAnimation(true);
+    setShowQuickAddSizes(false);
+    setTimeout(() => setAddedAnimation(false), 1500);
+  };
+
   return (
-    <article className="group relative flex flex-col bg-white">
+    <article className="group relative flex flex-col bg-white border border-transparent hover:border-brand-border transition-colors">
       {/* Product Image Frame */}
       <div
         className="relative w-full aspect-[3/4] bg-neutral-100 overflow-hidden"
         onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+        onMouseLeave={() => {
+          setIsHovered(false);
+          setShowQuickAddSizes(false);
+        }}
       >
         <Link href={`/products/${product.slug}`} className="block w-full h-full focus:outline-none">
           <img
             src={isHovered && product.images[1] ? product.images[1] : product.images[0]}
             alt={product.title}
-            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             loading="lazy"
           />
         </Link>
 
-        {/* 3D Interactive Badge (Pattern 04) */}
-        {product.has3DModel && (
-          <span className="absolute top-2.5 left-2.5 bg-brand-black/90 text-brand-lemon text-[9px] font-bold px-2 py-1 tracking-wider uppercase">
-            3D WEBGL
-          </span>
-        )}
+        {/* Badges */}
+        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10 pointer-events-none">
+          {product.isNewArrival && (
+            <span className="bg-brand-pink text-white text-[9px] font-bold px-2 py-0.5 tracking-wider uppercase shadow-subtle">
+              NEW
+            </span>
+          )}
+          {product.isBestseller && (
+            <span className="bg-brand-lemon text-brand-black text-[9px] font-bold px-2 py-0.5 tracking-wider uppercase shadow-subtle">
+              BESTSELLER
+            </span>
+          )}
+        </div>
 
-        {/* New Arrival Badge */}
-        {product.isNewArrival && !product.has3DModel && (
-          <span className="absolute top-2.5 left-2.5 bg-brand-pink text-white text-[9px] font-bold px-2 py-1 tracking-wider uppercase">
-            NEW
-          </span>
-        )}
-
-        {/* Wishlist Button with Hit-Slop (Pattern 13) */}
+        {/* Wishlist Button */}
         <button
           onClick={(e) => {
             e.preventDefault();
+            e.stopPropagation();
             toggleWishlist(product.id);
           }}
-          className={`absolute top-2.5 right-2.5 p-2 bg-white/90 hover:bg-white text-brand-black rounded-none shadow-sm transition-colors hit-slop ${
+          className={`absolute top-2.5 right-2.5 p-2 bg-white/90 hover:bg-white text-brand-black rounded-none shadow-sm transition-colors z-10 ${
             inWishlist ? "text-brand-pink" : "hover:text-brand-pink"
           }`}
           aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
         >
-          <Heart size={16} fill={inWishlist ? "#F43F91" : "none"} />
+          <Heart size={15} fill={inWishlist ? "#F43F91" : "none"} />
         </button>
+
+        {/* Hover Action Bar */}
+        <div className="absolute bottom-0 inset-x-0 p-2 bg-white/95 backdrop-blur-sm border-t border-brand-border flex items-center justify-between gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+          {onQuickView && (
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onQuickView(product);
+              }}
+              className="flex-1 py-1.5 px-2 bg-white hover:bg-neutral-100 border border-brand-border text-brand-black text-[10px] font-bold tracking-wider uppercase flex items-center justify-center gap-1 transition-colors"
+              aria-label={`Quick view for ${product.title}`}
+            >
+              <Eye size={12} />
+              <span>PREVIEW</span>
+            </button>
+          )}
+
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setShowQuickAddSizes(!showQuickAddSizes);
+            }}
+            className={`flex-1 py-1.5 px-2 border text-[10px] font-bold tracking-wider uppercase flex items-center justify-center gap-1 transition-colors ${
+              addedAnimation
+                ? "bg-emerald-600 text-white border-emerald-600"
+                : "bg-brand-black hover:bg-brand-pink text-white border-brand-black hover:border-brand-pink"
+            }`}
+          >
+            {addedAnimation ? (
+              <>
+                <Check size={12} />
+                <span>ADDED</span>
+              </>
+            ) : (
+              <>
+                <Plus size={12} />
+                <span>QUICK ADD</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {/* Quick Size Selection Overlay when Quick Add is clicked */}
+        {showQuickAddSizes && (
+          <div
+            className="absolute inset-0 bg-white/95 backdrop-blur-sm p-4 flex flex-col justify-center items-center text-center z-20 animate-in fade-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="text-[10px] font-bold text-brand-muted uppercase tracking-wider mb-2">
+              Select Size
+            </span>
+            <div className="flex flex-wrap justify-center gap-1.5 max-w-[200px] mb-3">
+              {product.sizes.map((sz) => (
+                <button
+                  key={sz}
+                  onClick={(e) => handleQuickAdd(sz, e)}
+                  className="px-2.5 py-1.5 bg-white hover:bg-brand-pink hover:text-white border border-brand-border text-xs font-bold text-brand-black transition-colors"
+                >
+                  {sz}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setShowQuickAddSizes(false)}
+              className="text-[10px] text-brand-muted hover:text-black underline uppercase"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Editorial Content Info */}
-      <div className="pt-3 pb-2 flex flex-col flex-1">
+      <div className="pt-3 pb-2 px-1 flex flex-col flex-1">
         <div className="flex items-center justify-between mb-1">
           <span className="text-[10px] font-semibold tracking-widest text-brand-muted uppercase">
             {product.category}
@@ -82,7 +185,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 key={color.name}
                 onClick={() => setSelectedColor(color)}
                 className={`w-2.5 h-2.5 rounded-full border ${
-                  selectedColor.name === color.name ? "ring-1 ring-brand-black" : "border-neutral-300"
+                  selectedColor.name === color.name ? "ring-1 ring-brand-black scale-110" : "border-neutral-300"
                 }`}
                 style={{ backgroundColor: color.hex }}
                 aria-label={`Select ${color.name}`}
@@ -101,8 +204,8 @@ export function ProductCard({ product }: ProductCardProps) {
           {product.subtitle}
         </p>
 
-        {/* Price in Tabular Numbers (Pattern 16) */}
-        <div className="mt-2 pt-1 border-t border-neutral-100 flex items-center justify-between">
+        {/* Price & Tax */}
+        <div className="mt-2 pt-1.5 border-t border-neutral-100 flex items-center justify-between">
           <span className="text-xs font-bold tabular-nums text-brand-black">
             {formattedPrice}
           </span>

@@ -7,12 +7,12 @@ export default function LookbookPage() {
   const lookbookItems = [
     {
       look: "LOOK 01",
-      title: "The Architectural Silk Trench",
+      title: "The Belted Trench Coat",
       model: "Elena V.",
       location: "Milan, Via Montenapoleone",
-      image: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=1200&q=80",
+      image: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1200&q=80",
       featuredProductSlug: "sculptural-silk-trench-coat",
-      quote: "Sculptural raglan sleeves paired with unexpected lemon piping at the collar seams.",
+      quote: "Sculptural raglan sleeves paired with signature lemon seam piping at the interior seams.",
     },
     {
       look: "LOOK 02",

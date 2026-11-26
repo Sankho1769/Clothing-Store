@@ -62,8 +62,8 @@ export function Atelier3DShowcase() {
           <div className="lg:col-span-7 aspect-[4/5] sm:aspect-[4/3] relative bg-neutral-900 border border-neutral-800 overflow-hidden shadow-elevated">
             <GarmentViewer3D
               colorHex={selectedColor.hex}
-              staticFallbackImage="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=1000&q=80"
-              title="Sculptural Silk Trench Coat"
+              staticFallbackImage="https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1000&q=80"
+              title="Belted Trench Coat"
               modelType="coat"
             />
             
@@ -79,10 +79,10 @@ export function Atelier3DShowcase() {
                 HAUTE COUTURE FLAGSHIP
               </span>
               <h3 className="font-serif text-3xl sm:text-4xl font-bold text-white">
-                Sculptural Silk Trench Coat
+                Belted Trench Coat
               </h3>
               <p className="text-xs text-neutral-400 mt-1">
-                Architectural drape in pure 100% Mulberry silk with signature Lemon interior binding.
+                Architectural drape in sample woven twill with signature Lemon interior binding.
               </p>
             </div>
 
@@ -129,15 +129,15 @@ export function Atelier3DShowcase() {
             <div className="space-y-2 text-xs text-neutral-300">
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 bg-brand-pink rounded-full" />
-                <span>Fabric: 100% Sandwashed Mulberry Silk (22 Momme)</span>
+                <span>Fabric: Sample Woven Silk-Style Twill</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 bg-brand-lemon rounded-full" />
-                <span>Interior: Signature Lemon Cupro piped seam bindings</span>
+                <span>Interior: Signature Lemon piped seam bindings</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-1.5 h-1.5 bg-white rounded-full" />
-                <span>Closure: Double-breasted horn buttons &amp; belt sash</span>
+                <span>Closure: Double-breasted button closures &amp; belt sash</span>
               </div>
             </div>
 

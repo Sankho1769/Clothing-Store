@@ -16,7 +16,7 @@ export default function MenPage() {
           Modern Precision &amp; Everyday Comfort
         </h1>
         <p className="text-xs text-brand-muted max-w-xl mx-auto mt-3">
-          Unstructured Tasmanian wool blazers, 140s Egyptian cotton poplin shirts, and relaxed pleated trousers.
+          Unstructured relaxed blazers, crisp woven cotton shirts, and relaxed pleated trousers. Demonstration preview.
         </p>
       </section>
 

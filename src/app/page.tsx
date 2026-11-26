@@ -61,10 +61,10 @@ export default function HomePage() {
             </h2>
           </div>
           <Link
-            href="/catalog"
+            href="/shop"
             className="mt-4 sm:mt-0 text-xs font-bold text-brand-black hover:text-brand-pink uppercase tracking-widest flex items-center gap-1 group"
           >
-            <span>VIEW ALL ({allProducts.length} PIECES)</span>
+            <span>SHOP ALL ({allProducts.length} PIECES)</span>
             <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
           </Link>
         </div>
@@ -95,7 +95,7 @@ export default function HomePage() {
             {/* Women Portal */}
             <Link href="/women" className="group relative block aspect-[3/4] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border">
               <img
-                src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=1000&q=80"
+                src="https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1000&q=80"
                 alt="Women's Collection"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
               />
@@ -126,7 +126,7 @@ export default function HomePage() {
                 </span>
                 <h3 className="font-serif text-3xl font-bold mb-2">Men</h3>
                 <p className="text-xs text-neutral-300 font-light mb-4">
-                  Tasmanian virgin wool blazers, Egyptian poplin, and pleated trousers.
+                  Relaxed wool-style blazers, crisp poplin shirts, and pleated trousers.
                 </p>
                 <span className="text-xs font-bold text-brand-lemon tracking-widest uppercase flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                   SHOP MEN →
@@ -143,11 +143,11 @@ export default function HomePage() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-end p-8 text-white">
                 <span className="text-[11px] font-bold text-brand-pink tracking-widest uppercase mb-1">
-                  GOTS ORGANIC ATELIER
+                  JUNIOR ATELIER
                 </span>
                 <h3 className="font-serif text-3xl font-bold mb-2">Kids</h3>
                 <p className="text-xs text-neutral-300 font-light mb-4">
-                  Gentle organic playwear, junior trench coats, and cashmere knitwear.
+                  Gentle cotton playwear, junior lightweight jackets, and soft knitwear.
                 </p>
                 <span className="text-xs font-bold text-brand-lemon tracking-widest uppercase flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                   SHOP KIDS →
@@ -159,7 +159,7 @@ export default function HomePage() {
       </section>
 
       {/* 5. DUAL-ROW IMAGE-BASED FASHION MARQUEE */}
-      <section className="py-8 bg-white overflow-hidden">
+      <div className="w-full bg-white overflow-hidden border-b border-brand-border">
         {/* Row 1: Scrolling Left with Section Header and Pause Controls */}
         <ImageMarquee
           products={marqueeRow1}
@@ -167,6 +167,7 @@ export default function HomePage() {
           speed="normal"
           title="The Continuous Collection Stream"
           subtitle="RUNWAY ARCHIVE IN MOTION"
+          className="pb-2"
         />
 
         {/* Row 2: Scrolling Right in Opposite Direction */}
@@ -174,9 +175,9 @@ export default function HomePage() {
           products={marqueeRow2}
           direction="right"
           speed="normal"
-          className="pt-0"
+          className="pt-0 pb-6 sm:pb-10"
         />
-      </section>
+      </div>
 
       {/* 6. STICKY FASHION STORYTELLING (ANATOMY OF DRAPE & MATERIALS) */}
       <StickyStorytelling />
@@ -222,7 +223,7 @@ export default function HomePage() {
           { text: "MEN'S SARTORIAL", href: "/men" },
           { text: "KIDS' ORGANIC", href: "/kids" },
           { text: "SPRING / SUMMER LOOKBOOK", href: "/lookbook" },
-          { text: "FULL 96-PIECE CATALOGUE", href: "/catalog" },
+          { text: "DEDICATED SHOPPING STORE", href: "/shop" },
           { text: "CAPSULE COLLECTIONS", href: "/collections" },
         ]}
         separator="✳"
