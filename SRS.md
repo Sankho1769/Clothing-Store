@@ -37,10 +37,10 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 
 ### `REQ-HERO-01`: Commercial Fashion Campaign Hero
 - Natural browser scrolling with zero scroll hijacking or lengthy animation delays.
-- Interactive dual-drive campaign tabs (`01 WOMEN`, `02 MEN`, `03 KIDS`, `04 NEW IN`) with instant crossfading.
+- High-impact full-width editorial banner featuring Spring / Summer 2026 Atelier photography and subtle luminous gradient masking.
 - Full-body high-resolution studio photography with subtle editorial gradient mask.
 - Anchored floating garment chip displaying localized price and direct product link.
-- Direct prominent CTAs ("SHOP WOMEN", "EXPLORE THE STORE") and smooth scroll anchor to department tiles.
+- Direct prominent CTAs ("SHOP THE COLLECTION", "WOMEN", "MEN") and smooth scroll anchor to new season arrivals.
 
 ### `REQ-VID-01`: Watch & Shop Video Showcase
 - Portrait-oriented (9:16) fashion reels displayed in an accessible horizontally scrollable carousel with chevron navigation.

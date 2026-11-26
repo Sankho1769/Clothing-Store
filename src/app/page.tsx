@@ -99,7 +99,7 @@ export default function HomePage() {
               className="group relative block aspect-[3/4] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border"
             >
               <img
-                src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80"
+                src="https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1000&q=80"
                 alt="Men's Collection"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                 loading="lazy"

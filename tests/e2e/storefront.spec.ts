@@ -21,54 +21,37 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await expect(page.locator("main a[href='/women']").first()).toBeVisible();
     await expect(page.locator("main a[href='/men']").first()).toBeVisible();
 
-    // Verify Act I of Runway Hero is rendered
-    await expect(page.getByText("WOMEN'S HAUTE COUTURE", { exact: true })).toBeVisible();
+    // Verify Editorial Campaign Hero is rendered
+    await expect(page.getByText("SPRING / SUMMER 2026 ATELIER", { exact: true })).toBeVisible();
     await expect(page.getByText("Belted Trench Coat").first()).toBeVisible();
 
     // Verify no unexpected console errors occurred during initial render
     expect(consoleErrors.filter((e) => !e.includes("favicon"))).toHaveLength(0);
   });
 
-  test("Cinematic fashion hero supports scroll-driven transitions, jump pills, and skip-to-store", async ({ page }) => {
+  test("Fashion campaign hero renders full-width editorial banner and direct shopping CTAs", async ({ page }) => {
     await page.goto("/");
 
-    // 1. Verify Skip to Store functionality
-    const skipButton = page.getByRole("button", { name: /Skip cinematic hero/i });
-    await expect(skipButton).toBeVisible();
-    await skipButton.click();
+    const hero = page.locator("section[aria-label='Spring / Summer 2026 Main Fashion Campaign']");
+    await expect(hero).toBeVisible();
 
-    // After skip, should be near storefront content
-    await page.waitForTimeout(600);
-    const newArrivals = page.getByText("Spring / Summer 2026 Atelier");
-    await expect(newArrivals).toBeInViewport();
+    // 1. Verify Campaign headline and shop collection CTA
+    const shopCollectionBtn = hero.getByRole("link", { name: /SHOP THE COLLECTION/i });
+    await expect(shopCollectionBtn).toBeVisible();
 
-    // 2. Scroll back to top
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    await page.waitForTimeout(300);
+    // 2. Verify direct department CTAs in Hero
+    const womenHeroLink = hero.getByRole("link", { name: "WOMEN", exact: true });
+    await expect(womenHeroLink).toBeVisible();
+    const menHeroLink = hero.getByRole("link", { name: "MEN", exact: true });
+    await expect(menHeroLink).toBeVisible();
 
-    // 3. Jump to Act II via pill button
-    const act2Button = page.getByRole("button", { name: /Jump to ACT II:/i });
-    await expect(act2Button).toBeVisible();
-    await act2Button.click();
-    await page.waitForTimeout(500);
-
-    // 4. Jump to Act IV (Runway Finale)
-    const act4Button = page.getByRole("button", { name: /Jump to ACT IV:/i });
-    await expect(act4Button).toBeVisible();
-    await act4Button.click();
-    await page.waitForTimeout(600);
-    await expect(page.getByText("WEAR IT YOUR WAY.")).toBeVisible();
-
-    // 5. Test switching back to Act I restores Act I
-    const act1Button = page.getByRole("button", { name: /Jump to ACT I:/i });
-    if (await act1Button.isVisible()) {
-      await act1Button.click();
-      await page.waitForTimeout(400);
-    } else {
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-      await page.waitForTimeout(400);
-    }
-    await expect(page.getByText("WOMEN'S HAUTE COUTURE", { exact: true })).toBeVisible();
+    // 3. Verify Scroll to New Arrivals button
+    const scrollDownBtn = hero.getByRole("button", { name: /Scroll directly down to new arrivals/i });
+    await expect(scrollDownBtn).toBeVisible();
+    await scrollDownBtn.click();
+    await page.waitForTimeout(800);
+    const newArrivals = page.locator("#new-season-arrivals");
+    await expect(newArrivals).toBeVisible();
   });
 
   test("Text and Image Marquees support pause controls and accessibility", async ({ page }) => {

@@ -47,7 +47,7 @@ const PERSPECTIVES: CraftsmanshipAngle[] = [
     headline: "High-Density Woven Twill with Natural Luster",
     description:
       "Selected for weight, hand-feel, and graceful aging. High-density yarns resist creasing while maintaining a soft, luminous drape under natural light.",
-    image: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=85",
+    image: "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1200&q=85",
     macroZoom: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=85",
     details: ["High-Density Yarn Count", "Wrinkle-Resistant Memory Weave", "Refined Subtle Sheen"],
   },

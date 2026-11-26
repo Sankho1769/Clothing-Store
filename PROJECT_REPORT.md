@@ -18,7 +18,7 @@ In strict alignment with the business-owner commercial directives and the design
 ### 1.1 The 16-Section Commercial Homepage Hierarchy
 1. **Section 1 — Announcement Bar:** Compact animated marquee with verified commercial shipping and regional policy notices on Pink/Lemon surface.
 2. **Section 2 — Navigation Header:** Sticky compact navbar with prominent `SHOP` entry point, desktop mega menu, mobile navigation drawer, `⌘K` command search, customer account, wishlist counter, and slide-over bag.
-3. **Section 3 — Main Fashion Hero:** Natural-scrolling campaign hero with dual-drive department navigation (`01 WOMEN`, `02 MEN`, `03 KIDS`, `04 NEW IN`), high-resolution full-body photography, floating garment price chip, and instant shopping action buttons. Zero scroll hijacking or lengthy animation delays.
+3. **Section 3 — Simplified Full-Width Fashion Campaign Hero:** Single, high-impact full-width editorial banner featuring Spring / Summer 2026 Atelier photography, architectural typography reveal, concise editorial note, direct shopping CTAs ("SHOP THE COLLECTION", "WOMEN", "MEN"), scroll-down trigger, and floating live-priced garment preview chip. Zero runway tab controls, zero scroll locking, 100% natural browser scrolling.
 4. **Section 4 — Shop by Department:** Distinct clickable Women, Men, and Kids editorial tiles with subtle hover elevation linking directly to dedicated archives.
 5. **Section 5 — New Arrivals:** Actual shoppable product cards immediately following department navigation, featuring accurate imagery, localized price, size selector pills, wishlist heart action, and "VIEW ALL NEW ARRIVALS →" link.
 6. **Section 6 — Collection Campaign One:** Split editorial banner (*The Monochrome Atelier*) with studio fashion photography on one side and campaign editorial context on the other.
@@ -49,13 +49,12 @@ In strict alignment with the business-owner commercial directives and the design
 | **Quick View Modal** | Modal preview with multi-angle gallery, colorway swatches, size picker, and add-to-bag | [shop-03-quickview-modal.png](assets/screenshots/shop-03-quickview-modal.png) |
 | **Mobile Shopping (`/shop`)** | Mobile viewport shopping experience with sticky controls and 2-column density | [shop-04-mobile.png](assets/screenshots/shop-04-mobile.png) |
 | **Homepage Continuous Marquee** | Seamless dual-row image marquee with authentic outerwear and zero gaps | [homepage-image-marquee.png](assets/screenshots/homepage-image-marquee.png) |
-| **Desktop Act I Hero (1440px)** | Women's Haute Couture on pure white canvas with Belted Trench Coat card | [option-d-01-women-hero.png](assets/screenshots/option-d-01-women-hero.png) |
-| **Desktop Act II Hero (1440px)** | Men's Sartorial Atelier with Relaxed Wool-Style Blazer card | [option-d-02-men-hero.png](assets/screenshots/option-d-02-men-hero.png) |
-| **Desktop Act III Hero (1440px)** | Kids' Atelier with Kids' Lightweight Jacket card | [option-d-03-kids-hero.png](assets/screenshots/option-d-03-kids-hero.png) |
-| **Desktop Act IV Hero (1440px)** | Grand Runway Archive with full 4-department portals ("WEAR IT YOUR WAY.") | [option-d-04-archive-hero.png](assets/screenshots/option-d-04-archive-hero.png) |
-| **Editorial Craftsmanship** | Editorial Craftsmanship & Textile Showcase (Anatomy of Contemporary Luxury) | [option-d-05-editorial-craftsmanship.png](assets/screenshots/option-d-05-editorial-craftsmanship.png) |
-| **PDP Studio Gallery** | Product Details Page multi-angle studio photography & macro weave zoom | [option-d-06-pdp-multiangle-gallery.png](assets/screenshots/option-d-06-pdp-multiangle-gallery.png) |
-| **Mobile Runway Hero (390px)** | Portrait-oriented hero with clickable department tabs on mobile | [option-d-07-mobile-hero.png](assets/screenshots/option-d-07-mobile-hero.png) |
+| **Commercial Full-Width Hero (1440px)** | Spring / Summer 2026 Atelier on pure white canvas with Belted Trench Coat card | [commercial-hero-fullwidth.png](assets/screenshots/commercial-hero-fullwidth.png) |
+| **Shop by Department Portals** | Distinct Women, Men, and Kids department portals with hover zoom | [shop-by-department.png](assets/screenshots/shop-by-department.png) |
+| **New Season Arrivals (4-Grid)** | Immediate shoppable 4-card grid with size pills and direct quick-view | [new-season-arrivals.png](assets/screenshots/new-season-arrivals.png) |
+| **Editorial Craftsmanship Showcase** | Editorial Craftsmanship & Textile Showcase (Anatomy of Contemporary Luxury) | [editorial-craftsmanship.png](assets/screenshots/editorial-craftsmanship.png) |
+| **PDP Studio Gallery** | Product Details Page multi-angle studio photography & macro weave zoom | [pdp-multiangle-gallery.png](assets/screenshots/pdp-multiangle-gallery.png) |
+| **Mobile Homepage Hero (390px)** | Portrait-oriented editorial hero with direct shopping CTAs on mobile | [homepage-mobile-hero.png](assets/screenshots/homepage-mobile-hero.png) |
 
 ---
 

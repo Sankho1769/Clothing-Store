@@ -15,7 +15,7 @@
 <br/>
 
 ### 📸 ACTUAL COMMERCIAL HOMEPAGE (VERIFIED AT `http://localhost:3000`)
-![Option D Women Hero](assets/screenshots/option-d-01-women-hero.png)
+![Simplified Full-Width Fashion Campaign Hero](assets/screenshots/commercial-hero-fullwidth.png)
 
 <br/>
 
@@ -35,7 +35,7 @@ Drawing direct design and usability inspiration from the commercial reference wh
 ### The 16-Section Commercial Flow
 1. **Section 1 — Announcement Bar:** Compact animated marquee with verified commercial shipping and regional policy notices.
 2. **Section 2 — Navigation Header:** Sticky compact navbar with prominent `SHOP` entry point, desktop mega menu, mobile navigation drawer, `⌘K` command search, customer account, wishlist counter, and slide-over bag.
-3. **Section 3 — Main Fashion Hero:** Natural-scrolling campaign hero with dual-drive department navigation (`01 WOMEN`, `02 MEN`, `03 KIDS`, `04 NEW IN`), high-resolution full-body photography, floating garment price chip, and instant shopping action buttons. Zero scroll hijacking or lengthy animation delays.
+3. **Section 3 — Simplified Full-Width Fashion Campaign Hero:** Single, high-impact full-width editorial banner featuring Spring / Summer 2026 Atelier photography, architectural typography reveal, concise editorial note, direct shopping CTAs ("SHOP THE COLLECTION", "WOMEN", "MEN"), scroll-down trigger, and floating live-priced garment preview chip. Zero runway tab controls, zero scroll locking, 100% natural browser scrolling.
 4. **Section 4 — Shop by Department:** Distinct clickable Women, Men, and Kids editorial tiles with subtle hover elevation linking directly to dedicated archives.
 5. **Section 5 — New Arrivals:** Actual shoppable product cards immediately following department navigation, featuring accurate imagery, localized price, size selector pills, wishlist heart action, and "VIEW ALL NEW ARRIVALS →" link.
 6. **Section 6 — Collection Campaign One:** Split editorial banner (*The Monochrome Atelier*) with studio fashion photography on one side and campaign editorial context on the other.

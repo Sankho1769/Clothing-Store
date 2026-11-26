@@ -43,7 +43,7 @@ export function CollectionCampaignTwo() {
           {/* Right: High-Fashion Campaign Image */}
           <div className="lg:col-span-7 relative group overflow-hidden bg-neutral-200 border border-brand-border aspect-[4/3] sm:aspect-[16/10] shadow-subtle order-1 lg:order-2">
             <img
-              src="https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1400&q=85"
+              src="https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1400&q=85"
               alt="Modern Sartorial Discipline Campaign"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
               loading="lazy"
