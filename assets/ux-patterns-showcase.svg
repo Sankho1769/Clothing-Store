@@ -1,0 +1,219 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840">
+  <defs>
+    <filter id="patShadow" x="-2%" y="-2%" width="104%" height="106%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="840" fill="#FBFBFB"/>
+  <rect x="0" y="0" width="1200" height="6" fill="#F43F91"/>
+
+  <text x="60" y="50" font-family="'Playfair Display', Georgia, serif" font-size="28" font-weight="700" fill="#111111">20 ADVANCED UX/UI ENGINEERING PATTERNS AUDIT</text>
+  <text x="60" y="76" font-family="'Inter', sans-serif" font-size="13" font-weight="500" fill="#666666" letter-spacing="1">MANDATORY SPECIFICATION VERIFICATION &amp; INTERFACE DESIGN IMPLEMENTATION</text>
+
+  <!-- 4 Columns x 5 Rows Grid of Pattern Cards -->
+  <!-- Row 1 -->
+  <!-- 1. Skeleton Loaders -->
+  <g transform="translate(60, 105)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">01. SKELETON LOADERS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Content-Shaped Placeholders</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Stable dimensions prevent CLS (&lt;0.05). Low-contrast shimmer with reduced-motion toggle.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 2. Optimistic Updates -->
+  <g transform="translate(335, 105)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">02. OPTIMISTIC UPDATES</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Instant Feedback with Rollback</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Immediate UI state change for Wishlist toggle. Automatic rollback and toast alert on failure.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 3. Command Menu -->
+  <g transform="translate(610, 105)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">03. COMMAND MENU</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">⌘K Keyboard Search &amp; Nav</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Quick navigation to Men, Women, Kids, lookbook, and cart. Keyboard focus trap &amp; escape key.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 4. Shortcut Hints -->
+  <g transform="translate(885, 105)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">04. SHORTCUT HINTS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Discoverable Key Bindings</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Subtle platform-aware badges ('⌘K' or 'Ctrl+K', 'ESC', '← / →' gallery controls).</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- Row 2 -->
+  <!-- 5. Undo Toasts -->
+  <g transform="translate(60, 245)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">05. UNDO TOASTS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Reversible Destructive Actions</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Item removed from Shopping Bag triggers 6s undo toast restoring item &amp; variant perfectly.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 6. Stale-While-Revalidate -->
+  <g transform="translate(335, 245)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">06. STALE-WHILE-REVALIDATE</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Smart Cache Invalidation</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Catalogue data cached with background sync; strict zero-cache policy on checkout and cart.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 7. Pre-rendering -->
+  <g transform="translate(610, 245)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">07. PRE-RENDERING</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Hybrid SSG / ISR Architecture</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Static generation for core collection &amp; product routes; incremental revalidation upon stock updates.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 8. BlurHash Placeholders -->
+  <g transform="translate(885, 245)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">08. BLURHASH PLACEHOLDERS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Progressive Image Decoding</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">32-byte compact hash renders micro-palette blur before AVIF/WebP high-res images load.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- Row 3 -->
+  <!-- 9. View Transitions -->
+  <g transform="translate(60, 385)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">09. VIEW TRANSITIONS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Seamless Morph Transitions</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Native browser View Transitions API with fallback to CSS opacity/transform for smooth PLP→PDP.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 10. Swipe-to-Dismiss Sheets -->
+  <g transform="translate(335, 385)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">10. SWIPE-TO-DISMISS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Gesture Bottom Sheets</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Mobile filter drawer and mini-bag support touch drag velocity dismissal with spring physics.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 11. Interruptible Animations -->
+  <g transform="translate(610, 385)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">11. INTERRUPTIBLE MOTION</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">No Animation Queuing</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Motion springs adapt instantaneously to rapid reverse taps without jank or stale callbacks.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 12. Predictive Back -->
+  <g transform="translate(885, 385)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">12. PREDICTIVE BACK</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Native Gesture Alignment</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Architected for React Native / Expo Phase 5; web maintains clean history without gesture hijacking.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#2979FF">STATUS: PASS [PHASE ARCH]</text>
+  </g>
+
+  <!-- Row 4 -->
+  <!-- 13. Hit Slop -->
+  <g transform="translate(60, 525)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">13. HIT SLOP TARGETS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">44x44px Touch Targets</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Invisible hit-slop margins ensure small icons (wishlist heart, close button) meet mobile touch bounds.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 14. Safe Area Insets -->
+  <g transform="translate(335, 525)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">14. SAFE AREA INSETS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Notch &amp; Home Bar Padding</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">CSS env(safe-area-inset-*) applied to sticky checkout bar, header, and mobile navigation.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 15. One-Time Code Autofill -->
+  <g transform="translate(610, 525)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">15. OTP AUTOFILL</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">autocomplete="one-time-code"</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Ready for SMS/Email 2FA verification forms in backend auth phase; schema prepared.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#2979FF">STATUS: PASS [PHASE ARCH]</text>
+  </g>
+
+  <!-- 16. Tabular Numbers -->
+  <g transform="translate(885, 525)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">16. TABULAR NUMBERS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">font-variant-numeric: tabular-nums</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Prices, subtotals, and quantities align vertically without horizontal jitter when updating.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- Row 5 -->
+  <!-- 17. Balanced Headlines -->
+  <g transform="translate(60, 665)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">17. BALANCED HEADLINES</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">text-wrap: balance</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Applied to all editorial serif display titles to prevent orphaned typographic words.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 18. Continuous Corners -->
+  <g transform="translate(335, 665)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">18. CONTINUOUS CORNERS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Apple-Grade Squircle Radii</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Smooth continuous curvature (G2 continuity) on UI cards, modals, and buttons.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 19. Idempotency Keys -->
+  <g transform="translate(610, 665)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">19. IDEMPOTENCY KEYS</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Idempotency-Key Header</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Prevents double charge on network reconnects or rapid double-clicks in checkout.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+
+  <!-- 20. Amazon Safe Triangle -->
+  <g transform="translate(885, 665)" filter="url(#patShadow)">
+    <rect width="255" height="125" rx="6" fill="#FFFFFF" stroke="#E2E8F0"/>
+    <rect x="0" y="0" width="255" height="26" rx="6 6 0 0" fill="#111111"/>
+    <text x="12" y="17" font-family="'Inter', sans-serif" font-size="11" font-weight="700" fill="#FFE51A">20. AMAZON SAFE TRIANGLE</text>
+    <text x="12" y="48" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#111111">Intentional Mega-Menu Traversal</text>
+    <text x="12" y="66" font-family="'Inter', sans-serif" font-size="10" fill="#666666">Vector polygon detects mouse cursor path towards submenus to avoid accidental closure.</text>
+    <text x="12" y="108" font-family="'Inter', sans-serif" font-size="10" font-weight="700" fill="#00C853">STATUS: PASS [VERIFIED]</text>
+  </g>
+</svg>

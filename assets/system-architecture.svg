@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780">
+  <defs>
+    <linearGradient id="archBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FBFBFB"/>
+      <stop offset="100%" stop-color="#F0F0F0"/>
+    </linearGradient>
+    <filter id="boxShadow" x="-2%" y="-2%" width="104%" height="106%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="780" fill="url(#archBg)"/>
+
+  <!-- Top Accent Bar -->
+  <rect x="0" y="0" width="1200" height="6" fill="#F43F91"/>
+
+  <!-- Title Section -->
+  <text x="60" y="55" font-family="'Playfair Display', Georgia, serif" font-size="28" font-weight="700" fill="#111111">ENTERPRISE SYSTEM ARCHITECTURE</text>
+  <text x="60" y="80" font-family="'Inter', -apple-system, sans-serif" font-size="13" font-weight="500" fill="#666666" letter-spacing="1">MODULAR MONOREPO, HEADLESS COMMERCE CORE &amp; MULTI-PLATFORM ECOSYSTEM</text>
+
+  <!-- Tier 1: Client Interfaces -->
+  <g transform="translate(60, 110)">
+    <!-- Container Box -->
+    <rect width="1080" height="150" rx="10" fill="#FFFFFF" stroke="#E2E2E2" stroke-width="1.5" filter="url(#boxShadow)"/>
+    <rect x="0" y="0" width="1080" height="32" rx="10 10 0 0" fill="#111111"/>
+    <text x="24" y="21" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF" letter-spacing="1">TIER 1: CLIENT PRESENTATION LAYER (MODULAR APPS)</text>
+
+    <!-- Sub-app 1: Storefront Web -->
+    <g transform="translate(24, 48)">
+      <rect width="320" height="85" rx="6" fill="#FDD9E9" stroke="#F43F91" stroke-width="1.5"/>
+      <text x="16" y="26" font-family="'Inter', sans-serif" font-size="14" font-weight="700" fill="#111111">Storefront Web (Next.js 15)</text>
+      <text x="16" y="46" font-family="'Inter', sans-serif" font-size="11" fill="#444444">App Router | React 19 | Tailwind CSS</text>
+      <text x="16" y="64" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#F43F91">Three.js / R3F Garment Viewer</text>
+    </g>
+
+    <!-- Sub-app 2: Native Mobile -->
+    <g transform="translate(376, 48)">
+      <rect width="320" height="85" rx="6" fill="#FFFBE6" stroke="#FFE51A" stroke-width="1.5"/>
+      <text x="16" y="26" font-family="'Inter', sans-serif" font-size="14" font-weight="700" fill="#111111">Native Mobile (Expo / React Native)</text>
+      <text x="16" y="46" font-family="'Inter', sans-serif" font-size="11" fill="#444444">iOS &amp; Android | Expo Router | Reanimated</text>
+      <text x="16" y="64" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#B29C00">Secure Biometric &amp; Offline Cache</text>
+    </g>
+
+    <!-- Sub-app 3: Back-office Admin -->
+    <g transform="translate(728, 48)">
+      <rect width="328" height="85" rx="6" fill="#F5F5F5" stroke="#CCCCCC" stroke-width="1.5"/>
+      <text x="16" y="26" font-family="'Inter', sans-serif" font-size="14" font-weight="700" fill="#111111">Admin Dashboard (Medusa Admin)</text>
+      <text x="16" y="46" font-family="'Inter', sans-serif" font-size="11" fill="#444444">Role-Based Access Control | Orders &amp; Catalog</text>
+      <text x="16" y="64" font-family="'Inter', sans-serif" font-size="11" font-weight="600" fill="#666666">Audit Logging &amp; Inventory Management</text>
+    </g>
+  </g>
+
+  <!-- Tier 2: Shared Packages & Design Tokens (Monorepo Core) -->
+  <g transform="translate(60, 285)">
+    <rect width="1080" height="110" rx="10" fill="#FFFFFF" stroke="#E2E2E2" stroke-width="1.5" filter="url(#boxShadow)"/>
+    <rect x="0" y="0" width="1080" height="30" rx="10 10 0 0" fill="#333333"/>
+    <text x="24" y="20" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF" letter-spacing="1">TIER 2: SHARED PACKAGES &amp; CONTRACTS (@packages/*)</text>
+
+    <!-- Micro-badges -->
+    <g transform="translate(24, 45)">
+      <rect width="185" height="50" rx="6" fill="#F7F7F7" stroke="#E0E0E0"/>
+      <text x="12" y="22" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#111111">@packages/design-tokens</text>
+      <text x="12" y="38" font-family="'Inter', sans-serif" font-size="10" fill="#777777">Pink &amp; Lemon CSS Variables</text>
+    </g>
+
+    <g transform="translate(235, 45)">
+      <rect width="185" height="50" rx="6" fill="#F7F7F7" stroke="#E0E0E0"/>
+      <text x="12" y="22" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#111111">@packages/types</text>
+      <text x="12" y="38" font-family="'Inter', sans-serif" font-size="10" fill="#777777">Product, Variant, Cart, Order</text>
+    </g>
+
+    <g transform="translate(446, 45)">
+      <rect width="185" height="50" rx="6" fill="#F7F7F7" stroke="#E0E0E0"/>
+      <text x="12" y="22" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#111111">@packages/commerce-core</text>
+      <text x="12" y="38" font-family="'Inter', sans-serif" font-size="10" fill="#777777">Typed Commerce Service Layer</text>
+    </g>
+
+    <g transform="translate(657, 45)">
+      <rect width="185" height="50" rx="6" fill="#F7F7F7" stroke="#E0E0E0"/>
+      <text x="12" y="22" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#111111">@packages/validation</text>
+      <text x="12" y="38" font-family="'Inter', sans-serif" font-size="10" fill="#777777">Zod Schemas &amp; Strict Guards</text>
+    </g>
+
+    <g transform="translate(868, 45)">
+      <rect width="188" height="50" rx="6" fill="#F7F7F7" stroke="#E0E0E0"/>
+      <text x="12" y="22" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#111111">@packages/localization</text>
+      <text x="12" y="38" font-family="'Inter', sans-serif" font-size="10" fill="#777777">8 Markets, Currencies, next-intl</text>
+    </g>
+  </g>
+
+  <!-- Tier 3: Edge & Commerce Backend Engine -->
+  <g transform="translate(60, 420)">
+    <rect width="1080" height="170" rx="10" fill="#FFFFFF" stroke="#E2E2E2" stroke-width="1.5" filter="url(#boxShadow)"/>
+    <rect x="0" y="0" width="1080" height="32" rx="10 10 0 0" fill="#111111"/>
+    <text x="24" y="21" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF" letter-spacing="1">TIER 3: HEADLESS COMMERCE ENGINE &amp; BUSINESS LOGIC (MEDUSA.JS 2.0)</text>
+
+    <!-- Edge Gateway -->
+    <g transform="translate(24, 48)">
+      <rect width="230" height="105" rx="6" fill="#F8F9FA" stroke="#D1D5DB"/>
+      <text x="14" y="24" font-family="'Inter', sans-serif" font-size="13" font-weight="700" fill="#111111">Edge Gateway &amp; CDN</text>
+      <text x="14" y="44" font-family="'Inter', sans-serif" font-size="10.5" fill="#555555">• Vercel Edge Middleware</text>
+      <text x="14" y="60" font-family="'Inter', sans-serif" font-size="10.5" fill="#555555">• HSTS, CSP, CSRF Tokens</text>
+      <text x="14" y="76" font-family="'Inter', sans-serif" font-size="10.5" fill="#555555">• Rate Limiting &amp; Bot Protection</text>
+      <text x="14" y="92" font-family="'Inter', sans-serif" font-size="10.5" fill="#555555">• Geo-routing for 8 Currencies</text>
+    </g>
+
+    <!-- Medusa Modules -->
+    <g transform="translate(274, 48)">
+      <rect width="520" height="105" rx="6" fill="#FDF2F8" stroke="#F43F91" stroke-width="1.2"/>
+      <text x="16" y="24" font-family="'Inter', sans-serif" font-size="13" font-weight="700" fill="#F43F91">Medusa.js Headless Core Engine</text>
+      
+      <!-- Module grid inside -->
+      <text x="16" y="46" font-family="'Inter', sans-serif" font-size="11" fill="#333333">📦 Product &amp; Variant Module</text>
+      <text x="16" y="66" font-family="'Inter', sans-serif" font-size="11" fill="#333333">🛒 Cart &amp; Idempotent Checkout</text>
+      <text x="16" y="86" font-family="'Inter', sans-serif" font-size="11" fill="#333333">🌍 Multi-Region Tax &amp; Currency</text>
+
+      <text x="260" y="46" font-family="'Inter', sans-serif" font-size="11" fill="#333333">🔐 Customer Auth &amp; RBAC</text>
+      <text x="260" y="66" font-family="'Inter', sans-serif" font-size="11" fill="#333333">📊 Inventory &amp; Stock Reservations</text>
+      <text x="260" y="86" font-family="'Inter', sans-serif" font-size="11" fill="#333333">🔄 Order, Returns &amp; Fulfilment</text>
+    </g>
+
+    <!-- Search & Media -->
+    <g transform="translate(814, 48)">
+      <rect width="242" height="105" rx="6" fill="#F8F9FA" stroke="#D1D5DB"/>
+      <text x="14" y="24" font-family="'Inter', sans-serif" font-size="13" font-weight="700" fill="#111111">Search &amp; Media Services</text>
+      <text x="14" y="46" font-family="'Inter', sans-serif" font-size="11" fill="#555555">🔍 Meilisearch (Typo-tolerant)</text>
+      <text x="14" y="68" font-family="'Inter', sans-serif" font-size="11" fill="#555555">🖼️ Cloudinary (AVIF / WebP)</text>
+      <text x="14" y="90" font-family="'Inter', sans-serif" font-size="11" fill="#555555">🧊 Compressed 3D GLB Pipeline</text>
+    </g>
+  </g>
+
+  <!-- Tier 4: Data Persistence & Infrastructure Layer -->
+  <g transform="translate(60, 615)">
+    <rect width="1080" height="120" rx="10" fill="#FFFFFF" stroke="#E2E2E2" stroke-width="1.5" filter="url(#boxShadow)"/>
+    <rect x="0" y="0" width="1080" height="30" rx="10 10 0 0" fill="#111111"/>
+    <text x="24" y="20" font-family="'Inter', sans-serif" font-size="12" font-weight="700" fill="#FFFFFF" letter-spacing="1">TIER 4: PERSISTENCE, CACHING &amp; CLOUD INFRASTRUCTURE</text>
+
+    <!-- DB 1: Postgres -->
+    <g transform="translate(24, 44)">
+      <rect width="320" height="60" rx="6" fill="#F9FAFB" stroke="#E5E7EB"/>
+      <text x="16" y="26" font-family="'Inter', sans-serif" font-size="13" font-weight="700" fill="#111111">PostgreSQL 16 Database</text>
+      <text x="16" y="44" font-family="'Inter', sans-serif" font-size="10.5" fill="#666666">ACID Transactions | Decimal Money | Indexes</text>
+    </g>
+
+    <!-- DB 2: Redis -->
+    <g transform="translate(376, 44)">
+      <rect width="320" height="60" rx="6" fill="#F9FAFB" stroke="#E5E7EB"/>
+      <text x="16" y="26" font-family="'Inter', sans-serif" font-size="13" font-weight="700" fill="#111111">Redis 7 Distributed Cache</text>
+      <text x="16" y="44" font-family="'Inter', sans-serif" font-size="10.5" fill="#666666">Session Cache | Stock Locks | Rate-limit Bucket</text>
+    </g>
+
+    <!-- Infra: Cloud / Sentry -->
+    <g transform="translate(728, 44)">
+      <rect width="328" height="60" rx="6" fill="#F9FAFB" stroke="#E5E7EB"/>
+      <text x="16" y="26" font-family="'Inter', sans-serif" font-size="13" font-weight="700" fill="#111111">DevSecOps &amp; Observability</text>
+      <text x="16" y="44" font-family="'Inter', sans-serif" font-size="10.5" fill="#666666">Sentry Tracing | GitHub Actions CI/CD | Docker</text>
+    </g>
+  </g>
+</svg>
