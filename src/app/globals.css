@@ -1,0 +1,74 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-brand-pink: #F43F91;
+  --color-brand-soft-pink: #FDD9E9;
+  --color-brand-lemon: #FFE51A;
+  --color-brand-soft-lemon: #FFFBE6;
+  --color-brand-black: #111111;
+  --color-brand-white: #FFFFFF;
+  --color-brand-neutral: #F5F5F5;
+  --color-brand-border: #E5E5E5;
+  --color-brand-muted: #737373;
+}
+
+/* Tabular Numbers for Prices & Totals (Pattern 16) */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Balanced Headlines for Editorial Titles (Pattern 17) */
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Touch Hit Slop Target Expansion (Pattern 13) */
+.hit-slop {
+  position: relative;
+}
+.hit-slop::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: -8px;
+  right: -8px;
+}
+
+/* Safe Area Insets for Mobile Controls (Pattern 14) */
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* High contrast visible focus outline */
+*:focus-visible {
+  outline: 2px solid var(--color-brand-pink);
+  outline-offset: 2px;
+}
+
+/* Custom minimal scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #FFFFFF;
+}
+::-webkit-scrollbar-thumb {
+  background: #E5E5E5;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #111111;
+}
+
+/* Smooth selection colors */
+::selection {
+  background-color: #FDD9E9;
+  color: #111111;
+}
