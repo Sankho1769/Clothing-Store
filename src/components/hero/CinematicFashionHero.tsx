@@ -3,7 +3,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform, useMotionValueEvent } from "framer-motion";
-import { ArrowDown, ArrowRight, Sparkles, Layers, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { useMarketStore } from "@/lib/store/useMarketStore";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 
@@ -67,25 +67,6 @@ const CAMPAIGN_STAGES: CampaignStage[] = [
   },
   {
     act: "ACT III",
-    department: "JUNIOR COUTURE & ATELIER",
-    watermark: "JUNIOR",
-    title: "Generational Luxury & ",
-    titleAccent: "Organic Purity.",
-    subtitle: "ORGANIC GENERATIONAL CLOTHING",
-    description:
-      "Weather-resistant organic cotton gabardine paired with breathable French linen essentials. Pure, uncompromised materials engineered for movement.",
-    tagline: "JUNIOR ATELIER",
-    image: "https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=1600&q=85",
-    garmentName: "Junior Weatherproof Trench",
-    garmentFabric: "GOTS Certified Organic Cotton",
-    garmentPriceCents: 24000,
-    slug: "kids-outerwear-95",
-    accentColor: "#F43F91",
-    badgeBg: "bg-brand-pink",
-    badgeText: "text-white",
-  },
-  {
-    act: "ACT IV",
     department: "SPRING / SUMMER 2026 ARCHIVE",
     watermark: "RUNWAY",
     title: "WEAR IT YOUR WAY.",
@@ -111,7 +92,7 @@ export function CinematicFashionHero() {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const { currentRegion } = useMarketStore();
 
-  // Preload all 4 high-res campaign images immediately
+  // Preload all high-res campaign images immediately
   useEffect(() => {
     CAMPAIGN_STAGES.forEach((stage) => {
       const img = new Image();
@@ -133,24 +114,20 @@ export function CinematicFashionHero() {
   });
 
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (latest < 0.25) setActiveStage(0);
-    else if (latest < 0.5) setActiveStage(1);
-    else if (latest < 0.75) setActiveStage(2);
-    else setActiveStage(3);
+    if (latest < 0.36) setActiveStage(0);
+    else if (latest < 0.69) setActiveStage(1);
+    else setActiveStage(2);
   });
 
-  // Continuous seamless overlapping crossfades — zero black frames or gaps
-  const stage1Opacity = useTransform(scrollYProgress, [0, 0.22, 0.28], [1, 1, 0]);
-  const stage1Scale = useTransform(scrollYProgress, [0, 0.28], [1, 1.03]);
+  // 3-Stage continuous seamless overlapping crossfades — zero black frames or gaps
+  const stage1Opacity = useTransform(scrollYProgress, [0, 0.32, 0.40], [1, 1, 0]);
+  const stage1Scale = useTransform(scrollYProgress, [0, 0.40], [1, 1.03]);
 
-  const stage2Opacity = useTransform(scrollYProgress, [0.22, 0.28, 0.47, 0.53], [0, 1, 1, 0]);
-  const stage2Scale = useTransform(scrollYProgress, [0.22, 0.53], [0.98, 1.03]);
+  const stage2Opacity = useTransform(scrollYProgress, [0.32, 0.40, 0.65, 0.73], [0, 1, 1, 0]);
+  const stage2Scale = useTransform(scrollYProgress, [0.32, 0.73], [0.98, 1.03]);
 
-  const stage3Opacity = useTransform(scrollYProgress, [0.47, 0.53, 0.72, 0.78], [0, 1, 1, 0]);
-  const stage3Scale = useTransform(scrollYProgress, [0.47, 0.78], [0.98, 1.03]);
-
-  const stage4Opacity = useTransform(scrollYProgress, [0.72, 0.78, 1], [0, 1, 1]);
-  const stage4Scale = useTransform(scrollYProgress, [0.72, 1], [0.98, 1.02]);
+  const stage3Opacity = useTransform(scrollYProgress, [0.65, 0.73, 1], [0, 1, 1]);
+  const stage3Scale = useTransform(scrollYProgress, [0.65, 1], [0.98, 1.02]);
 
   const progressWidth = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
 
@@ -163,8 +140,8 @@ export function CinematicFashionHero() {
     const viewportHeight = window.innerHeight;
     const scrollableDistance = Math.max(0, containerHeight - viewportHeight);
     
-    // Stage offsets: 0%, 30%, 55%, 85%
-    const progressTargets = [0, 0.32, 0.58, 0.88];
+    // Stage offsets: 0%, 50%, 88%
+    const progressTargets = [0, 0.50, 0.88];
     const targetScroll = containerTop + (scrollableDistance * progressTargets[stageIdx]);
     window.scrollTo({ top: targetScroll, behavior: "smooth" });
   };
@@ -239,7 +216,7 @@ export function CinematicFashionHero() {
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[180vh] sm:h-[200vh] lg:h-[220vh] bg-black text-white"
+      className="relative w-full h-[180vh] sm:h-[195vh] lg:h-[210vh] bg-black text-white"
       id="cinematic-fashion-hero"
     >
       {/* 
@@ -293,7 +270,7 @@ export function CinematicFashionHero() {
           </button>
         </div>
 
-        {/* 4 Layered Editorial Acts */}
+        {/* 3 Layered Editorial Acts */}
         <div className="relative flex-1 w-full overflow-hidden">
           
           {/* ===================== ACT I: WOMEN'S HAUTE COUTURE ===================== */}
@@ -407,7 +384,7 @@ export function CinematicFashionHero() {
             </div>
           </motion.div>
 
-          {/* ===================== ACT III: JUNIOR ATELIER ===================== */}
+          {/* ===================== ACT III: GRAND RUNWAY ARCHIVE FINALE ===================== */}
           <motion.div
             style={{ opacity: stage3Opacity, scale: stage3Scale }}
             className={`absolute inset-0 w-full h-full transition-all duration-300 ${
@@ -415,68 +392,14 @@ export function CinematicFashionHero() {
             }`}
           >
             <div className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none select-none z-0">
-              <span className="font-serif text-[18vw] font-black tracking-tighter text-brand-pink/[0.04] leading-none uppercase">
-                {CAMPAIGN_STAGES[2].watermark}
-              </span>
-            </div>
-
-            <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/60 to-transparent z-10" />
-            <img
-              src={CAMPAIGN_STAGES[2].image}
-              alt="Kids' Organic Atelier Collection"
-              className="w-full h-full object-cover object-center lg:object-right filter brightness-95"
-              loading="eager"
-            />
-
-            <div className="absolute inset-0 z-20 max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-center">
-              <div className="max-w-xl space-y-3 sm:space-y-4">
-                <span className={`inline-block px-3 py-1 ${CAMPAIGN_STAGES[2].badgeBg} ${CAMPAIGN_STAGES[2].badgeText} text-[10px] sm:text-xs font-bold tracking-widest uppercase`}>
-                  {CAMPAIGN_STAGES[2].department}
-                </span>
-
-                <h2 className="font-serif text-3xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight leading-[1.05] text-balance">
-                  {CAMPAIGN_STAGES[2].title}<span className="text-brand-softLemon italic font-normal">{CAMPAIGN_STAGES[2].titleAccent}</span>
-                </h2>
-
-                <p className="text-xs sm:text-sm text-neutral-200 leading-relaxed font-light max-w-md">
-                  {CAMPAIGN_STAGES[2].description}
-                </p>
-
-                <div className="p-3 bg-black/80 border border-white/20 backdrop-blur-md max-w-sm flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-bold text-white block">{CAMPAIGN_STAGES[2].garmentName}</span>
-                    <span className="text-neutral-400 text-[11px] block">{CAMPAIGN_STAGES[2].garmentFabric}</span>
-                    <span className="text-brand-lemon font-bold tabular-nums mt-0.5 block">
-                      {CommerceService.formatPrice(CAMPAIGN_STAGES[2].garmentPriceCents, currentRegion)}
-                    </span>
-                  </div>
-                  <Link
-                    href={`/products/${CAMPAIGN_STAGES[2].slug}`}
-                    className="px-3 py-2 bg-brand-pink text-white text-[10px] font-bold uppercase tracking-widest hover:bg-white hover:text-black transition-colors shrink-0"
-                  >
-                    View Piece →
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* ===================== ACT IV: GRAND RUNWAY FINALE ===================== */}
-          <motion.div
-            style={{ opacity: stage4Opacity, scale: stage4Scale }}
-            className={`absolute inset-0 w-full h-full transition-all duration-300 ${
-              activeStage === 3 ? "pointer-events-auto z-20" : "pointer-events-none z-10"
-            }`}
-          >
-            <div className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none select-none z-0">
               <span className="font-serif text-[18vw] font-black tracking-tighter text-white/[0.04] leading-none uppercase">
-                {CAMPAIGN_STAGES[3].watermark}
+                {CAMPAIGN_STAGES[2].watermark}
               </span>
             </div>
 
             <div className="absolute inset-0 bg-black/75 z-10" />
             <img
-              src={CAMPAIGN_STAGES[3].image}
+              src={CAMPAIGN_STAGES[2].image}
               alt="Spring Summer 2026 Grand Runway Collection"
               className="w-full h-full object-cover object-center filter grayscale-[25%]"
               loading="eager"

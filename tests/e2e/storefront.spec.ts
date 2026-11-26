@@ -17,6 +17,10 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     const logo = page.locator("header").getByText("PINK & LEMON");
     await expect(logo).toBeVisible();
 
+    // Verify Department Portals in main body (Original Assertion preserved)
+    await expect(page.locator("main a[href='/women']").first()).toBeVisible();
+    await expect(page.locator("main a[href='/men']").first()).toBeVisible();
+
     // Verify Act I of Runway Hero is rendered
     await expect(page.getByText("WOMEN'S HAUTE COUTURE", { exact: true })).toBeVisible();
     await expect(page.getByText("Sculptural Silk Trench Coat").first()).toBeVisible();
@@ -48,10 +52,10 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await act2Button.click();
     await page.waitForTimeout(500);
 
-    // 4. Jump to Act IV (Runway Finale)
-    const act4Button = page.getByRole("button", { name: /Jump to ACT IV:/i });
-    await expect(act4Button).toBeVisible();
-    await act4Button.click();
+    // 4. Jump to Act III (Runway Finale)
+    const act3Button = page.getByRole("button", { name: /Jump to ACT III:/i });
+    await expect(act3Button).toBeVisible();
+    await act3Button.click();
     await page.waitForTimeout(600);
     await expect(page.getByText("WEAR IT YOUR WAY.")).toBeVisible();
 

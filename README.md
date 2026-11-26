@@ -33,23 +33,22 @@
 
 In accordance with haute-couture digital art direction and rigorous frontend engineering, the hero architecture has been completely rebuilt with verified sticky viewport pinning, continuous interpolation, zero header overlap, and zero black voids:
 
-### 1. Scroll-Controlled Cinematic Fashion Hero (4-Act Sequence)
-The hero uses native CSS sticky positioning (`sticky top-16 sm:top-20 h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)]`) with zero scroll hijacking or wheel interception, naturally unlocking as the user advances through the 4-act runway:
+### 1. Scroll-Controlled Cinematic Fashion Hero (3-Act Runway Sequence)
+The hero uses native CSS sticky positioning (`sticky top-16 sm:top-20 h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)]`) with zero scroll hijacking or wheel interception, naturally unlocking as the user advances through the 3-act runway:
 - **Root Cause Fix:** Changed `overflow-x: hidden` to `overflow-x: clip` on `<body>` and `<main>`, preserving viewport sticky pinning across Chromium and WebKit.
 - **Header Clearance:** Pinned immediately beneath the 64px/80px sticky header with zero overlap or clipping.
-- **Act I (0% to 28%):** Women's Haute Couture — Sculptural Mulberry Silk Trench Coat in fluid Parisian drape with signature Lemon interior bindings.
-- **Act II (22% to 53%):** Men's Sartorial Atelier — Double-faced Tasmanian Virgin Wool Blazer with natural horn buttons.
-- **Act III (47% to 78%):** Junior Atelier — Weatherproof GOTS Organic Cotton Mini Trench and French linen playwear.
-- **Act IV (72% to 100%):** Grand Runway Finale — Complete 96-piece archive discovery with multi-department action grid.
+- **Act I (0% to 36%):** Women's Haute Couture — Sculptural Mulberry Silk Trench Coat in fluid Parisian drape with signature Lemon interior bindings.
+- **Act II (32% to 69%):** Men's Sartorial Atelier — Double-faced Tasmanian Virgin Wool Blazer with natural horn buttons in Lemon Yellow campaign surface.
+- **Act III (65% to 100%):** Grand Runway Finale — Complete 96-piece archive discovery with multi-department action grid (`SHOP WOMEN`, `SHOP MEN`, `SHOP KIDS`, `VIEW FULL ARCHIVE`).
 - **Direct Store Access:** Prominent "SKIP TO STORE" button with `scroll-mt-24` anchor smoothly navigates directly to storefront content.
 
 | Act I: Women's Haute Couture (Mulberry Silk) | Act II: Men's Sartorial Atelier (Tasmanian Wool) |
 | :---: | :---: |
-| ![Act I Silk Trench](assets/screenshots/step_40_shot_1_v2-act-I.png) | ![Act II Wool Blazer](assets/screenshots/step_40_shot_3_v2-act-II.png) |
+| ![Act I Silk Trench](assets/screenshots/step_60_shot_1_desktop-01-hero-initial-act1.png) | ![Act II Wool Blazer](assets/screenshots/step_60_shot_3_desktop-03-hero-50pct.png) |
 
-| Act III: Junior Couture & Atelier | Act IV: Spring/Summer 2026 Runway Finale |
+| Act III: Spring/Summer 2026 Runway Finale | Mobile Viewport (390px) |
 | :---: | :---: |
-| ![Act III Junior Atelier](assets/screenshots/step_40_shot_4_v2-act-III.png) | ![Act IV Runway Finale](assets/screenshots/step_50_shot_1_v2-act-IV.png) |
+| ![Act III Runway Finale](assets/screenshots/step_60_shot_5_desktop-05-hero-final-actions.png) | ![Mobile Runway Initial](assets/screenshots/step_62_shot_1_mobile-01-hero-initial.png) |
 
 ---
 

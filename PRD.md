@@ -25,15 +25,15 @@ The digital flagship fuses:
 ## 2. VERIFIED PRODUCT CAPABILITIES & LIVE SCREENSHOTS
 
 ### 2.1 Scroll-Controlled Cinematic Fashion Hero
-Features a sticky viewport stage tracking scroll progress to transform featured garments across a 4-act runway narrative with zero header overlap, zero black voids, and responsive clearance:
+Features a sticky viewport stage tracking scroll progress to transform featured garments across a 3-act runway narrative with zero header overlap, zero black voids, and responsive clearance:
 
 | Act I: Women's Silk Trench (Desktop) | Act II: Men's Wool Blazer in Lemon |
 | :---: | :---: |
-| ![Act I Silk Trench](assets/screenshots/step_40_shot_1_v2-act-I.png) | ![Act II Wool Blazer](assets/screenshots/step_40_shot_3_v2-act-II.png) |
+| ![Act I Silk Trench](assets/screenshots/step_60_shot_1_desktop-01-hero-initial-act1.png) | ![Act II Wool Blazer](assets/screenshots/step_60_shot_3_desktop-03-hero-50pct.png) |
 
-| Act III: Junior Couture & Atelier | Act IV: Runway Finale Archive |
+| Act III: Runway Finale Archive | Mobile Initial Viewport (390px) |
 | :---: | :---: |
-| ![Act III Junior Atelier](assets/screenshots/step_40_shot_4_v2-act-III.png) | ![Act IV Runway Finale](assets/screenshots/step_50_shot_1_v2-act-IV.png) |
+| ![Act III Runway Finale](assets/screenshots/step_60_shot_5_desktop-05-hero-final-actions.png) | ![Mobile Runway Initial](assets/screenshots/step_62_shot_1_mobile-01-hero-initial.png) |
 
 ---
 
