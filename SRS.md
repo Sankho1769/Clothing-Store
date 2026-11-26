@@ -1,7 +1,7 @@
 # SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
 ## PINK & LEMON — INTERNATIONAL FASHION E-COMMERCE PLATFORM
-### Document ID: `SRS-PKLM-2026-V1.0`
-### Compliant with IEEE Std 830-1998 • Status: Phase 1 & Phase 2 (PWA) Complete
+### Document ID: `SRS-PKLM-2026-V2.0`
+### Compliant with IEEE Std 830-1998 • Status: Redesigned Hero & Phase 2 PWA Complete
 
 ---
 
@@ -15,14 +15,14 @@
 This Software Requirements Specification (SRS) establishes the complete functional, architectural, security, and verification requirements for the **Pink & Lemon** International Fashion E-Commerce Platform.
 
 ### 1.2 Document Conventions & Scope
-Conforms to IEEE Std 830-1998. Covers the executable Next.js 14 App Router storefront, Three.js 3D WebGL viewer, Zustand state management, and the Phase 2 Progressive Web App (PWA) implementation.
+Conforms to IEEE Std 830-1998. Covers the executable Next.js 14 App Router storefront, scroll-controlled cinematic fashion hero, reusable text/image marquees, dedicated 3D WebGL garment atelier, Zustand state management, and the Phase 2 Progressive Web App (PWA) implementation.
 
 ---
 
 ## 2. OVERALL SYSTEM DESCRIPTION
 
 ### 2.1 System Architecture & Monorepo Foundation
-- **Storefront App (`src/`):** Next.js 14.2.35 App Router, React 18.3.1, Tailwind CSS, Motion for React, Three.js/R3F.
+- **Storefront App (`src/`):** Next.js 14.2.35 App Router, React 18.3.1, Tailwind CSS, Framer Motion for scroll interpolation, Three.js/R3F for garment inspection.
 - **PWA Infrastructure (`public/`):** Web App Manifest, Service Worker (`sw.js`), standalone icons, offline route.
 - **State Layer (`src/lib/store/`):** Zustand stores for Cart, Wishlist, and International Markets with hydration guards.
 - **Commerce Engine (`src/lib/commerce/`):** Typed commerce service handling 96 luxury products and 8 international currency markets.
@@ -34,10 +34,26 @@ Strictly adheres to Anti-Vibe-Coding standards. Eliminates generic AI gradients 
 
 ## 3. SPECIFIC SYSTEM REQUIREMENTS
 
-### `REQ-FEAT-01`: Cinematic Homepage Experience
-- 3D tailored drape canvas with interactive studio lighting.
-- Three portal entries: Women (`/women`), Men (`/men`), and Kids (`/kids`).
-- Verified via live browser test and Playwright automation at `http://localhost:3000/`.
+### `REQ-HERO-01`: Scroll-Controlled Cinematic Fashion Hero
+- Sticky viewport container with zero scroll hijacking or wheel interception.
+- 4-Act bounded runway sequence:
+  - Act I: Women's Haute Couture (Mulberry Silk Trench).
+  - Act II: Men's Sartorial Atelier (Tasmanian Wool Blazer in Lemon).
+  - Act III: Junior Atelier (Weatherproof Organic Mini Trench).
+  - Act IV: Grand Runway Finale (All 96 pieces & department navigation).
+- "Skip to Store" button allowing instant jump to collection catalog.
+
+### `REQ-MARQ-01`: Accessible Text & Image Marquees
+- Infinite CSS hardware-accelerated translation (`@keyframes marquee`).
+- Accessibility: Cloned elements hidden from screen readers via `aria-hidden="true"`.
+- Pause controls: Pauses on hover, pauses on focus, and provides accessible Play/Pause button.
+- Reduced-motion: Complies with `@media (prefers-reduced-motion: reduce)`.
+
+### `REQ-STORY-01`: Sticky Fashion Storytelling
+- Pinned textile detail imagery on left with sequential narrative chapters on right.
+
+### `REQ-LOOK-01`: Shoppable Lookbook with Hotspots
+- High-fashion editorial image with pulsing interactive pins revealing garment previews and localized prices.
 
 ### `REQ-FEAT-02`: Multi-Department Catalog Browsing
 - Complete 96-piece demonstration catalog with Women (36), Men (36), and Kids (24).
@@ -79,7 +95,10 @@ Strictly adheres to Anti-Vibe-Coding standards. Eliminates generic AI gradients 
 
 | Req ID | Requirement Summary | Verification Method | Status |
 | :--- | :--- | :--- | :---: |
-| `REQ-FEAT-01` | Cinematic Homepage & 3D Hero | Playwright E2E & Browser Inspection | **PASS** |
+| `REQ-HERO-01` | Scroll-Controlled Fashion Hero | Playwright E2E & Browser Inspection | **PASS** |
+| `REQ-MARQ-01` | Text & Image Marquees | Live Inspection & CSS Audit | **PASS** |
+| `REQ-STORY-01`| Sticky Storytelling | Component Render Test | **PASS** |
+| `REQ-LOOK-01` | Shoppable Lookbook | Playwright Hotspot Inspection | **PASS** |
 | `REQ-FEAT-02` | Catalog Browsing (96 Pieces) | Vitest Suite & Build Check | **PASS** |
 | `REQ-FEAT-03` | Interactive 3D Garment Viewer | Playwright E2E & WebGL Canvas | **PASS** |
 | `REQ-FEAT-04` | Command Menu (`Cmd+K`) | Playwright E2E Search Journey | **PASS** |

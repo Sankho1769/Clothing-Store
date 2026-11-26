@@ -1,0 +1,175 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { Product } from "@/lib/commerce/types";
+import { CommerceService } from "@/lib/commerce/commerce-service";
+import { useMarketStore } from "@/lib/store/useMarketStore";
+
+interface ImageMarqueeProps {
+  products: Product[];
+  direction?: "left" | "right";
+  speed?: "slow" | "normal" | "fast";
+  title?: string;
+  subtitle?: string;
+  className?: string;
+}
+
+export function ImageMarquee({
+  products,
+  direction = "left",
+  speed = "normal",
+  title,
+  subtitle,
+  className = "",
+}: ImageMarqueeProps) {
+  const [isPaused, setIsPaused] = useState(false);
+  const { currentRegion } = useMarketStore();
+
+  const durationMap = {
+    slow: "60s",
+    normal: "40s",
+    fast: "24s",
+  };
+
+  const animationDirection = direction === "left" ? "animate-marquee-left" : "animate-marquee-right";
+
+  return (
+    <section className={`w-full py-8 sm:py-12 bg-white overflow-hidden ${className}`}>
+      {(title || subtitle) && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            {subtitle && (
+              <span className="text-[11px] font-bold tracking-widest text-brand-pink uppercase block mb-1">
+                {subtitle}
+              </span>
+            )}
+            {title && (
+              <h2 className="font-serif text-2xl sm:text-4xl font-bold text-brand-black">
+                {title}
+              </h2>
+            )}
+          </div>
+          <Link
+            href="/catalog"
+            className="text-xs font-bold text-brand-black hover:text-brand-pink tracking-widest uppercase flex items-center gap-1 group"
+          >
+            <span>View All Pieces</span>
+            <ArrowUpRight size={14} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+          </Link>
+        </div>
+      )}
+
+      {/* Marquee Scroller Track */}
+      <div
+        className="relative w-full overflow-hidden select-none"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onFocus={() => setIsPaused(true)}
+        onBlur={() => setIsPaused(false)}
+      >
+        <div className="flex w-fit items-center gap-4 sm:gap-6">
+          {/* Primary Track */}
+          <div
+            className={`flex items-center gap-4 sm:gap-6 shrink-0 ${animationDirection}`}
+            style={{
+              animationDuration: durationMap[speed],
+              animationPlayState: isPaused ? "paused" : "running",
+            }}
+          >
+            {products.map((product) => {
+              const formattedPrice = CommerceService.formatPrice(
+                product.basePriceUSD,
+                currentRegion
+              );
+
+              return (
+                <Link
+                  key={product.id}
+                  href={`/products/${product.slug}`}
+                  className="group relative w-56 sm:w-72 aspect-[3/4] bg-neutral-100 overflow-hidden shrink-0 border border-brand-border block transition-transform duration-500 hover:-translate-y-1"
+                >
+                  <img
+                    src={product.images[0]}
+                    alt={product.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  
+                  {/* Subtle Gradient Overlay & Product Caption */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent flex flex-col justify-end p-4 text-white opacity-95 transition-opacity">
+                    <span className="text-[9px] font-bold text-brand-lemon tracking-widest uppercase mb-0.5">
+                      {product.department} • {product.category}
+                    </span>
+                    <h3 className="font-serif text-sm sm:text-base font-bold text-white group-hover:text-brand-pink transition-colors line-clamp-1">
+                      {product.title}
+                    </h3>
+                    <div className="mt-1 flex items-baseline justify-between text-xs">
+                      <span className="font-semibold text-neutral-200 tabular-nums">
+                        {formattedPrice}
+                      </span>
+                      <span className="text-[10px] uppercase font-bold text-brand-softLemon tracking-wider group-hover:translate-x-0.5 transition-transform">
+                        Explore →
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Cloned Track for Seamless Infinite Loop */}
+          <div
+            className={`flex items-center gap-4 sm:gap-6 shrink-0 ${animationDirection}`}
+            style={{
+              animationDuration: durationMap[speed],
+              animationPlayState: isPaused ? "paused" : "running",
+            }}
+            aria-hidden="true"
+          >
+            {products.map((product) => {
+              const formattedPrice = CommerceService.formatPrice(
+                product.basePriceUSD,
+                currentRegion
+              );
+
+              return (
+                <Link
+                  key={`clone-${product.id}`}
+                  href={`/products/${product.slug}`}
+                  tabIndex={-1}
+                  className="group relative w-56 sm:w-72 aspect-[3/4] bg-neutral-100 overflow-hidden shrink-0 border border-brand-border block transition-transform duration-500 hover:-translate-y-1"
+                >
+                  <img
+                    src={product.images[0]}
+                    alt=""
+                    loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent flex flex-col justify-end p-4 text-white opacity-95 transition-opacity">
+                    <span className="text-[9px] font-bold text-brand-lemon tracking-widest uppercase mb-0.5">
+                      {product.department} • {product.category}
+                    </span>
+                    <h3 className="font-serif text-sm sm:text-base font-bold text-white group-hover:text-brand-pink transition-colors line-clamp-1">
+                      {product.title}
+                    </h3>
+                    <div className="mt-1 flex items-baseline justify-between text-xs">
+                      <span className="font-semibold text-neutral-200 tabular-nums">
+                        {formattedPrice}
+                      </span>
+                      <span className="text-[10px] uppercase font-bold text-brand-softLemon tracking-wider">
+                        Explore →
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

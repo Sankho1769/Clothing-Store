@@ -1,21 +1,22 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD)
 ## PINK & LEMON — GLOBAL LUXURY FASHION PLATFORM
-### Document ID: `PRD-PKLM-2026-V1.0`
-### Status: PHASE 1 & PHASE 2 (PWA) COMPLETE & AUDIT VERIFIED
+### Document ID: `PRD-PKLM-2026-V2.0`
+### Status: REDESIGNED CINEMATIC HERO & PHASE 2 PWA COMPLETE
 
 ---
 
-![Pink & Lemon Desktop Flagship](assets/screenshots/homepage-desktop.png)
+![Pink & Lemon Scroll-Controlled Fashion Hero](assets/screenshots/homepage-desktop.png)
 
 ---
 
-## 1. EXECUTIVE SUMMARY & PRODUCT VISION
+## 1. EXECUTIVE SUMMARY & REDESIGNED PRODUCT VISION
 
 **Pink & Lemon** is an international direct-to-consumer (D2C) luxury fashion platform delivering architectural tailoring, premium outerwear, and elevated essentials across **Men**, **Women**, and **Kids**. 
 
 The digital flagship fuses:
 - **Zara-Inspired Editorial Minimalism:** Stark typography, deliberate whitespace, art-directed photography, and intuitive navigation.
-- **Apple-Inspired Interaction Quality:** Studio-lit interactive 3D WebGL garment inspection, fluid 60fps spring transitions, continuous squircle geometry, and immediate tactile feedback.
+- **Scroll-Controlled Cinematic Fashion Hero:** An immersive 4-act runway journey transforming featured garments, editorial typography, and campaign surfaces as the customer scrolls, while preserving normal browser scrolling.
+- **Apple-Inspired Interaction Quality:** Studio-lit interactive 3D WebGL garment inspection in a dedicated digital atelier, fluid 60fps spring transitions, continuous squircle geometry, and immediate tactile feedback.
 - **Progressive Web App (PWA) Mobility:** Offline catalog browsing, installable homescreen manifest, and high-performance caching.
 - **Executable Next.js 14 App Router Architecture:** Fully compiled with 115 static pre-rendered routes, typed mock commerce service, and verified responsive layouts.
 
@@ -23,20 +24,30 @@ The digital flagship fuses:
 
 ## 2. VERIFIED PRODUCT CAPABILITIES & LIVE SCREENSHOTS
 
-### 2.1 Interactive 3D Garment Inspection
-Flagship garments feature an interactive 3D WebGL stage allowing 360-degree rotation, zoom inspection, colorway preview, and an accessible 2D photo fallback:
+### 2.1 Scroll-Controlled Cinematic Fashion Hero
+Features a sticky viewport stage tracking scroll progress to transform featured garments across a 4-act runway narrative:
 
-| Desktop 3D Experience | Mobile 3D Experience |
+| Act I: Women's Silk Trench (Desktop) | Act II: Men's Wool Blazer in Lemon |
 | :---: | :---: |
-| ![Desktop 3D PDP](assets/screenshots/product-3d-desktop.png) | ![Mobile 3D PDP](assets/screenshots/product-3d-mobile.png) |
+| ![Act I Silk Trench](assets/screenshots/homepage-desktop.png) | ![Act II Wool Blazer](assets/screenshots/hero-act2-lemon.png) |
 
 ---
 
-### 2.2 Department Portals & Curated Catalogues
+### 2.2 Shoppable Lookbook & Garment Hotspots
+Interactive pulsing hotspot pins overlaid on editorial runway photography, providing instant product previews and multi-currency pricing:
 
-| Women's Archive (36 Pieces) | Mobile Responsive Homepage |
+| Shoppable Runway Lookbook with Pins | Mobile Responsive Experience (390px) |
 | :---: | :---: |
-| ![Women's Archive](assets/screenshots/women-catalogue.png) | ![Mobile Homepage](assets/screenshots/homepage-mobile.png) |
+| ![Shoppable Lookbook](assets/screenshots/lookbook-hotspots.png) | ![Mobile Runway](assets/screenshots/homepage-mobile.png) |
+
+---
+
+### 2.3 Dedicated 3D Garment Atelier
+Flagship garments feature an interactive 3D WebGL stage allowing 360-degree rotation, zoom inspection, colorway preview, and an accessible 2D photo fallback:
+
+| Interactive 3D WebGL Inspection (Desktop) | Shopping Bag Slide-Over Drawer |
+| :---: | :---: |
+| ![3D Garment Stage](assets/screenshots/product-3d-desktop.png) | ![Bag Drawer](assets/screenshots/bag-drawer-open.png) |
 
 ---
 
@@ -61,6 +72,7 @@ Flagship garments feature an interactive 3D WebGL stage allowing 360-degree rota
 | Metric | Target Specification | Actual Verified Value | Compliance Status |
 | :--- | :--- | :--- | :--- |
 | **Shared First Load JS** | $\le 120$ kB | **87.4 kB** | EXCEEDED |
+| **Homepage First Load JS** | $\le 200$ kB | **156 kB** (Down from 324 kB) | EXCEEDED |
 | **Pre-rendered Routes** | $\ge 96$ pages | **115 routes (100% SSG/Static)** | EXCEEDED |
 | **Unit & Integration Tests** | High coverage | **22 Vitest tests (100% passing)** | VERIFIED |
 | **End-to-End User Journeys** | Core flows | **12 Playwright tests (100% passing)** | VERIFIED |
@@ -72,7 +84,7 @@ Flagship garments feature an interactive 3D WebGL stage allowing 360-degree rota
 
 ## 6. MULTI-PHASE ROADMAP & CURRENT STATUS
 
-- **Phase 1 (Complete & Verified):** Executable Next.js Frontend Prototype, 3D WebGL Viewer, 96-item Catalogue, Resilient Bag, Simulated Checkout, Master Documentation.
+- **Phase 1 (Complete & Verified):** Executable Next.js Frontend Prototype, Scroll-Controlled Fashion Hero, Text & Image Marquees, 96-item Catalogue, Resilient Bag, Simulated Checkout, Master Documentation.
 - **Phase 2 (Complete & Verified):** Progressive Web App (PWA) Manifest, Service Worker Caching, Dynamic Offline Fallback Page, PCI-DSS SAQ-A Caching Exclusion.
 - **Phase 3 (Next Phase):** Medusa.js 2.0 Headless Backend, PostgreSQL Relational Store, Redis Distributed Cache.
 - **Phase 4 (Planned):** Live Stripe/Adyen Payment Gateway with 3D Secure 2.0, Automated DHL Courier Dispatch.
