@@ -9,7 +9,7 @@ export function SkipToShoppingStrip() {
     e.preventDefault();
     const el = document.getElementById("storefront-content");
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      el.scrollIntoView({ behavior: "auto", block: "start" });
     }
   };
 
@@ -38,14 +38,14 @@ export function SkipToShoppingStrip() {
         <div className="flex items-center gap-2 sm:gap-4 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase">
           <Link
             href="/women"
-            className="hidden sm:inline-block text-brand-muted hover:text-brand-black transition-colors"
+            className="inline-block text-brand-muted hover:text-brand-black transition-colors"
           >
             WOMEN
           </Link>
-          <span className="hidden sm:inline-block text-neutral-300">•</span>
+          <span className="text-neutral-300">•</span>
           <Link
             href="/men"
-            className="hidden sm:inline-block text-brand-muted hover:text-brand-black transition-colors"
+            className="inline-block text-brand-muted hover:text-brand-black transition-colors"
           >
             MEN
           </Link>

@@ -38,6 +38,11 @@ In strict alignment with the business-owner commercial directives and the design
 
 | Feature Area | Screenshot Description | Evidence Path |
 | :--- | :--- | :--- |
+| **Stage 1 (Everyday Elegance)** | Contemporary Tailored Blazer: Matte twill weave, baseline 3/4 front angle, pink branding | [multi-garment-01-blazer.png](assets/screenshots/multi-garment-01-blazer.png) |
+| **Stage 2 (Dress to Impress)** | Sartorial Formal Trench Coat: Structured wool suiting, slate suiting backdrop (`#F1F5F9`) | [multi-garment-02-formal.png](assets/screenshots/multi-garment-02-formal.png) |
+| **Stage 3 (Made for the Occasion)** | Silk Evening Gown & Party Dress: Flowing mulberry silk drape, hem sway, Lemon backdrop | [multi-garment-03-party-dress.png](assets/screenshots/multi-garment-03-party-dress.png) |
+| **Stage 4 (Style Without Rules)** | Heavyweight Streetwear Hoodie: Loopback fleece texture, snappy urban rotation, lilac wash | [multi-garment-04-streetwear.png](assets/screenshots/multi-garment-04-streetwear.png) |
+| **Stage 5 (Style for Everyone)** | Kids Junior Playwear: Organic cotton jersey, pastel palette, joyful buoyant bounce | [multi-garment-05-kids.png](assets/screenshots/multi-garment-05-kids.png) |
 | **Checkpoint 0% (Pink Front 3/4)** | Initial hero state: Signature Pink (`#F43F91`), left offset ($X = -1.35$), front 3/4 angle, zero text collision | [checkpoint-0.png](assets/screenshots/checkpoint-0.png) |
 | **Checkpoint 10% (Anticipation Wind-up)** | Subtle reverse nudge wind-up, Stage 1 typography entrance | [checkpoint-10.png](assets/screenshots/checkpoint-10.png) |
 | **Checkpoint 25% (Kinetic Arc Sweep)** | 3D garment gliding across screen with 90° profile rotation along curved path | [checkpoint-25.png](assets/screenshots/checkpoint-25.png) |
@@ -73,7 +78,12 @@ c:\Users\SHUBHAM\Desktop\Clothing Store\
 ├── assets/
 │   ├── brand-identity-palette.svg        # Official color tokens & typography specs
 │   ├── system-architecture.svg           # Multi-tier enterprise system topology
-│   └── screenshots/                      # ACTUAL VERIFIED APPLICATION SCREENSHOTS (25+ FILES)
+│   └── screenshots/                      # ACTUAL VERIFIED APPLICATION SCREENSHOTS (30+ FILES)
+│       ├── multi-garment-01-blazer.png   # Stage 1: Contemporary Blazer (Everyday Elegance)
+│       ├── multi-garment-02-formal.png   # Stage 2: Formal Suiting & Trench (Dress to Impress)
+│       ├── multi-garment-03-party-dress.png # Stage 3: Silk Evening Gown (Made for the Occasion)
+│       ├── multi-garment-04-streetwear.png # Stage 4: Streetwear Hoodie (Style Without Rules)
+│       ├── multi-garment-05-kids.png     # Stage 5: Junior Playwear (Style for Everyone)
 │       ├── checkpoint-0.png              # Checkpoint 0% (Pink Front 3/4)
 │       ├── checkpoint-10.png             # Checkpoint 10% (Anticipation Wind-up)
 │       ├── checkpoint-25.png             # Checkpoint 25% (Kinetic Arc Sweep)
@@ -97,7 +107,13 @@ c:\Users\SHUBHAM\Desktop\Clothing Store\
 ├── public/
 │   ├── manifest.webmanifest              # W3C PWA Manifest v2 (Standalone display)
 │   ├── sw.js                             # Phase 2 Service Worker with caching tiers
-│   ├── models/jacket.glb                 # Optimized 3D Garment Model
+│   ├── models/                           # 3D Garment Models Registry
+│   │   ├── clothing_jacket.glb           # Stage 1: Contemporary tailored blazer
+│   │   ├── clothing_trenchcoat.glb       # Stage 2: Formal trench coat & suiting
+│   │   ├── clothing_dress.glb            # Stage 3: Mulberry silk party dress / gown
+│   │   ├── clothing_hoodie.glb           # Stage 4: Heavyweight streetwear hoodie
+│   │   ├── clothing_tshirt.glb           # Stage 5: Junior playwear & kids t-shirt
+│   │   └── jacket.glb                    # Field jacket model (preserved)
 │   └── icons/                            # Vector & PNG application icons
 ├── src/
 │   ├── app/                              # Next.js 14 App Router (116 pre-rendered routes)

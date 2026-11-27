@@ -1,25 +1,30 @@
 "use client";
 
 import React, { useRef, useMemo, useEffect } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, Center, ContactShadows, Float } from "@react-three/drei";
 import * as THREE from "three";
-import { interpolateHeroKeyframes } from "@/lib/motion/motion-tokens";
+import {
+  GARMENT_STAGES,
+  GarmentStageConfig,
+  getGarmentOpacities,
+  interpolateHeroKeyframes,
+} from "@/lib/motion/motion-tokens";
 
-interface StyleInMotionSceneProps {
-  progress: number;
+interface SingleGarmentProps {
+  config: GarmentStageConfig;
+  opacity: number;
   activeColorHex: string;
-  isMobile: boolean;
-  isTablet: boolean;
 }
 
-function GarmentModel({ progress, activeColorHex, isMobile, isTablet }: StyleInMotionSceneProps) {
-  const groupRef = useRef<THREE.Group>(null);
-  const followThroughRef = useRef(0);
-  const prevYRef = useRef(0);
-  const gltf = useGLTF("/models/jacket.glb");
+/**
+ * Individual Garment Mesh Renderer with garment-specific PBR materials and physics dynamics
+ */
+function SingleGarmentMesh({ config, opacity, activeColorHex }: SingleGarmentProps) {
+  const meshGroupRef = useRef<THREE.Group>(null);
+  const gltf = useGLTF(config.modelFile);
 
-  // Clone scene so materials can be uniquely modified
+  // Clone scene with unique material instances for PBR fabric appearance
   const clonedScene = useMemo(() => {
     const clone = gltf.scene.clone(true);
     clone.traverse((child) => {
@@ -29,110 +34,209 @@ function GarmentModel({ progress, activeColorHex, isMobile, isTablet }: StyleInM
         mesh.receiveShadow = true;
         if (mesh.material) {
           mesh.material = (mesh.material as THREE.Material).clone();
-          // High-fashion matte tailored fabric material (not glossy / plastic)
           const mat = mesh.material as THREE.MeshStandardMaterial;
-          mat.map = null;
-          mat.roughness = 0.82; // Soft matte tailored wool/twill texture
-          mat.metalness = 0.03; // Dielectric natural fiber, zero plastic sheen
-          mat.envMapIntensity = 0.35; // Soft ambient environment reflection
-          mat.color.set(activeColorHex);
+          mat.map = null; // Clean PBR surface for rich brand colorway
+          mat.roughness = config.material.roughness;
+          mat.metalness = config.material.metalness;
+          mat.envMapIntensity = config.material.envMapIntensity;
+          mat.color = new THREE.Color(config.baseColorHex);
+          mat.transparent = true;
+          mat.opacity = opacity;
         }
       }
     });
     return clone;
-  }, [gltf.scene]);
+  }, [gltf.scene, config]);
 
-  // Principle 04 (Pose to Pose) & Principle 07 (Moving in Arcs):
-  // Declarative keyframe interpolation across 0%, 10%, 25%, 40%, 50%, 60%, 75%, 90%, 100%
-  const targetTransform = useMemo(() => {
-    return interpolateHeroKeyframes(progress, isMobile, isTablet);
-  }, [progress, isMobile, isTablet]);
+  // Garment-specific fabric physics and opacity updates
+  useFrame((state) => {
+    if (!meshGroupRef.current) return;
 
-  // Principle 06 (Slow In, Slow Out) & Principle 01 (Squash & Stretch) & Principle 05 (Follow Through)
-  useFrame((_, delta) => {
-    if (!groupRef.current) return;
+    // Visibility cull when completely faded
+    if (opacity <= 0.001) {
+      meshGroupRef.current.visible = false;
+      return;
+    }
+    meshGroupRef.current.visible = true;
 
-    // Principle 06: Slow In, Slow Out framerate-independent lerp damping
-    const factor = Math.min(delta * 7.5, 0.38);
+    const time = state.clock.getElapsedTime();
 
-    // Primary position interpolation along curved trajectory
-    groupRef.current.position.x = THREE.MathUtils.lerp(
-      groupRef.current.position.x,
-      targetTransform.x,
-      factor
-    );
-    groupRef.current.position.y = THREE.MathUtils.lerp(
-      groupRef.current.position.y,
-      targetTransform.y,
-      factor
-    );
-    groupRef.current.position.z = THREE.MathUtils.lerp(
-      groupRef.current.position.z,
-      targetTransform.z,
-      factor
-    );
+    // Natural secondary fabric movement based on garment characteristics
+    if (config.stageIndex === 2) {
+      // Party Dress: Flowing silk hem sway catching runway breeze
+      meshGroupRef.current.rotation.z =
+        Math.sin(time * config.dynamics.swayFrequency) * config.dynamics.swayIntensity;
+      meshGroupRef.current.rotation.x =
+        Math.cos(time * (config.dynamics.swayFrequency * 0.75)) *
+        (config.dynamics.swayIntensity * 0.6);
+    } else if (config.stageIndex === 3) {
+      // Streetwear Hoodie: Snappy urban hover cadence
+      meshGroupRef.current.position.y =
+        Math.sin(time * config.dynamics.swayFrequency) * config.dynamics.swayIntensity;
+    } else if (config.stageIndex === 0) {
+      // Blazer: Subtle breathing float
+      meshGroupRef.current.rotation.z =
+        Math.sin(time * config.dynamics.swayFrequency) * config.dynamics.swayIntensity;
+    } else if (config.stageIndex === 4) {
+      // Kids' Fashion: Gentle buoyant playful tilt
+      meshGroupRef.current.rotation.y =
+        Math.sin(time * config.dynamics.swayFrequency) * (config.dynamics.swayIntensity * 1.5);
+    } else {
+      // Formal Suiting: Disciplined, structured posture
+      meshGroupRef.current.rotation.z = 0;
+      meshGroupRef.current.position.y = 0;
+    }
 
-    // Principle 05: Follow Through — rotational settling lag behind primary motion
-    const rotDeltaY = targetTransform.rotY - groupRef.current.rotation.y;
-    followThroughRef.current = THREE.MathUtils.lerp(
-      followThroughRef.current,
-      rotDeltaY * 0.06,
-      factor * 0.8
-    );
-
-    groupRef.current.rotation.x = THREE.MathUtils.lerp(
-      groupRef.current.rotation.x,
-      targetTransform.rotX,
-      factor
-    );
-    groupRef.current.rotation.y = THREE.MathUtils.lerp(
-      groupRef.current.rotation.y,
-      targetTransform.rotY + followThroughRef.current,
-      factor
-    );
-    groupRef.current.rotation.z = THREE.MathUtils.lerp(
-      groupRef.current.rotation.z,
-      targetTransform.rotZ,
-      factor
-    );
-
-    // Principle 01: Squash & Stretch — subtle physical volume-preserving deformation on vertical acceleration
-    const velocityY = groupRef.current.position.y - prevYRef.current;
-    prevYRef.current = groupRef.current.position.y;
-    const squashFactor = THREE.MathUtils.clamp(1.0 + Math.abs(velocityY) * 0.12, 1.0, 1.03);
-    const squashXZ = 1.0 / Math.sqrt(squashFactor); // Preserves exact physical volume
-
-    const currentBaseScale = groupRef.current.scale.y / squashFactor || targetTransform.scale;
-    const nextBaseScale = THREE.MathUtils.lerp(currentBaseScale, targetTransform.scale, factor);
-    groupRef.current.scale.set(
-      nextBaseScale * squashXZ,
-      nextBaseScale * squashFactor,
-      nextBaseScale * squashXZ
-    );
-
-    // Principle 08: Secondary Action — Colorway tint interpolation across meshes
-    const targetColor = new THREE.Color(targetTransform.colorHex || activeColorHex);
+    // Material opacity and color tint updates
+    const targetColor = new THREE.Color(config.baseColorHex);
     clonedScene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
-        if (mat && mat.color) {
-          mat.color.lerp(targetColor, factor * 0.9);
+        if (mat) {
+          mat.opacity = THREE.MathUtils.lerp(mat.opacity, opacity, 0.25);
+          mat.transparent = mat.opacity < 0.999;
+          mat.depthWrite = mat.opacity > 0.45;
+          if (mat.color) {
+            mat.color.lerp(targetColor, 0.1);
+          }
         }
       }
     });
   });
 
   return (
-    <group ref={groupRef}>
+    <group ref={meshGroupRef}>
+      <Center>
+        <primitive object={clonedScene} scale={config.baseScale} />
+      </Center>
+    </group>
+  );
+}
+
+interface MultiGarmentSceneProps {
+  progress: number;
+  activeColorHex: string;
+  isMobile: boolean;
+  isTablet: boolean;
+}
+
+/**
+ * Unified Multi-Garment Stage Container
+ * Orchestrates all 10 animation principles across the shared 3D coordinate space
+ */
+function MultiGarmentScene({
+  progress,
+  activeColorHex,
+  isMobile,
+  isTablet,
+}: MultiGarmentSceneProps) {
+  const globalGroupRef = useRef<THREE.Group>(null);
+  const followThroughRef = useRef(0);
+  const prevYRef = useRef(0);
+
+  // Compute opacities across all 5 garments (always sums to 1.0)
+  const opacities = useMemo(() => getGarmentOpacities(progress), [progress]);
+
+  // Target spatial keyframe transform from declarative timeline
+  const targetTransform = useMemo(() => {
+    return interpolateHeroKeyframes(progress, isMobile, isTablet);
+  }, [progress, isMobile, isTablet]);
+
+  // Principle 06 (Slow In, Slow Out), Principle 01 (Squash & Stretch), Principle 05 (Follow Through)
+  useFrame((_, delta) => {
+    if (!globalGroupRef.current) return;
+
+    // Principle 06: Slow In, Slow Out framerate-independent lerp damping
+    const factor = Math.min(delta * 7.5, 0.38);
+
+    // Primary position interpolation along curved trajectory (Principle 07: Moving in Arcs)
+    globalGroupRef.current.position.x = THREE.MathUtils.lerp(
+      globalGroupRef.current.position.x,
+      targetTransform.x,
+      factor
+    );
+    globalGroupRef.current.position.y = THREE.MathUtils.lerp(
+      globalGroupRef.current.position.y,
+      targetTransform.y,
+      factor
+    );
+    globalGroupRef.current.position.z = THREE.MathUtils.lerp(
+      globalGroupRef.current.position.z,
+      targetTransform.z,
+      factor
+    );
+
+    // Principle 05: Follow Through — rotational settling lag behind primary motion
+    const rotDeltaY = targetTransform.rotY - globalGroupRef.current.rotation.y;
+    followThroughRef.current = THREE.MathUtils.lerp(
+      followThroughRef.current,
+      rotDeltaY * 0.06,
+      factor * 0.8
+    );
+
+    globalGroupRef.current.rotation.x = THREE.MathUtils.lerp(
+      globalGroupRef.current.rotation.x,
+      targetTransform.rotX,
+      factor
+    );
+    globalGroupRef.current.rotation.y = THREE.MathUtils.lerp(
+      globalGroupRef.current.rotation.y,
+      targetTransform.rotY + followThroughRef.current,
+      factor
+    );
+    globalGroupRef.current.rotation.z = THREE.MathUtils.lerp(
+      globalGroupRef.current.rotation.z,
+      targetTransform.rotZ,
+      factor
+    );
+
+    // Principle 01: Squash & Stretch — subtle physical volume-preserving deformation
+    const velocityY = globalGroupRef.current.position.y - prevYRef.current;
+    prevYRef.current = globalGroupRef.current.position.y;
+    const squashFactor = THREE.MathUtils.clamp(1.0 + Math.abs(velocityY) * 0.12, 1.0, 1.03);
+    const squashXZ = 1.0 / Math.sqrt(squashFactor);
+
+    const currentBaseScale = globalGroupRef.current.scale.y / squashFactor || targetTransform.scale;
+    const nextBaseScale = THREE.MathUtils.lerp(currentBaseScale, targetTransform.scale, factor);
+    globalGroupRef.current.scale.set(
+      nextBaseScale * squashXZ,
+      nextBaseScale * squashFactor,
+      nextBaseScale * squashXZ
+    );
+  });
+
+  // Active stage index
+  const activeStageIdx = useMemo(() => {
+    if (progress < 0.20) return 0;
+    if (progress < 0.40) return 1;
+    if (progress < 0.60) return 2;
+    if (progress < 0.80) return 3;
+    return 4;
+  }, [progress]);
+
+  return (
+    <group ref={globalGroupRef}>
       <Float
-        speed={1.2}
-        rotationIntensity={0.08}
-        floatIntensity={0.15}
-        floatingRange={[-0.05, 0.05]}
+        speed={1.0}
+        rotationIntensity={0.06}
+        floatIntensity={0.12}
+        floatingRange={[-0.04, 0.04]}
       >
-        <Center>
-          <primitive object={clonedScene} />
-        </Center>
+        {GARMENT_STAGES.map((config, idx) => {
+          // Principle 09: Progressive Loading — only mount if visible or adjacent to active stage
+          const isNear = Math.abs(activeStageIdx - idx) <= 1 || opacities[idx] > 0.001;
+          if (!isNear) return null;
+
+          return (
+            <React.Suspense key={config.id} fallback={null}>
+              <SingleGarmentMesh
+                config={config}
+                opacity={opacities[idx]}
+                activeColorHex={activeColorHex}
+              />
+            </React.Suspense>
+          );
+        })}
       </Float>
     </group>
   );
@@ -159,6 +263,19 @@ export function StyleInMotionCanvas({
     }
   }, [onLoaded]);
 
+  // Predictive preloading of upcoming garments after initial canvas mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const preloadTimer = setTimeout(() => {
+      useGLTF.preload("/models/clothing_trenchcoat.glb");
+      useGLTF.preload("/models/clothing_dress.glb");
+      useGLTF.preload("/models/clothing_hoodie.glb");
+      useGLTF.preload("/models/clothing_tshirt.glb");
+    }, 1200);
+
+    return () => clearTimeout(preloadTimer);
+  }, []);
+
   return (
     <div className="w-full h-full relative pointer-events-none">
       <Canvas
@@ -172,9 +289,9 @@ export function StyleInMotionCanvas({
         }}
         dpr={[1, 2]}
       >
-        {/* Diffused Studio Daylight for Matte Luxury Outerwear */}
+        {/* Diffused Studio Daylight Lighting Environment */}
         <ambientLight intensity={0.9} />
-        
+
         {/* Key Light (Soft directional daylight) */}
         <directionalLight
           position={[4, 5, 4]}
@@ -183,16 +300,16 @@ export function StyleInMotionCanvas({
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
         />
-        
-        {/* Soft Neutral Fill Light */}
+
+        {/* Neutral Fill Light */}
         <directionalLight position={[-4, 2, 2]} intensity={0.5} color="#FFFFFF" />
-        
-        {/* Subtle Rim / Edge Definition */}
+
+        {/* Rim / Silhouette Definition */}
         <directionalLight position={[0, 3, -4]} intensity={0.35} color="#FFFFFF" />
 
-        {/* 3D Garment Model Subject */}
+        {/* Multi-Garment Runway Scene */}
         <React.Suspense fallback={null}>
-          <GarmentModel
+          <MultiGarmentScene
             progress={progress}
             activeColorHex={activeColorHex}
             isMobile={isMobile}
@@ -200,7 +317,7 @@ export function StyleInMotionCanvas({
           />
         </React.Suspense>
 
-        {/* Contact Shadow on Floor */}
+        {/* Contact Shadow on Studio Runway Floor */}
         <ContactShadows
           position={[0, -1.5, 0]}
           opacity={0.35}
@@ -215,5 +332,5 @@ export function StyleInMotionCanvas({
   );
 }
 
-// Preload the GLB asset
-useGLTF.preload("/models/jacket.glb");
+// Initial hero garment preloaded synchronously
+useGLTF.preload("/models/clothing_jacket.glb");

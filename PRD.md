@@ -29,28 +29,29 @@ The digital flagship bridges high-editorial fashion art direction and reference-
 
 ## 2. CORE PRODUCT CAPABILITIES & LIVE EVIDENCE
 
-### 2.1 Style in Motion: Signature Scroll-Controlled 3D Storytelling & Motion Design System
-A continuous, scroll-controlled 3D garment experience situated in the main homepage hero:
-- **Continuous 3D Subject:** A realistic tailored outerwear piece in matte luxury twill (`roughness: 0.82`, `metalness: 0.03`) that moves horizontally across the screen, rotates 360°, tilts, zooms, and changes perspective as the customer scrolls.
-- **Two Distinct Interaction Paths:**
-  - *Path A (Explore the Animation):* Natural, reversible browser scrolling through a bounded 200vh–220vh track drives continuous 3D garment movement through 5 choreographed stages.
-  - *Path B (Direct Shopping Bypass):* Dedicated 50–70px navigation strip immediately beneath the hero provides direct one-click bypass to `#storefront-content` and department pills.
-- **Centralized Motion Design System (10 Principles):** Defined in `src/lib/motion/motion-tokens.ts`:
-  1. *Squash & Stretch*: Physical volume preservation ($\text{scale}_{XZ} = \frac{1}{\sqrt{\text{scale}_Y}}$).
-  2. *Anticipation*: Subtle reverse wind-up preceding major sweeps.
-  3. *Staging*: 35–45% desktop viewport width scale with strict typography zone separation.
-  4. *Pose to Pose*: Declarative keyframes across 9 checkpoints (0%, 10%, 25%, 40%, 50%, 60%, 75%, 90%, 100%).
-  5. *Follow Through*: Rotational settling lag behind scroll velocity.
-  6. *Slow In, Slow Out*: Framerate-independent lerp damping.
-  7. *Moving in Arcs*: Sinusoidal parametric path trajectories.
-  8. *Secondary Action*: Coordinated typography reveals, background washes (`#FFF0F6`, `#FEFCE8`), and contact shadow drift.
-  9. *Snappy Timing*: 80–150ms direct UI response.
-  10. *Exaggerated Feedback*: Restrained confirmation on bag add and color selection.
-- **Commercial Functionality & Fallbacks:** Direct "Shop This Piece" links, localized pricing, quick skip action, static reduced-motion alternative, and photographic poster fallback during hydration.
+### 2.1 Signature Multi-Garment Cinematic Fashion Runway & Configurable Motion System
+A continuous, scroll-controlled 3D garment runway experience situated in the main homepage hero:
+- **Multi-Garment Architecture:** Rather than rotating a single piece, the hero seamlessly transitions across 5 distinct clothing archetypes representing Women, Men, and Kids.
+- **Configurable Garment Registry:** Configured in `src/lib/motion/motion-tokens.ts` (`GARMENT_STAGES`), allowing seasonal campaigns to introduce new outfits without modifying core WebGL shaders or animation hooks:
+  1. *Stage 1 (Everyday Elegance)*: Contemporary tailored blazer (`clothing_jacket.glb`), subtle anticipation, matte twill drape. Direct CTA: "Shop Blazers" (`/shop?category=tailoring&department=women`).
+  2. *Stage 2 (Dress to Impress)*: Sartorial formal suiting & trench coat (`clothing_trenchcoat.glb`), worsted wool structure, slate background wash (`#F1F5F9`). Direct CTA: "Shop Formalwear" (`/shop?category=tailoring&department=men`).
+  3. *Stage 3 (Made for the Occasion)*: Flowing silk evening gown & party dress (`clothing_dress.glb`), dynamic hem sway responding to scroll velocity, Lemon Gold background wash (`#FEFCE8`). Direct CTA: "Shop Party Dresses" (`/shop?category=dresses&department=women`).
+  4. *Stage 4 (Style Without Rules)*: Heavyweight streetwear hoodie (`clothing_hoodie.glb`), dense loopback fleece, snappy urban cadence, lilac tint wash (`#FAF5FF`). Direct CTA: "Shop Streetwear" (`/shop?category=outerwear`).
+  5. *Stage 5 (Style for Everyone)*: Kids' junior playwear (`clothing_tshirt.glb`), pastel pink/lemon, joyful buoyant bounce, releasing into full multi-department shopping actions.
+- **Progressive Asset Loading:** Isolates models inside per-mesh Suspense boundaries and employs deferred predictive preloading (`useGLTF.preload` after initial frame settlement) preventing network bottlenecks during initial page load.
+- **Continuous Opacity Crossfade Matrix:** Guaranteed smooth blending ($\sum \alpha = 1.0$) between adjacent garments with continuous rotational continuity, avoiding vertex interpolation artifacts.
 
-| Style in Motion 3D Showcase | Dedicated Shopping Store (`/shop` Desktop) |
+| Stage 01: Contemporary Blazer (*Everyday Elegance*) | Stage 02: Formal Trench Coat (*Dress to Impress*) |
 | :---: | :---: |
-| ![Style in Motion 3D](assets/screenshots/checkpoint-0.png) | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) |
+| ![Stage 1 Blazer](assets/screenshots/multi-garment-01-blazer.png) | ![Stage 2 Formal](assets/screenshots/multi-garment-02-formal.png) |
+
+| Stage 03: Silk Evening Gown (*Made for the Occasion*) | Stage 04: Streetwear Hoodie (*Style Without Rules*) |
+| :---: | :---: |
+| ![Stage 3 Party Dress](assets/screenshots/multi-garment-03-party-dress.png) | ![Stage 4 Streetwear](assets/screenshots/multi-garment-04-streetwear.png) |
+
+| Stage 05: Kids Junior Playwear (*Style for Everyone*) | Dedicated Shopping Store (`/shop` Desktop) |
+| :---: | :---: |
+| ![Stage 5 Kids](assets/screenshots/multi-garment-05-kids.png) | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) |
 
 #### Verified 9-Checkpoint 3D Garment Scroll Trajectory
 

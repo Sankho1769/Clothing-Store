@@ -35,40 +35,41 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 
 ## 3. SPECIFIC SYSTEM REQUIREMENTS
 
-### `REQ-HERO-01`: Signature Scroll-Controlled 3D Fashion Hero & Motion Design System
-- **Positioning & Integration:** The refined Style in Motion 3D garment experience is integrated directly into the homepage hero as the signature visual identity of Pink & Lemon.
+### `REQ-HERO-01`: Signature Multi-Garment Cinematic Fashion Runway & Motion Design System
+- **Positioning & Integration:** The refined 3D runway experience is integrated directly into the homepage hero as the signature visual identity of Pink & Lemon across Women, Men, and Kids.
+- **Configurable Multi-Garment Registry:** Configured in `src/lib/motion/motion-tokens.ts` (`GARMENT_STAGES`), enabling seamless addition and modification of seasonal garment collections without rebuilding WebGL animation logic.
+- **5-Stage Runway Campaign Sequence:**
+  1. *Stage 1 (0–20% Progress)*: Contemporary Tailored Blazer (`clothing_jacket.glb`), subtle breathing float, front 3/4 baseline. Shopping CTA: "Shop Blazers" (`/shop?category=tailoring&department=women`).
+  2. *Stage 2 (20–40% Progress)*: Sartorial Formal Trench Coat (`clothing_trenchcoat.glb`), worsted suiting gabardine, slate backdrop (`#F1F5F9`). Shopping CTA: "Shop Formalwear" (`/shop?category=tailoring&department=men`).
+  3. *Stage 3 (40–60% Progress)*: Flowing Silk Evening Gown (`clothing_dress.glb`), dynamic hem sway responding to scroll acceleration, Lemon Gold backdrop (`#FEFCE8`). Shopping CTA: "Shop Party Dresses" (`/shop?category=dresses&department=women`).
+  4. *Stage 4 (60–80% Progress)*: Heavyweight Streetwear Hoodie (`clothing_hoodie.glb`), loopback cotton fleece, snappy urban cadence, soft lilac wash (`#FAF5FF`). Shopping CTA: "Shop Streetwear" (`/shop?category=outerwear`).
+  5. *Stage 5 (80–100% Progress)*: Junior Playwear & Kids Fashion (`clothing_tshirt.glb`), pastel pink/lemon, joyful buoyant float, revealing multi-department shopping portals for Women, Men, and Kids.
+- **Progressive Asset Loading:** Isolates models inside per-mesh `<React.Suspense>` boundaries and utilizes predictive delayed preloading (`useGLTF.preload` after initial frame settlement) preventing network bottlenecks during initial page load.
+- **Continuous Opacity Crossfade Matrix:** Rotation-matched continuous opacity crossfading ($\sum \alpha = 1.0$) between adjacent models with zero vertex interpolation distortion.
 - **Centralized Motion Design System (10 Principles):** Defined in `src/lib/motion/motion-tokens.ts`:
   1. *Squash & Stretch*: Physical volume preservation ($\text{scale}_{XZ} = \frac{1}{\sqrt{\text{scale}_Y}}$).
   2. *Anticipation*: Subtle reverse wind-up preceding major sweeps.
   3. *Staging*: 35–45% desktop viewport width scale with strict typography zone separation.
-  4. *Pose to Pose*: Declarative keyframes across 9 checkpoints (0%, 10%, 25%, 40%, 50%, 60%, 75%, 90%, 100%).
+  4. *Pose to Pose*: Declarative keyframes across 11 discrete progression checkpoints.
   5. *Follow Through*: Rotational settling lag behind scroll velocity.
   6. *Slow In, Slow Out*: Framerate-independent lerp damping (`factor = Math.min(delta * 7.5, 0.38)`).
   7. *Moving in Arcs*: Sinusoidal parametric path trajectories.
-  8. *Secondary Action*: Coordinated typography reveals, background washes (`#FFF0F6`, `#FEFCE8`), and contact shadow drift.
-  9. *Snappy Timing*: 80–150ms direct UI response.
+  8. *Secondary Action*: Coordinated typography reveals, dynamic stage wash backgrounds, and contact shadow drift.
+  9. *Snappy Timing*: 80–150ms direct UI response; instant look switcher pill jumps.
   10. *Exaggerated Feedback*: Restrained confirmation on bag add and color selection.
 - **Two Distinct Interaction Paths:**
-  - *Path A (Creative Exploration):* Natural, reversible browser scrolling through a bounded 200vh–220vh track drives continuous 3D garment movement, rotation, colorway shifts (Pink, Lemon, Chalk White), macro zoom, and natural release.
+  - *Path A (Creative Exploration):* Natural, reversible browser scrolling through a bounded 220vh track drives continuous 3D garment movement, rotation, stage transitions, and natural storefront release.
   - *Path B (Direct Shopping Bypass):* Dedicated 50–70px high navigation strip immediately below the hero provides instant bypass to `#storefront-content` without requiring animation completion.
-- **Fabric Realism & PBR Shading:** Soft matte woven twill fabric specification (`roughness: 0.82`, `metalness: 0.03`, `envMapIntensity: 0.35`) eliminating glossy plastic reflections while preserving high-definition normal-mapped creases, seams, and collar clasps.
-- **Model Scale & Camera Framing:** Calibrated camera distance (`position: [0, 0, 5.2]`, `fov: 42`) and desktop model scale (`scale: 1.65` base, `2.45` macro) maintaining garment width within 35–45% of viewport width with zero sleeve/collar clipping and separate non-colliding typography zones.
-- **Preload & Photographic Fallback:** Immediate high-resolution garment photography poster displayed during asset hydration, fading seamlessly once Three.js canvas reports ready.
-- **Reduced Motion & WebGL Fallback:** Complete static single-screen campaign hero displayed on devices requesting reduced motion or lacking WebGL support, with zero oversized scroll track.
 
-#### Verified 9-Checkpoint Matrix
+#### Verified 5-Stage Multi-Garment Runway Matrix
 
-| Checkpoint | Progress | Garment Pose & Staging | Colorway | Visual Evidence |
-| :--- | :--- | :--- | :--- | :--- |
-| **CP-01** | **0%** | Front 3/4 angle, left offset ($X = -1.35$), stable baseline | Signature Pink (`#F43F91`) | [checkpoint-0.png](assets/screenshots/checkpoint-0.png) |
-| **CP-02** | **10%** | Anticipation wind-up, subtle reverse nudge, Stage 1 typography | Signature Pink (`#F43F91`) | [checkpoint-10.png](assets/screenshots/checkpoint-10.png) |
-| **CP-03** | **25%** | Kinetic arc sweep across screen, 90° profile rotation | Signature Pink (`#F43F91`) | [checkpoint-25.png](assets/screenshots/checkpoint-25.png) |
-| **CP-04** | **40%** | 180° rotation displaying rear drape, raglan seams, and twill weave | Transitional Tint | [checkpoint-40.png](assets/screenshots/checkpoint-40.png) |
-| **CP-05** | **50%** | Right settling ($X = +1.0$), Lemon colorway shift with warm wash | Lemon Yellow (`#FFE51A`) | [checkpoint-50.png](assets/screenshots/checkpoint-50.png) |
-| **CP-06** | **60%** | Architectural silhouette, 3/4 front rotation, subtle vertical arc | Lemon Yellow (`#FFE51A`) | [checkpoint-60.png](assets/screenshots/checkpoint-60.png) |
-| **CP-07** | **75%** | Centered macro zoom ($X = 0, \text{scale} = 2.45$) on zip & collar clasp | Crisp Chalk White (`#FFFFFF`) | [checkpoint-75.png](assets/screenshots/checkpoint-75.png) |
-| **CP-08** | **90%** | De-escalation zoom returning toward hero proportion | Crisp Chalk White (`#FFFFFF`) | [checkpoint-90.png](assets/screenshots/checkpoint-90.png) |
-| **CP-09** | **100%** | Collection finale composition releasing smoothly into storefront | Full Spectrum | [checkpoint-100.png](assets/screenshots/checkpoint-100.png) |
+| Stage | Progress | Active Subject | Category & Department | Direct CTA | Evidence File |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Stage 1** | **0% – 20%** | Contemporary Tailored Blazer | Women's Tailoring | [Shop Blazers](/shop?category=tailoring&department=women) | [multi-garment-01-blazer.png](assets/screenshots/multi-garment-01-blazer.png) |
+| **Stage 2** | **20% – 40%** | Sartorial Formal Trench Coat | Men's Suiting | [Shop Formalwear](/shop?category=tailoring&department=men) | [multi-garment-02-formal.png](assets/screenshots/multi-garment-02-formal.png) |
+| **Stage 3** | **40% – 60%** | Silk Evening Gown & Party Dress | Women's Dresses | [Shop Party Dresses](/shop?category=dresses&department=women) | [multi-garment-03-party-dress.png](assets/screenshots/multi-garment-03-party-dress.png) |
+| **Stage 4** | **60% – 80%** | Heavyweight Streetwear Hoodie | Contemporary Outerwear | [Shop Streetwear](/shop?category=outerwear) | [multi-garment-04-streetwear.png](assets/screenshots/multi-garment-04-streetwear.png) |
+| **Stage 5** | **80% – 100%** | Junior Playwear & Kids Fashion | Junior Atelier & Family | [Shop Kids](/shop?department=kids) + [Women](/women) + [Men](/men) | [multi-garment-05-kids.png](assets/screenshots/multi-garment-05-kids.png) |
 
 ### `REQ-VID-01`: Watch & Shop Video Showcase
 - Portrait-oriented (9:16) fashion reels displayed in an accessible horizontally scrollable carousel with chevron navigation.

@@ -28,13 +28,47 @@
 
 ---
 
-## ✦ 1. REVISED SIGNATURE COMMERCIAL HOMEPAGE HIERARCHY
+## ✦ 1. SIGNATURE MULTI-GARMENT CINEMATIC FASHION RUNWAY
 
-In strict alignment with the business-owner directive, the Style in Motion 3D garment animation has been elevated directly into the **Signature Homepage Hero**, making it the brand's core creative visual identity while providing two distinct paths for customer interaction:
-- **Path A (Explore the Animation):** Continuous, reversible scroll-controlled 3D garment animation through 5 choreographed stages (Motion, Kinetic Angle, Colour Architecture, Macro Inspection, Collection Finale).
-- **Path B (Skip Directly to Shopping):** Dedicated 50–70px navigation strip immediately below the hero with downward bypass action and quick department links to `#storefront-content`.
+In strict accordance with the business-owner expansion directive, the homepage hero has been elevated into a **Signature Multi-Garment Cinematic Fashion Runway** representing the breadth of Pink & Lemon across Women, Men, and Kids.
 
-### The Revised 14-Section Commercial Flow
+Rather than rotating a single jacket, the hero now transitions across **5 distinct garment archetypes** in genuine three-dimensional space, backed by an extensible garment registry (`GARMENT_STAGES` in `src/lib/motion/motion-tokens.ts`) designed so future seasonal campaigns can introduce new clothing collections without rebuilding the animation architecture.
+
+### The 5 Runway Campaign Stages
+
+| Stage | Garment Archetype | Headline & Art Direction | Material & Physics Specialization | Dedicated Direct CTA | Visual Evidence |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **01** | **Contemporary Tailored Blazer** | *Everyday Elegance.* | Matte luxury twill (`roughness: 0.82`), architectural shoulder definition, subtle breathing float. | [Shop Blazers](/shop?category=tailoring&department=women) | [multi-garment-01-blazer.png](assets/screenshots/multi-garment-01-blazer.png) |
+| **02** | **Sartorial Formal Trench Coat** | *Dress to Impress.* | Structured worsted wool & gabardine suiting, 180° lapel inspection, slate suiting wash (`#F1F5F9`). | [Shop Formalwear](/shop?category=tailoring&department=men) | [multi-garment-02-formal.png](assets/screenshots/multi-garment-02-formal.png) |
+| **03** | **Silk Evening Gown & Party Dress** | *Made for the Occasion.* | Flowing mulberry silk luster (`roughness: 0.50`, `metalness: 0.06`), natural hem sway catching runway breeze, Lemon Gold wash (`#FEFCE8`). | [Shop Party Dresses](/shop?category=dresses&department=women) | [multi-garment-03-party-dress.png](assets/screenshots/multi-garment-03-party-dress.png) |
+| **04** | **Heavyweight Streetwear Hoodie** | *Style Without Rules.* | Dense loopback fleece weave, snappy urban cadence, energetic rotation, soft lilac wash (`#FAF5FF`). | [Shop Streetwear](/shop?category=outerwear) | [multi-garment-04-streetwear.png](assets/screenshots/multi-garment-04-streetwear.png) |
+| **05** | **Junior Playwear & Kids Fashion** | *Style for Everyone.* | Soft combed organic cotton jersey, pastel coral/lemon palette, joyful buoyant bounce, multi-department finale release. | [Shop Kids](/shop?department=kids) + [Women](/women) + [Men](/men) | [multi-garment-05-kids.png](assets/screenshots/multi-garment-05-kids.png) |
+
+### Two Distinct Customer Interaction Paths
+- **Path A (Interactive Runway Exploration):** Customers can scroll naturally through the bounded 220vh runway track or click the interactive look pills (`Blazers`, `Formalwear`, `Party Dresses`, `Streetwear`, `Kids`) to jump between stages.
+- **Path B (Direct Commercial Shopping Bypass):** An in-hero `SKIP TO SHOPPING` shortcut and the dedicated 50–70px `SkipToShoppingStrip` immediately beneath the hero provide instant one-click bypass directly to `#storefront-content` and department portals.
+
+---
+
+## ✦ 2. VISUAL EVIDENCE GALLERY — MULTI-GARMENT RUNWAY
+
+### 📸 Verified 5-Stage Multi-Garment Cinematic Sequence
+
+| Stage 01: Contemporary Blazer (*Everyday Elegance*) | Stage 02: Formal Trench Coat (*Dress to Impress*) |
+| :---: | :---: |
+| ![Stage 1 Blazer](assets/screenshots/multi-garment-01-blazer.png) | ![Stage 2 Formal](assets/screenshots/multi-garment-02-formal.png) |
+
+| Stage 03: Silk Evening Gown (*Made for the Occasion*) | Stage 04: Streetwear Hoodie (*Style Without Rules*) |
+| :---: | :---: |
+| ![Stage 3 Party Dress](assets/screenshots/multi-garment-03-party-dress.png) | ![Stage 4 Streetwear](assets/screenshots/multi-garment-04-streetwear.png) |
+
+| Stage 05: Kids Junior Playwear (*Style for Everyone*) | Dedicated Shopping Store (`/shop` Desktop) |
+| :---: | :---: |
+| ![Stage 5 Kids](assets/screenshots/multi-garment-05-kids.png) | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) |
+
+---
+
+## ✦ 3. THE 14-SECTION COMMERCIAL HOMEPAGE HIERARCHY
 1. **Section 1 — Announcement Bar:** Compact animated marquee with verified commercial shipping and regional policy notices.
 2. **Section 2 — Navigation Header:** Sticky compact navbar with prominent `SHOP` entry point, desktop mega menu, mobile navigation drawer, `⌘K` command search, customer account, wishlist counter, and slide-over bag.
 3. **Section 3 — Signature Scroll-Controlled 3D Fashion Hero:** Continuous realistic 3D garment subject in matte luxury twill, moving horizontally across viewport, rotating in 3D space, transitioning across Pink (`#F43F91`), Lemon (`#FFE51A`), and White colorways with coordinated typography, macro hardware inspection, and natural release.
