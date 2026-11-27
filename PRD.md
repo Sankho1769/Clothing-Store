@@ -14,7 +14,9 @@
 **Pink & Lemon** is an international direct-to-consumer (D2C) luxury fashion platform delivering contemporary tailoring, architectural outerwear, and elevated essentials across **Women**, **Men**, and **Kids**. 
 
 The digital flagship bridges high-editorial fashion art direction and reference-driven commercial shopping usability:
-- **16-Section Commercial Homepage Hierarchy:** Directly inspired by the natural page flow, product card hierarchy, collection banners, shoppable video reels, customer review architecture, and oversized brand wordmark seen in top-tier fashion stores.
+- **Signature Scroll-Controlled 3D Fashion Hero:** The refined Style in Motion 3D garment experience has been elevated into the main hero, serving as the website's signature creative identity with realistic matte fabric shaders, calibrated 35–45% desktop viewport scale, and 5 continuous scroll stages.
+- **Two Distinct Interaction Paths:** Path A allows seamless scroll-driven animation exploration with forward/reverse continuity; Path B provides an immediately accessible 50–70px Skip to Shopping navigation strip anchoring directly to `#storefront-content`.
+- **14-Section Commercial Homepage Hierarchy:** Clean, shopping-first page structure eliminating duplicate animated sections while retaining high-impact department portals, new arrivals, split collection banners, dual image marquee, shoppable video reels, and craftsmanship inspection.
 - **Dedicated Commercial Shopping Destination (`/shop`):** Live URL-synchronized multi-facet filtering (Department, Category, Size, Colour, Price), 4-column vs 2-column grid density switcher, slide-over filter drawer, dynamic sorting, and instant Quick View modal (`QuickViewModal`).
 - **Shoppable Video Carousel ("Watch & Shop"):** Portrait-oriented 9:16 reels with interactive play/pause, mute controls, and anchored garment preview cards.
 - **Dual Alternating Collection Split Banners:** Split editorial compositions with studio photography on one side, curated editorial typography on the other, each feeding directly into matching product grids.

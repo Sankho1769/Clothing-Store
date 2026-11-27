@@ -32,48 +32,52 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
   test("Fashion campaign hero renders full-width editorial banner and direct shopping CTAs", async ({ page }) => {
     await page.goto("/");
 
-    const hero = page.locator("section[aria-label='Spring / Summer 2026 Main Fashion Campaign']");
+    const hero = page.locator("section[aria-label*='Spring / Summer 2026 Main Fashion Campaign']");
     await expect(hero).toBeVisible();
 
     // 1. Verify Campaign headline and shop collection CTA
-    const shopCollectionBtn = hero.getByRole("link", { name: /SHOP THE COLLECTION/i });
+    const shopCollectionBtn = hero.getByRole("link", { name: /SHOP THE COLLECTION/i }).first();
     await expect(shopCollectionBtn).toBeVisible();
 
     // 2. Verify direct department CTAs in Hero
-    const womenHeroLink = hero.getByRole("link", { name: "WOMEN", exact: true });
+    const womenHeroLink = hero.getByRole("link", { name: "WOMEN", exact: true }).first();
     await expect(womenHeroLink).toBeVisible();
-    const menHeroLink = hero.getByRole("link", { name: "MEN", exact: true });
+    const menHeroLink = hero.getByRole("link", { name: "MEN", exact: true }).first();
     await expect(menHeroLink).toBeVisible();
 
-    // 3. Verify Scroll to New Arrivals button
-    const scrollDownBtn = hero.getByRole("button", { name: /Scroll directly down to new arrivals/i });
+    // 3. Verify Scroll to Storefront / New Arrivals button
+    const scrollDownBtn = hero.getByRole("button", { name: /Scroll directly down to new arrivals|Skip Style in Motion animation/i }).first();
     await expect(scrollDownBtn).toBeVisible();
     await scrollDownBtn.click();
     await page.waitForTimeout(800);
-    const newArrivals = page.locator("#new-season-arrivals");
-    await expect(newArrivals).toBeVisible();
+    const shoppingContent = page.locator("section[aria-label*='Shop by Department'], #new-season-arrivals");
+    await expect(shoppingContent.first()).toBeVisible();
   });
 
-  test("Signature Style in Motion 3D section renders with scroll stages and skip action", async ({ page }) => {
+  test("Signature Style in Motion 3D hero renders with scroll stages and skip action", async ({ page }) => {
     await page.goto("/");
 
     const styleInMotion = page.locator("section[aria-label*='Style in Motion']");
     await expect(styleInMotion).toBeVisible();
 
-    // Verify skip animation button
+    // Verify skip animation button in Hero
     const skipBtn = styleInMotion.getByRole("button", { name: /Skip Style in Motion animation/i });
     await expect(skipBtn).toBeVisible();
 
     // Verify garment identifier badge
-    await expect(styleInMotion.getByText("SCULPTURAL WOVEN FIELD JACKET")).toBeVisible();
+    await expect(styleInMotion.getByText("SCULPTURAL WOVEN FIELD JACKET", { exact: true }).first()).toBeVisible();
 
-    // Test Skip Animation button
+    // Test Skip to Shopping action bypasses the hero track
     await skipBtn.click();
     await page.waitForTimeout(600);
 
-    // After skipping, we are past the 3D track near The Monochrome Edit
-    const campaignOne = page.locator("section[aria-label*='The Monochrome Edit']");
-    await expect(campaignOne).toBeVisible();
+    // After skipping, we are past the 3D track at the storefront shopping content
+    const shoppingTarget = page.locator("section[aria-label*='Shop by Department'], aside[aria-label='Direct Storefront Navigation Shortcut']");
+    await expect(shoppingTarget.first()).toBeVisible();
+
+    // Verify dedicated 50-70px Skip to Shopping navigation strip is present
+    const skipStrip = page.locator("aside[aria-label='Direct Storefront Navigation Shortcut']");
+    await expect(skipStrip).toBeVisible();
   });
 
   test("Text and Image Marquees support pause controls and accessibility", async ({ page }) => {

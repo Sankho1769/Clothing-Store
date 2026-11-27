@@ -26,15 +26,12 @@ function GarmentModel({ progress, activeColorHex, isMobile, isTablet }: StyleInM
         mesh.receiveShadow = true;
         if (mesh.material) {
           mesh.material = (mesh.material as THREE.Material).clone();
-          // Enhance material properties for realistic luxury outerwear
+          // High-fashion matte tailored fabric material (not glossy / plastic)
           const mat = mesh.material as THREE.MeshStandardMaterial;
-          // Clear dark baked diffuse texture so high-fashion brand colors
-          // (#F43F91 Signature Pink, #FFE51A Lemon Yellow) render with brilliant clarity
-          // while preserving normal map folds, creases, seams, and zippers
           mat.map = null;
-          mat.roughness = 0.42;
-          mat.metalness = 0.18;
-          mat.envMapIntensity = 1.2;
+          mat.roughness = 0.82; // Soft matte tailored wool/twill texture
+          mat.metalness = 0.03; // Dielectric natural fiber, zero plastic sheen
+          mat.envMapIntensity = 0.35; // Soft ambient environment reflection
           mat.color.set(activeColorHex);
         }
       }
@@ -56,114 +53,114 @@ function GarmentModel({ progress, activeColorHex, isMobile, isTablet }: StyleInM
     let targetScale = 2.6;
 
     if (isMobile) {
-      // Mobile choreography: centered, vertical adjustments, controlled rotation
-      targetScale = 1.85;
+      // Mobile choreography: centered, appropriate scale to leave space for text
+      targetScale = 1.35;
       if (p < 0.25) {
         // Stage 1
         targetX = 0;
-        targetY = 0.35;
+        targetY = 0.25;
         targetRotY = 0.25;
-        targetRotX = 0.05;
+        targetRotX = 0.04;
       } else if (p < 0.5) {
         // Stage 2
         const t = (p - 0.25) / 0.25;
         targetX = 0;
-        targetY = 0.35 + Math.sin(t * Math.PI) * 0.08;
+        targetY = 0.25 + Math.sin(t * Math.PI) * 0.06;
         targetRotY = 0.25 + t * 3.14;
       } else if (p < 0.75) {
         // Stage 3
         const t = (p - 0.5) / 0.25;
         targetX = 0;
-        targetY = 0.35;
+        targetY = 0.25;
         targetRotY = 3.39 + t * 1.57;
-        targetScale = 1.95;
+        targetScale = 1.40;
       } else if (p < 0.9) {
         // Stage 4 (Macro closeup)
         const t = (p - 0.75) / 0.15;
         targetX = 0;
-        targetY = -0.15 - t * 0.15;
-        targetRotY = 4.96 + t * 0.3;
-        targetRotX = 0.15;
-        targetScale = 2.5;
+        targetY = -0.15 - t * 0.1;
+        targetRotY = 4.96 + t * 0.2;
+        targetRotX = 0.12;
+        targetScale = 1.95;
       } else {
         // Stage 5 (Finale)
         const t = (p - 0.9) / 0.1;
         targetX = 0;
-        targetY = 0.3 - t * 0.05;
-        targetRotY = 5.26 - t * 5.26;
-        targetScale = 1.85;
+        targetY = 0.2 - t * 0.05;
+        targetRotY = 5.24 - t * 5.24;
+        targetScale = 1.35;
       }
     } else if (isTablet) {
-      // Tablet choreography: moderate horizontal translation
-      targetScale = 2.15;
+      // Tablet choreography: moderate horizontal translation, balanced proportion
+      targetScale = 1.45;
       if (p < 0.22) {
-        targetX = -0.75;
+        targetX = -0.85;
         targetY = 0.0;
         targetRotY = 0.25;
       } else if (p < 0.45) {
         const t = (p - 0.22) / 0.23;
-        targetX = -0.75 + t * 1.5;
+        targetX = -0.85 + t * 1.7;
         targetRotY = 0.25 + t * 3.14;
-        targetY = Math.sin(t * Math.PI) * 0.08;
+        targetY = Math.sin(t * Math.PI) * 0.07;
       } else if (p < 0.7) {
         const t = (p - 0.45) / 0.25;
-        targetX = 0.75 - t * 0.3;
+        targetX = 0.85 - t * 0.3;
         targetRotY = 3.39 + t * 1.57;
-        targetScale = 2.25;
+        targetScale = 1.50;
       } else if (p < 0.88) {
         const t = (p - 0.7) / 0.18;
         targetX = 0.45 - t * 0.45;
-        targetY = -0.3;
+        targetY = -0.28;
         targetRotY = 4.96;
-        targetRotX = 0.16;
-        targetScale = 3.0;
+        targetRotX = 0.14;
+        targetScale = 2.15;
       } else {
         const t = (p - 0.88) / 0.12;
         targetX = 0;
         targetY = 0;
         targetRotY = 4.96 - t * 4.96;
-        targetScale = 2.15;
+        targetScale = 1.45;
       }
     } else {
-      // Desktop full choreography: wide horizontal translation across screen
-      targetScale = 2.45;
+      // Desktop calibrated choreography: 35-45% viewport width, zero text collision, zero sleeve clipping
+      targetScale = 1.65;
       if (p < 0.22) {
         // Stage 1: Left side, clear front 3/4 angle
-        targetX = -1.15;
+        targetX = -1.35;
         targetY = 0.0;
-        targetRotY = 0.25;
-        targetRotX = 0.04;
+        targetRotY = 0.28;
+        targetRotX = 0.03;
       } else if (p < 0.46) {
         // Stage 2: Smooth motion across screen towards right, rotating 180 deg to show back/profile
         const t = (p - 0.22) / 0.24;
-        targetX = -1.15 + t * 2.3; // Moves smoothly from -1.15 to +1.15
-        targetY = Math.sin(t * Math.PI) * 0.12; // Subtle arc lift
-        targetRotY = 0.25 + t * 3.14; // Rotates from front to back
-        targetRotX = Math.sin(t * Math.PI) * -0.05;
+        targetX = -1.35 + t * 2.7; // Moves smoothly from -1.35 to +1.35
+        targetY = Math.sin(t * Math.PI) * 0.1; // Subtle arc lift
+        targetRotY = 0.28 + t * 3.14; // Rotates from front to back
+        targetRotX = Math.sin(t * Math.PI) * -0.04;
       } else if (p < 0.72) {
-        // Stage 3: Color architecture on right-center, 3D dynamic angles
+        // Stage 3: Color architecture on right, 3D dynamic angles
         const t = (p - 0.46) / 0.26;
-        targetX = 1.15 - t * 0.35; // Settles to +0.8
+        targetX = 1.35 - t * 0.35; // Settles to +1.0
         targetY = 0.0;
-        targetRotY = 3.39 + t * 1.57; // Continues spin
-        targetRotX = 0.05;
-        targetScale = 2.55;
+        targetRotY = 3.42 + t * 1.57; // Continues spin
+        targetRotX = 0.04;
+        targetScale = 1.70;
       } else if (p < 0.88) {
-        // Stage 4: A Closer Look - zoom in / macro inspection of collar, zip, and seams
+        // Stage 4: A Closer Look - macro zoom inspection of collar, zip, and seams
         const t = (p - 0.72) / 0.16;
-        targetX = 0.8 - t * 0.8; // Centers at 0.0
-        targetY = -0.35 - t * 0.15; // Moves down to focus on collar & chest hardware
-        targetRotY = 4.96 + t * 0.3; // Slight tilt
-        targetRotX = 0.18;
-        targetScale = 2.55 + t * 1.1; // Scales up to 3.65 for macro inspection
+        targetX = 1.0 - t * 1.0; // Centers at 0.0
+        targetY = -0.42 - t * 0.12; // Centers collar & chest hardware
+        targetRotY = 4.99 + t * 0.25; // Slight tilt
+        targetRotX = 0.15;
+        targetScale = 1.70 + t * 0.75; // Zooms up to 2.45 for macro inspection
       } else {
         // Stage 5: Final editorial composition & release
         const t = (p - 0.88) / 0.12;
         targetX = 0.0;
-        targetY = -0.5 + t * 0.5;
-        targetRotY = 5.26 - t * 5.26; // Resets smoothly to front hero angle
-        targetRotX = 0.18 - t * 0.18;
-        targetScale = 3.65 - t * 1.2; // Returns to 2.45
+        targetY = -0.54 + t * 0.54;
+        targetRotY = 5.24 - t * 5.24; // Resets smoothly to front hero angle
+        targetRotX = 0.15 - t * 0.15;
+        targetScale = 2.45 - t * 0.80; // Returns to 1.65
       }
     }
 
@@ -273,33 +270,33 @@ export function StyleInMotionCanvas({
   return (
     <div className="w-full h-full relative pointer-events-none">
       <Canvas
-        camera={{ position: [0, 0, 4.6], fov: 45 }}
+        camera={{ position: [0, 0, 5.2], fov: 42 }}
         gl={{
           antialias: true,
           alpha: true,
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.1,
+          toneMappingExposure: 1.05,
         }}
         dpr={[1, 2]}
       >
-        {/* Studio Lighting Rig */}
-        <ambientLight intensity={0.8} />
+        {/* Diffused Studio Daylight for Matte Luxury Outerwear */}
+        <ambientLight intensity={0.9} />
         
-        {/* Key Light (Crisp daylight) */}
+        {/* Key Light (Soft directional daylight) */}
         <directionalLight
           position={[4, 5, 4]}
-          intensity={1.4}
+          intensity={1.1}
           castShadow
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
         />
         
-        {/* Soft Fill Light (Neutral fill) */}
-        <directionalLight position={[-4, 2, -2]} intensity={0.6} color="#FFFFFF" />
+        {/* Soft Neutral Fill Light */}
+        <directionalLight position={[-4, 2, 2]} intensity={0.5} color="#FFFFFF" />
         
-        {/* Rim Light for Fabric Edge Definition */}
-        <directionalLight position={[0, -3, -4]} intensity={0.8} color="#FFE51A" />
+        {/* Subtle Rim / Edge Definition */}
+        <directionalLight position={[0, 3, -4]} intensity={0.35} color="#FFFFFF" />
 
         {/* 3D Garment Model Subject */}
         <React.Suspense fallback={null}>

@@ -35,23 +35,15 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 
 ## 3. SPECIFIC SYSTEM REQUIREMENTS
 
-### `REQ-HERO-01`: Commercial Fashion Campaign Hero
-- Natural browser scrolling with zero scroll hijacking or lengthy animation delays.
-- High-impact full-width editorial banner featuring Spring / Summer 2026 Atelier photography and subtle luminous gradient masking.
-- Full-body high-resolution studio photography with subtle editorial gradient mask.
-- Anchored floating garment chip displaying localized price and direct product link.
-- Direct prominent CTAs ("SHOP THE COLLECTION", "WOMEN", "MEN") and smooth scroll anchor to new season arrivals.
-
-### `REQ-3D-01`: Style in Motion 3D Scroll Experience
-- Dedicated signature section positioned immediately after the New Arrivals section.
-- Continuous 3D garment subject moving horizontally across the viewport, rotating in 3D space, and changing perspectives over a bounded 5-stage scroll track.
-- Seamless colorway interpolation across Pink (`#F43F91`), Lemon (`#FFE51A`), and Monochrome White/Black with coordinated background washes.
-- Dynamic macro zoom inspection revealing collar, metal fastener, and raglan seam craftsmanship.
-- Guaranteed sticky viewport engagement: Root layout `<main>` and `<body>` ancestors verified with zero `overflow-x: clip` or `overflow-x: hidden` to ensure standard CSS `position: sticky` functionality across all viewports.
-- PBR material texture decoupling: Base dark diffuse texture detached to enable vibrant luxury fashion color rendering while retaining high-definition normal-mapped fabric creases, seam stitches, and zipper glide.
-- Skip animation button smoothly advancing past the experience to the following collection edit.
-- Full `@media (prefers-reduced-motion: reduce)` static alternative and WebGL error boundary.
-- Zero scroll hijacking, persistent single Three.js canvas, and 60fps GPU lerp damping.
+### `REQ-HERO-01`: Signature Scroll-Controlled 3D Fashion Hero
+- **Positioning & Integration:** The refined Style in Motion 3D garment experience is integrated directly into the homepage hero as the signature visual identity of Pink & Lemon.
+- **Two Distinct Interaction Paths:**
+  - *Path A (Creative Exploration):* Natural, reversible browser scrolling through a bounded 200vh–220vh track drives continuous 3D garment movement, rotation, colorway shifts (Pink, Lemon, Chalk White), macro zoom, and natural release.
+  - *Path B (Direct Shopping Bypass):* Dedicated 50–70px high navigation strip immediately below the hero provides instant bypass to `#storefront-content` without requiring animation completion.
+- **Fabric Realism & PBR Shading:** Soft matte woven twill fabric specification (`roughness: 0.82`, `metalness: 0.03`, `envMapIntensity: 0.35`) eliminating glossy plastic reflections while preserving high-definition normal-mapped creases, seams, and collar clasps.
+- **Model Scale & Camera Framing:** Calibrated camera distance (`position: [0, 0, 5.2]`, `fov: 42`) and desktop model scale (`scale: 1.65`) maintaining garment width within 35–45% of viewport width with zero sleeve/collar clipping and separate non-colliding typography zones.
+- **Preload & Photographic Fallback:** Immediate high-resolution garment photography poster displayed during asset hydration, fading seamlessly once Three.js canvas reports ready.
+- **Reduced Motion & WebGL Fallback:** Complete static single-screen campaign hero displayed on devices requesting reduced motion or lacking WebGL support, with zero oversized scroll track.
 
 ### `REQ-VID-01`: Watch & Shop Video Showcase
 - Portrait-oriented (9:16) fashion reels displayed in an accessible horizontally scrollable carousel with chevron navigation.

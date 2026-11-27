@@ -8,8 +8,8 @@ import { CommerceService } from "@/lib/commerce/commerce-service";
 import { ProductCard } from "@/components/product/ProductCard";
 import { QuickViewModal } from "@/components/product/QuickViewModal";
 import { OrganizationJsonLd } from "@/components/seo/JsonLd";
-import { CommercialFashionHero } from "@/components/hero/CommercialFashionHero";
-import { StyleInMotion3D } from "@/components/home/StyleInMotion3D";
+import { Signature3DFashionHero } from "@/components/hero/Signature3DFashionHero";
+import { SkipToShoppingStrip } from "@/components/hero/SkipToShoppingStrip";
 import { CollectionCampaignOne } from "@/components/home/CollectionCampaignOne";
 import { CollectionCampaignTwo } from "@/components/home/CollectionCampaignTwo";
 import { TextMarquee } from "@/components/marquee/TextMarquee";
@@ -42,11 +42,31 @@ export default function HomePage() {
     <div className="w-full bg-white">
       <OrganizationJsonLd />
 
-      {/* SECTION 3 — MAIN FASHION HERO (Natural browser flow, high-impact campaign) */}
-      <CommercialFashionHero />
+      {/* 3. SIGNATURE SCROLL-CONTROLLED 3D FASHION HERO */}
+      <Signature3DFashionHero />
+
+      {/* 4. COMPACT SKIP TO SHOPPING NAVIGATION STRIP */}
+      <SkipToShoppingStrip />
 
       {/* Anchor Target for Skip to Store button */}
       <div id="storefront-content" className="scroll-mt-24" />
+
+      {/* 5. ANIMATED BRAND TEXT MARQUEE */}
+      <TextMarquee
+        items={[
+          "WEAR IT YOUR WAY",
+          "BEYOND THE ORDINARY",
+          "CONTEMPORARY TAILORING",
+          "AUTHENTIC GARMENT DRAPE",
+          "MODERN ATELIER SILHOUETTES",
+        ]}
+        separator="—"
+        theme="lemon"
+        size="lg"
+        speed="normal"
+        direction="left"
+        showPauseButton={true}
+      />
 
       {/* SECTION 4 — SHOP BY DEPARTMENT (Distinct clickable Women, Men & Kids tiles) */}
       <section
@@ -181,10 +201,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SIGNATURE SCROLL-CONTROLLED 3D FASHION EXPERIENCE — STYLE IN MOTION */}
-      <StyleInMotion3D />
-
-      {/* SECTION 6 — COLLECTION CAMPAIGN ONE (Split Editorial Banner) */}
+      {/* SECTION 7 — COLLECTION CAMPAIGN ONE (Split Editorial Banner) */}
       <CollectionCampaignOne />
 
       {/* SECTION 7 — COLLECTION PRODUCT GRID ONE (Associated matching products) */}
@@ -258,24 +275,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 10 — ANIMATED EDITORIAL MARQUEE */}
-      <TextMarquee
-        items={[
-          "WEAR IT YOUR WAY",
-          "BEYOND THE ORDINARY",
-          "CONTEMPORARY TAILORING",
-          "AUTHENTIC GARMENT DRAPE",
-          "MODERN ATELIER SILHOUETTES",
-        ]}
-        separator="—"
-        theme="lemon"
-        size="lg"
-        speed="normal"
-        direction="left"
-        showPauseButton={true}
-      />
-
-      {/* SECTION 11 — DUAL-ROW CONTINUOUS IMAGE MARQUEE */}
+      {/* SECTION 10 — DUAL-ROW CONTINUOUS IMAGE MARQUEE */}
       <div className="w-full bg-white overflow-hidden border-b border-brand-border">
         {/* Row 1: Scrolling Left with Title and Pause Button */}
         <ImageMarquee
