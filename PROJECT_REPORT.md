@@ -40,7 +40,11 @@ In strict alignment with the business-owner commercial directives and the design
 
 | Feature Area | Screenshot Description | Evidence Path |
 | :--- | :--- | :--- |
-| **Style in Motion 3D Experience** | Realistic 3D garment subject with scroll-driven rotation, translation, color transitions, and macro details | [style-in-motion-3d.png](assets/screenshots/style-in-motion-3d.png) |
+| **Style in Motion 3D Experience (Stage 1)** | Realistic 3D garment subject in Signature Pink (`#F43F91`) with scroll-driven rotation, translation, color transitions, and macro details | [checkpoint-0.png](assets/screenshots/checkpoint-0.png) |
+| **Style in Motion 3D Experience (Stage 2)** | 3D garment gliding across screen with 180° rotation showing kinetic rear drape | [checkpoint-25.png](assets/screenshots/checkpoint-25.png) |
+| **Style in Motion 3D Experience (Stage 3)** | 3D garment shifting dynamically to Lemon Yellow (`#FFE51A`) with soft yellow wash | [checkpoint-50.png](assets/screenshots/checkpoint-50.png) |
+| **Style in Motion 3D Experience (Stage 4)** | Macro zoom inspection of heavy-gauge zip glide, collar clasps, and seam bindings | [checkpoint-75.png](assets/screenshots/checkpoint-75.png) |
+| **Style in Motion 3D Experience (Stage 5)** | Centered editorial composition releasing smoothly into full collection exploration | [checkpoint-100.png](assets/screenshots/checkpoint-100.png) |
 | **Watch & Shop Video Carousel** | Portrait 9:16 video reels with playback controls and anchored shoppable garment chips | [watch-and-shop-carousel.png](assets/screenshots/watch-and-shop-carousel.png) |
 | **Dedicated Shopping Store (`/shop` Tablet)** | Tablet 768px viewport showing 2-column density, toolbar, and category filters | [shop-05-tablet.png](assets/screenshots/shop-05-tablet.png) |
 | **Split Campaign One** | Split editorial banner (The Monochrome Edit) with studio cut and campaign typography | [split-campaign-one.png](assets/screenshots/split-campaign-one.png) |

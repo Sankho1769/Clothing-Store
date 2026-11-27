@@ -47,6 +47,8 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 - Continuous 3D garment subject moving horizontally across the viewport, rotating in 3D space, and changing perspectives over a bounded 5-stage scroll track.
 - Seamless colorway interpolation across Pink (`#F43F91`), Lemon (`#FFE51A`), and Monochrome White/Black with coordinated background washes.
 - Dynamic macro zoom inspection revealing collar, metal fastener, and raglan seam craftsmanship.
+- Guaranteed sticky viewport engagement: Root layout `<main>` and `<body>` ancestors verified with zero `overflow-x: clip` or `overflow-x: hidden` to ensure standard CSS `position: sticky` functionality across all viewports.
+- PBR material texture decoupling: Base dark diffuse texture detached to enable vibrant luxury fashion color rendering while retaining high-definition normal-mapped fabric creases, seam stitches, and zipper glide.
 - Skip animation button smoothly advancing past the experience to the following collection edit.
 - Full `@media (prefers-reduced-motion: reduce)` static alternative and WebGL error boundary.
 - Zero scroll hijacking, persistent single Three.js canvas, and 60fps GPU lerp damping.

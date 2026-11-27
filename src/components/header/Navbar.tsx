@@ -54,19 +54,18 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
   };
 
   const navLinks = [
-    { label: "HOME", href: "/" },
     { label: "SHOP", href: "/shop", hasMega: true, isHighlight: true },
     { label: "WOMEN", href: "/women" },
     { label: "MEN", href: "/men" },
     { label: "KIDS", href: "/kids" },
     { label: "NEW IN", href: "/shop?sort=newest" },
     { label: "COLLECTIONS", href: "/collections" },
-    { label: "WATCH & SHOP", href: "/#watch-and-shop" },
-    { label: "LOOKBOOK", href: "/lookbook" },
+    { label: "WATCH & SHOP", href: "/#watch-and-shop", hideOnLg: true },
+    { label: "LOOKBOOK", href: "/lookbook", hideOnLg: true },
   ];
 
   return (
-    <header className={`sticky top-0 z-40 bg-white transition-shadow duration-300 ${isScrolled ? "shadow-subtle border-b border-brand-border" : "border-b border-brand-border"}`}>
+    <header className={`sticky top-0 z-40 bg-white transition-shadow duration-300 overflow-hidden ${isScrolled ? "shadow-subtle border-b border-brand-border" : "border-b border-brand-border"}`}>
       <nav aria-label="Main Navigation" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
         
         {/* Mobile Menu Button */}
@@ -90,14 +89,14 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
         </div>
 
         {/* Desktop Editorial Navigation Links */}
-        <div className="hidden lg:flex items-center space-x-6 xl:space-x-8 h-full">
+        <div className="hidden lg:flex items-center space-x-3 xl:space-x-5 2xl:space-x-7 h-full">
           {navLinks.map((link) => {
             const isActive = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href));
             
             return (
               <div
                 key={link.href}
-                className="relative h-full flex items-center"
+                className={`relative h-full items-center ${link.hideOnLg ? "hidden xl:flex" : "flex"}`}
                 onMouseEnter={() => link.hasMega && handleMouseEnter(link.label)}
                 onMouseLeave={handleMouseLeave}
               >
@@ -124,7 +123,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
         </div>
 
         {/* Right Utility Icons & Actions */}
-        <div className="flex items-center space-x-1.5 sm:space-x-3.5 flex-shrink-0">
+        <div className="flex items-center space-x-1 sm:space-x-2.5 xl:space-x-3.5 flex-shrink-0">
           {/* Quick Search Button (Cmd+K trigger) */}
           <button
             onClick={onOpenSearch}
@@ -172,7 +171,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           {/* Dedicated SHOP Direct Button (Mobile Viewport) */}
           <Link
             href="/shop"
-            className="lg:hidden text-[10px] font-bold bg-brand-lemon text-brand-black px-2 py-1 uppercase tracking-wider border border-brand-lemon"
+            className="hidden min-[380px]:inline-block lg:hidden text-[10px] font-bold bg-brand-lemon text-brand-black px-2 py-1 uppercase tracking-wider border border-brand-lemon"
           >
             SHOP
           </Link>

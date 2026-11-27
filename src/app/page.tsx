@@ -34,9 +34,9 @@ export default function HomePage() {
     .filter((p) => p.department === "men")
     .slice(0, 4);
 
-  // Dual-row Image Marquee items (8 pieces per row)
-  const marqueeRow1 = allProducts.slice(0, 8);
-  const marqueeRow2 = allProducts.slice(8, 16);
+  // Dual-row Image Marquee items (distinct curated slices to avoid repeating new arrivals)
+  const marqueeRow1 = allProducts.slice(12, 20);
+  const marqueeRow2 = allProducts.slice(20, 28);
 
   return (
     <div className="w-full bg-white">
@@ -74,7 +74,7 @@ export default function HomePage() {
               className="group relative block aspect-[3/4] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border"
             >
               <img
-                src="https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1000&q=80"
+                src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=85"
                 alt="Women's Collection"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                 loading="lazy"

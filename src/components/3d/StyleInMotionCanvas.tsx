@@ -28,9 +28,14 @@ function GarmentModel({ progress, activeColorHex, isMobile, isTablet }: StyleInM
           mesh.material = (mesh.material as THREE.Material).clone();
           // Enhance material properties for realistic luxury outerwear
           const mat = mesh.material as THREE.MeshStandardMaterial;
-          mat.roughness = 0.48;
-          mat.metalness = 0.22;
+          // Clear dark baked diffuse texture so high-fashion brand colors
+          // (#F43F91 Signature Pink, #FFE51A Lemon Yellow) render with brilliant clarity
+          // while preserving normal map folds, creases, seams, and zippers
+          mat.map = null;
+          mat.roughness = 0.42;
+          mat.metalness = 0.18;
           mat.envMapIntensity = 1.2;
+          mat.color.set(activeColorHex);
         }
       }
     });
@@ -52,113 +57,113 @@ function GarmentModel({ progress, activeColorHex, isMobile, isTablet }: StyleInM
 
     if (isMobile) {
       // Mobile choreography: centered, vertical adjustments, controlled rotation
-      targetScale = 1.95;
+      targetScale = 1.85;
       if (p < 0.25) {
         // Stage 1
         targetX = 0;
-        targetY = 0.45;
-        targetRotY = 0.3;
+        targetY = 0.35;
+        targetRotY = 0.25;
         targetRotX = 0.05;
       } else if (p < 0.5) {
         // Stage 2
         const t = (p - 0.25) / 0.25;
         targetX = 0;
-        targetY = 0.35 + t * 0.1;
-        targetRotY = 0.3 + t * 2.8;
+        targetY = 0.35 + Math.sin(t * Math.PI) * 0.08;
+        targetRotY = 0.25 + t * 3.14;
       } else if (p < 0.75) {
         // Stage 3
         const t = (p - 0.5) / 0.25;
         targetX = 0;
-        targetY = 0.4;
-        targetRotY = 3.1 + t * 1.6;
-        targetScale = 2.05;
+        targetY = 0.35;
+        targetRotY = 3.39 + t * 1.57;
+        targetScale = 1.95;
       } else if (p < 0.9) {
         // Stage 4 (Macro closeup)
         const t = (p - 0.75) / 0.15;
         targetX = 0;
-        targetY = -0.1 - t * 0.2;
-        targetRotY = 4.7 + t * 0.4;
+        targetY = -0.15 - t * 0.15;
+        targetRotY = 4.96 + t * 0.3;
         targetRotX = 0.15;
-        targetScale = 2.7;
+        targetScale = 2.5;
       } else {
         // Stage 5 (Finale)
         const t = (p - 0.9) / 0.1;
         targetX = 0;
-        targetY = 0.4 - t * 0.1;
-        targetRotY = 5.1 - t * 5.1;
-        targetScale = 1.95;
+        targetY = 0.3 - t * 0.05;
+        targetRotY = 5.26 - t * 5.26;
+        targetScale = 1.85;
       }
     } else if (isTablet) {
       // Tablet choreography: moderate horizontal translation
-      targetScale = 2.3;
+      targetScale = 2.15;
       if (p < 0.22) {
-        targetX = -0.9;
+        targetX = -0.75;
         targetY = 0.0;
         targetRotY = 0.25;
       } else if (p < 0.45) {
         const t = (p - 0.22) / 0.23;
-        targetX = -0.9 + t * 1.8;
-        targetRotY = 0.25 + t * 2.9;
-        targetY = t * 0.1;
+        targetX = -0.75 + t * 1.5;
+        targetRotY = 0.25 + t * 3.14;
+        targetY = Math.sin(t * Math.PI) * 0.08;
       } else if (p < 0.7) {
         const t = (p - 0.45) / 0.25;
-        targetX = 0.9 - t * 0.4;
-        targetRotY = 3.15 + t * 1.6;
-        targetScale = 2.4;
+        targetX = 0.75 - t * 0.3;
+        targetRotY = 3.39 + t * 1.57;
+        targetScale = 2.25;
       } else if (p < 0.88) {
         const t = (p - 0.7) / 0.18;
-        targetX = 0.5 - t * 0.5;
-        targetY = -0.35;
-        targetRotY = 4.75;
-        targetRotX = 0.18;
-        targetScale = 3.2;
+        targetX = 0.45 - t * 0.45;
+        targetY = -0.3;
+        targetRotY = 4.96;
+        targetRotX = 0.16;
+        targetScale = 3.0;
       } else {
         const t = (p - 0.88) / 0.12;
         targetX = 0;
         targetY = 0;
-        targetRotY = 4.75 - t * 4.75;
-        targetScale = 2.3;
+        targetRotY = 4.96 - t * 4.96;
+        targetScale = 2.15;
       }
     } else {
       // Desktop full choreography: wide horizontal translation across screen
-      targetScale = 2.75;
+      targetScale = 2.45;
       if (p < 0.22) {
         // Stage 1: Left side, clear front 3/4 angle
-        targetX = -1.65;
-        targetY = -0.05;
-        targetRotY = 0.22;
-        targetRotX = 0.03;
+        targetX = -1.15;
+        targetY = 0.0;
+        targetRotY = 0.25;
+        targetRotX = 0.04;
       } else if (p < 0.46) {
         // Stage 2: Smooth motion across screen towards right, rotating 180 deg to show back/profile
         const t = (p - 0.22) / 0.24;
-        targetX = -1.65 + t * 3.3; // Moves from -1.65 to +1.65
-        targetY = -0.05 + Math.sin(t * Math.PI) * 0.18; // Subtle arc lift
-        targetRotY = 0.22 + t * 3.0; // Rotates from 0.22 to 3.22
-        targetRotX = Math.sin(t * Math.PI) * -0.08;
+        targetX = -1.15 + t * 2.3; // Moves smoothly from -1.15 to +1.15
+        targetY = Math.sin(t * Math.PI) * 0.12; // Subtle arc lift
+        targetRotY = 0.25 + t * 3.14; // Rotates from front to back
+        targetRotX = Math.sin(t * Math.PI) * -0.05;
       } else if (p < 0.72) {
         // Stage 3: Color architecture on right-center, 3D dynamic angles
         const t = (p - 0.46) / 0.26;
-        targetX = 1.65 - t * 0.55; // Settles to +1.1
+        targetX = 1.15 - t * 0.35; // Settles to +0.8
         targetY = 0.0;
-        targetRotY = 3.22 + t * 1.8; // Continues spin
+        targetRotY = 3.39 + t * 1.57; // Continues spin
         targetRotX = 0.05;
-        targetScale = 2.85;
+        targetScale = 2.55;
       } else if (p < 0.88) {
         // Stage 4: A Closer Look - zoom in / macro inspection of collar, zip, and seams
         const t = (p - 0.72) / 0.16;
-        targetX = 1.1 - t * 1.1; // Centers at 0.0
-        targetY = -0.45 - t * 0.2; // Moves down to focus on collar & chest hardware
-        targetRotY = 5.02 + t * 0.3; // Slight tilt
-        targetRotX = 0.22;
-        targetScale = 2.85 + t * 1.25; // Scales up to 4.1 for macro inspection
+        targetX = 0.8 - t * 0.8; // Centers at 0.0
+        targetY = -0.35 - t * 0.15; // Moves down to focus on collar & chest hardware
+        targetRotY = 4.96 + t * 0.3; // Slight tilt
+        targetRotX = 0.18;
+        targetScale = 2.55 + t * 1.1; // Scales up to 3.65 for macro inspection
       } else {
         // Stage 5: Final editorial composition & release
         const t = (p - 0.88) / 0.12;
         targetX = 0.0;
-        targetY = -0.65 + t * 0.65;
-        targetRotY = 5.32 - t * 5.32; // Resets smoothly to front hero angle
-        targetRotX = 0.22 - t * 0.22;
-        targetScale = 4.1 - t * 1.35; // Returns to 2.75
+        targetY = -0.5 + t * 0.5;
+        targetRotY = 5.26 - t * 5.26; // Resets smoothly to front hero angle
+        targetRotX = 0.18 - t * 0.18;
+        targetScale = 3.65 - t * 1.2; // Returns to 2.45
       }
     }
 

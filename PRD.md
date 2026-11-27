@@ -35,7 +35,13 @@ A continuous, scroll-controlled 3D garment experience situated after New Arrival
 
 | Style in Motion 3D Showcase | Dedicated Shopping Store (`/shop` Desktop) |
 | :---: | :---: |
-| ![Style in Motion 3D](assets/screenshots/style-in-motion-3d.png) | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) |
+| ![Style in Motion 3D](assets/screenshots/checkpoint-0.png) | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) |
+
+#### Verified 5-Stage 3D Garment Scroll Trajectory
+
+| 0% (Pink Motion) | 25% (Kinetic Profile) | 50% (Lemon Transition) | 75% (Macro Hardware) | 100% (Collection Finale) |
+| :---: | :---: | :---: | :---: | :---: |
+| ![0%](assets/screenshots/checkpoint-0.png) | ![25%](assets/screenshots/checkpoint-25.png) | ![50%](assets/screenshots/checkpoint-50.png) | ![75%](assets/screenshots/checkpoint-75.png) | ![100%](assets/screenshots/checkpoint-100.png) |
 
 ---
 

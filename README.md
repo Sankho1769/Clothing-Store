@@ -57,7 +57,13 @@ Drawing direct design and usability inspiration from the commercial reference wh
 
 | Style in Motion (3D Scroll Experience) | Watch & Shop Video Carousel |
 | :---: | :---: |
-| ![Style in Motion 3D](assets/screenshots/style-in-motion-3d.png) | ![Watch and Shop](assets/screenshots/watch-and-shop-carousel.png) |
+| ![Style in Motion 3D](assets/screenshots/checkpoint-0.png) | ![Watch and Shop](assets/screenshots/watch-and-shop-carousel.png) |
+
+### 📸 Continuous 3D Garment Motion Stages (Verified Checkpoints)
+
+| Checkpoint 0% (Front Motion) | Checkpoint 25% (Kinetic Angle) | Checkpoint 50% (Lemon Colourway) | Checkpoint 75% (Macro Detail) | Checkpoint 100% (Collection Finale) |
+| :---: | :---: | :---: | :---: | :---: |
+| ![0%](assets/screenshots/checkpoint-0.png) | ![25%](assets/screenshots/checkpoint-25.png) | ![50%](assets/screenshots/checkpoint-50.png) | ![75%](assets/screenshots/checkpoint-75.png) | ![100%](assets/screenshots/checkpoint-100.png) |
 
 | Dedicated Shopping Store (`/shop` Desktop) | Dedicated Shopping Store (`/shop` Tablet) |
 | :---: | :---: |

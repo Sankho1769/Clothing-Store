@@ -35,12 +35,6 @@ interface ColorOption {
 
 const COLORWAYS: ColorOption[] = [
   {
-    id: "white",
-    name: "Pure Chalk",
-    hex: "#FFFFFF",
-    bgWash: "bg-white",
-  },
-  {
     id: "pink",
     name: "Signature Pink",
     hex: "#F43F91",
@@ -53,9 +47,15 @@ const COLORWAYS: ColorOption[] = [
     bgWash: "bg-[#FEFCE8]",
   },
   {
+    id: "white",
+    name: "Pure Chalk",
+    hex: "#FFFFFF",
+    bgWash: "bg-white",
+  },
+  {
     id: "black",
     name: "Ink Black",
-    hex: "#222222",
+    hex: "#1A1A1A",
     bgWash: "bg-[#F5F5F5]",
   },
 ];
@@ -125,18 +125,15 @@ export function StyleInMotion3D() {
 
       setScrollProgress(clamped);
 
-      // Stage 3 automatic colorway progression with scroll
-      if (clamped >= 0.45 && clamped < 0.72) {
-        const colorP = (clamped - 0.45) / 0.27;
-        if (colorP < 0.33) {
-          setActiveColorIdx(1); // Signature Pink
-        } else if (colorP < 0.66) {
-          setActiveColorIdx(2); // Lemon Yellow
-        } else {
-          setActiveColorIdx(3); // Ink Black
-        }
-      } else if (clamped < 0.45) {
-        setActiveColorIdx(0); // Pure White
+      // Stage automatic colorway progression with scroll
+      if (clamped < 0.38) {
+        setActiveColorIdx(0); // Signature Pink
+      } else if (clamped < 0.68) {
+        setActiveColorIdx(1); // Lemon Yellow
+      } else if (clamped < 0.88) {
+        setActiveColorIdx(2); // Pure Chalk
+      } else {
+        setActiveColorIdx(0); // Signature Pink for finale
       }
     };
 
@@ -198,7 +195,7 @@ export function StyleInMotion3D() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white border border-brand-border p-6 sm:p-10 shadow-subtle">
             <div className="lg:col-span-7 aspect-[4/3] bg-neutral-100 overflow-hidden relative border border-brand-border">
               <img
-                src="https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1200&q=80"
+                src="https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=1200&q=85"
                 alt="Sculptural Woven Field Jacket"
                 className="w-full h-full object-cover"
               />
@@ -269,7 +266,7 @@ export function StyleInMotion3D() {
         {/* Top Control Bar: Stage Indicators & Skip Button */}
         <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 w-full flex items-center justify-between gap-3">
           {/* Stage Progress Pills */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             {[
               { id: 0, label: "01 MOTION" },
               { id: 1, label: "02 ANGLE" },
@@ -279,10 +276,10 @@ export function StyleInMotion3D() {
             ].map((st) => (
               <span
                 key={st.id}
-                className={`text-[9px] sm:text-[10px] font-bold tracking-widest px-2 sm:px-2.5 py-1 uppercase transition-all border ${
+                className={`text-[9px] sm:text-[10px] font-bold tracking-widest px-1.5 sm:px-2.5 py-1 uppercase transition-all border ${
                   currentStage === st.id
                     ? "bg-brand-black text-white border-brand-black shadow-subtle"
-                    : "bg-white/80 backdrop-blur-sm text-brand-muted border-brand-border"
+                    : "hidden sm:inline-block bg-white/80 backdrop-blur-sm text-brand-muted border-brand-border"
                 }`}
               >
                 {st.label}

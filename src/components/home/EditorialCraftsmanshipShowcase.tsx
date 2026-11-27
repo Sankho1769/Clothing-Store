@@ -26,7 +26,7 @@ const PERSPECTIVES: CraftsmanshipAngle[] = [
     description:
       "Engineered with structured raglan sleeves, crisp storm flaps, and deliberate geometric proportion. Designed to hold shape while moving effortlessly.",
     image: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1200&q=85",
-    macroZoom: "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?auto=format&fit=crop&w=1200&q=85",
+    macroZoom: "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1200&q=85",
     details: ["Structured Raglan Construction", "Unlined Breathable Architecture", "Precision Storm Flap Draping"],
   },
   {

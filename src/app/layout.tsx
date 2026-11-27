@@ -43,13 +43,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${inter.variable} overflow-x-hidden`}>
-      <body className="min-h-screen bg-white text-brand-black antialiased font-sans flex flex-col selection:bg-brand-softPink selection:text-brand-black overflow-x-hidden">
+    <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
+      <body className="min-h-screen bg-white text-brand-black antialiased font-sans flex flex-col selection:bg-brand-softPink selection:text-brand-black">
         <PwaRegister />
         <AnnouncementBar />
         <NavbarWrapper />
         
-        <main className="flex-1 w-full overflow-x-clip">{children}</main>
+        <main className="flex-1 w-full">{children}</main>
         
         <Footer />
         <BagDrawer />
