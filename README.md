@@ -53,7 +53,24 @@ In strict alignment with the business-owner directive, the Style in Motion 3D ga
 
 ---
 
-## ✦ 2. VISUAL EVIDENCE GALLERY
+## ✦ 2. CENTRALIZED MOTION DESIGN SYSTEM (10 APPROVED PRINCIPLES)
+
+Engineered in `src/lib/motion/motion-tokens.ts` and executed inside `Signature3DFashionHero.tsx` and `StyleInMotionCanvas.tsx`:
+
+1. **Squash & Stretch:** Physical volume preservation during vertical acceleration ($\text{scale}_{XZ} = \frac{1}{\sqrt{\text{scale}_Y}}$) prevents cartoon distortion while maintaining garment fabric weight. Tactile spring response on bag/wishlist clicks.
+2. **Anticipation (Wind-up):** Subtle reverse nudge (wind-up) before major sweeps and macro zooms, giving natural kinetic weight to garment movement.
+3. **Staging the Focus:** Model scale calibrated to 35–45% of desktop viewport width (`1.65` base, `2.45` macro inspection) with zero sleeve/collar clipping and separate non-overlapping typography zones.
+4. **Pose to Pose:** Declarative keyframe configuration across 9 discrete checkpoints (0%, 10%, 25%, 40%, 50%, 60%, 75%, 90%, 100%) interpolated smoothly via `interpolateHeroKeyframes()`.
+5. **Follow Through:** Secondary rotational lag and settling damping (`rotDeltaY * 0.06`) applied to the garment, ensuring cloth natural inertia behind mouse/scroll acceleration.
+6. **Slow In, Slow Out:** Framerate-independent lerp damping (`factor = Math.min(delta * 7.5, 0.38)`) and cubic bezier curves eliminating mechanical stops and starts.
+7. **Moving in Arcs:** Parametric sinusoidal trajectories ($Y = \sin(t \cdot \pi) \cdot 0.1$) for natural curved translation across screen coordinates.
+8. **Secondary Action:** Coordinated typography fades, dynamic background tint washes (`#FFF0F6` pink, `#FEFCE8` lemon, `#FFFFFF` crisp white), and soft drifting contact shadows.
+9. **Snappy Timing:** Immediate 80–150ms feedback on direct UI clicks; 250ms for drawers and modals.
+10. **Exaggerated Feedback:** Restrained, elegant confirmation animations on colorway selection, bag addition, and wishlist heart toggles.
+
+---
+
+## ✦ 3. VISUAL EVIDENCE GALLERY
 
 | Style in Motion (3D Scroll Experience) | Watch & Shop Video Carousel |
 | :---: | :---: |
@@ -61,9 +78,17 @@ In strict alignment with the business-owner directive, the Style in Motion 3D ga
 
 ### 📸 Continuous 3D Garment Motion Stages (Verified Checkpoints)
 
-| Checkpoint 0% (Front Motion) | Checkpoint 25% (Kinetic Angle) | Checkpoint 50% (Lemon Colourway) | Checkpoint 75% (Macro Detail) | Checkpoint 100% (Collection Finale) |
-| :---: | :---: | :---: | :---: | :---: |
-| ![0%](assets/screenshots/checkpoint-0.png) | ![25%](assets/screenshots/checkpoint-25.png) | ![50%](assets/screenshots/checkpoint-50.png) | ![75%](assets/screenshots/checkpoint-75.png) | ![100%](assets/screenshots/checkpoint-100.png) |
+| Checkpoint 0% (Pink Front 3/4) | Checkpoint 10% (Anticipation Wind-up) | Checkpoint 25% (Kinetic Arc Sweep) |
+| :---: | :---: | :---: |
+| ![0%](assets/screenshots/checkpoint-0.png) | ![10%](assets/screenshots/checkpoint-10.png) | ![25%](assets/screenshots/checkpoint-25.png) |
+
+| Checkpoint 40% (180° Rear Drape) | Checkpoint 50% (Lemon Colourway) | Checkpoint 60% (Architectural 3/4) |
+| :---: | :---: | :---: |
+| ![40%](assets/screenshots/checkpoint-40.png) | ![50%](assets/screenshots/checkpoint-50.png) | ![60%](assets/screenshots/checkpoint-60.png) |
+
+| Checkpoint 75% (Macro Detail Zoom) | Checkpoint 90% (Transition Release) | Checkpoint 100% (Collection Finale) |
+| :---: | :---: | :---: |
+| ![75%](assets/screenshots/checkpoint-75.png) | ![90%](assets/screenshots/checkpoint-90.png) | ![100%](assets/screenshots/checkpoint-100.png) |
 
 | Dedicated Shopping Store (`/shop` Desktop) | Dedicated Shopping Store (`/shop` Tablet) |
 | :---: | :---: |

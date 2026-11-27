@@ -35,15 +35,40 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 
 ## 3. SPECIFIC SYSTEM REQUIREMENTS
 
-### `REQ-HERO-01`: Signature Scroll-Controlled 3D Fashion Hero
+### `REQ-HERO-01`: Signature Scroll-Controlled 3D Fashion Hero & Motion Design System
 - **Positioning & Integration:** The refined Style in Motion 3D garment experience is integrated directly into the homepage hero as the signature visual identity of Pink & Lemon.
+- **Centralized Motion Design System (10 Principles):** Defined in `src/lib/motion/motion-tokens.ts`:
+  1. *Squash & Stretch*: Physical volume preservation ($\text{scale}_{XZ} = \frac{1}{\sqrt{\text{scale}_Y}}$).
+  2. *Anticipation*: Subtle reverse wind-up preceding major sweeps.
+  3. *Staging*: 35–45% desktop viewport width scale with strict typography zone separation.
+  4. *Pose to Pose*: Declarative keyframes across 9 checkpoints (0%, 10%, 25%, 40%, 50%, 60%, 75%, 90%, 100%).
+  5. *Follow Through*: Rotational settling lag behind scroll velocity.
+  6. *Slow In, Slow Out*: Framerate-independent lerp damping (`factor = Math.min(delta * 7.5, 0.38)`).
+  7. *Moving in Arcs*: Sinusoidal parametric path trajectories.
+  8. *Secondary Action*: Coordinated typography reveals, background washes (`#FFF0F6`, `#FEFCE8`), and contact shadow drift.
+  9. *Snappy Timing*: 80–150ms direct UI response.
+  10. *Exaggerated Feedback*: Restrained confirmation on bag add and color selection.
 - **Two Distinct Interaction Paths:**
   - *Path A (Creative Exploration):* Natural, reversible browser scrolling through a bounded 200vh–220vh track drives continuous 3D garment movement, rotation, colorway shifts (Pink, Lemon, Chalk White), macro zoom, and natural release.
   - *Path B (Direct Shopping Bypass):* Dedicated 50–70px high navigation strip immediately below the hero provides instant bypass to `#storefront-content` without requiring animation completion.
 - **Fabric Realism & PBR Shading:** Soft matte woven twill fabric specification (`roughness: 0.82`, `metalness: 0.03`, `envMapIntensity: 0.35`) eliminating glossy plastic reflections while preserving high-definition normal-mapped creases, seams, and collar clasps.
-- **Model Scale & Camera Framing:** Calibrated camera distance (`position: [0, 0, 5.2]`, `fov: 42`) and desktop model scale (`scale: 1.65`) maintaining garment width within 35–45% of viewport width with zero sleeve/collar clipping and separate non-colliding typography zones.
+- **Model Scale & Camera Framing:** Calibrated camera distance (`position: [0, 0, 5.2]`, `fov: 42`) and desktop model scale (`scale: 1.65` base, `2.45` macro) maintaining garment width within 35–45% of viewport width with zero sleeve/collar clipping and separate non-colliding typography zones.
 - **Preload & Photographic Fallback:** Immediate high-resolution garment photography poster displayed during asset hydration, fading seamlessly once Three.js canvas reports ready.
 - **Reduced Motion & WebGL Fallback:** Complete static single-screen campaign hero displayed on devices requesting reduced motion or lacking WebGL support, with zero oversized scroll track.
+
+#### Verified 9-Checkpoint Matrix
+
+| Checkpoint | Progress | Garment Pose & Staging | Colorway | Visual Evidence |
+| :--- | :--- | :--- | :--- | :--- |
+| **CP-01** | **0%** | Front 3/4 angle, left offset ($X = -1.35$), stable baseline | Signature Pink (`#F43F91`) | [checkpoint-0.png](assets/screenshots/checkpoint-0.png) |
+| **CP-02** | **10%** | Anticipation wind-up, subtle reverse nudge, Stage 1 typography | Signature Pink (`#F43F91`) | [checkpoint-10.png](assets/screenshots/checkpoint-10.png) |
+| **CP-03** | **25%** | Kinetic arc sweep across screen, 90° profile rotation | Signature Pink (`#F43F91`) | [checkpoint-25.png](assets/screenshots/checkpoint-25.png) |
+| **CP-04** | **40%** | 180° rotation displaying rear drape, raglan seams, and twill weave | Transitional Tint | [checkpoint-40.png](assets/screenshots/checkpoint-40.png) |
+| **CP-05** | **50%** | Right settling ($X = +1.0$), Lemon colorway shift with warm wash | Lemon Yellow (`#FFE51A`) | [checkpoint-50.png](assets/screenshots/checkpoint-50.png) |
+| **CP-06** | **60%** | Architectural silhouette, 3/4 front rotation, subtle vertical arc | Lemon Yellow (`#FFE51A`) | [checkpoint-60.png](assets/screenshots/checkpoint-60.png) |
+| **CP-07** | **75%** | Centered macro zoom ($X = 0, \text{scale} = 2.45$) on zip & collar clasp | Crisp Chalk White (`#FFFFFF`) | [checkpoint-75.png](assets/screenshots/checkpoint-75.png) |
+| **CP-08** | **90%** | De-escalation zoom returning toward hero proportion | Crisp Chalk White (`#FFFFFF`) | [checkpoint-90.png](assets/screenshots/checkpoint-90.png) |
+| **CP-09** | **100%** | Collection finale composition releasing smoothly into storefront | Full Spectrum | [checkpoint-100.png](assets/screenshots/checkpoint-100.png) |
 
 ### `REQ-VID-01`: Watch & Shop Video Showcase
 - Portrait-oriented (9:16) fashion reels displayed in an accessible horizontally scrollable carousel with chevron navigation.
@@ -135,7 +160,7 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 
 | Req ID | Requirement Summary | Verification Method | Status |
 | :--- | :--- | :--- | :---: |
-| `REQ-HERO-01` | Commercial Fashion Campaign Hero | Playwright E2E (`storefront.spec.ts:32`) | **VERIFIED (100%)** |
+| `REQ-HERO-01` | Signature 3D Fashion Hero & Motion System (10 Principles) | Playwright E2E (`storefront.spec.ts:32-72`) | **VERIFIED (100%)** |
 | `REQ-VID-01` | Watch & Shop Video Carousel | Playwright E2E (`storefront.spec.ts:207`) | **VERIFIED (100%)** |
 | `REQ-SPLIT-01` | Alternating Split Collection Campaigns | Automated Visual Capture (`split-campaign-one/two.png`) | **VERIFIED (100%)** |
 | `REQ-REV-01` | Customer Reviews 4.9 Rating & Feedback | Playwright E2E (`storefront.spec.ts:227`) | **VERIFIED (100%)** |

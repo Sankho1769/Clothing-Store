@@ -29,21 +29,42 @@ The digital flagship bridges high-editorial fashion art direction and reference-
 
 ## 2. CORE PRODUCT CAPABILITIES & LIVE EVIDENCE
 
-### 2.1 Style in Motion: Signature Scroll-Controlled 3D Storytelling
-A continuous, scroll-controlled 3D garment experience situated after New Arrivals:
-- **Continuous 3D Subject:** A realistic tailored outerwear piece that moves horizontally across the screen, rotates 360°, tilts, zooms, and changes perspective as the customer scrolls.
-- **5 Synchronized Stages:** (1) Style in Motion, (2) Made to Move, (3) Your Colour, Your Style (seamless shifts through Pink, Lemon, White, and Black with coordinated background washes), (4) A Closer Look (macro inspection of zipper glide, collar clasps, and raglan seam bindings), and (5) Discover the Collection.
-- **Commercial Functionality & Fallbacks:** Direct "Shop This Piece" links, localized pricing, quick skip action, static reduced-motion alternative, and WebGL error boundary.
+### 2.1 Style in Motion: Signature Scroll-Controlled 3D Storytelling & Motion Design System
+A continuous, scroll-controlled 3D garment experience situated in the main homepage hero:
+- **Continuous 3D Subject:** A realistic tailored outerwear piece in matte luxury twill (`roughness: 0.82`, `metalness: 0.03`) that moves horizontally across the screen, rotates 360°, tilts, zooms, and changes perspective as the customer scrolls.
+- **Two Distinct Interaction Paths:**
+  - *Path A (Explore the Animation):* Natural, reversible browser scrolling through a bounded 200vh–220vh track drives continuous 3D garment movement through 5 choreographed stages.
+  - *Path B (Direct Shopping Bypass):* Dedicated 50–70px navigation strip immediately beneath the hero provides direct one-click bypass to `#storefront-content` and department pills.
+- **Centralized Motion Design System (10 Principles):** Defined in `src/lib/motion/motion-tokens.ts`:
+  1. *Squash & Stretch*: Physical volume preservation ($\text{scale}_{XZ} = \frac{1}{\sqrt{\text{scale}_Y}}$).
+  2. *Anticipation*: Subtle reverse wind-up preceding major sweeps.
+  3. *Staging*: 35–45% desktop viewport width scale with strict typography zone separation.
+  4. *Pose to Pose*: Declarative keyframes across 9 checkpoints (0%, 10%, 25%, 40%, 50%, 60%, 75%, 90%, 100%).
+  5. *Follow Through*: Rotational settling lag behind scroll velocity.
+  6. *Slow In, Slow Out*: Framerate-independent lerp damping.
+  7. *Moving in Arcs*: Sinusoidal parametric path trajectories.
+  8. *Secondary Action*: Coordinated typography reveals, background washes (`#FFF0F6`, `#FEFCE8`), and contact shadow drift.
+  9. *Snappy Timing*: 80–150ms direct UI response.
+  10. *Exaggerated Feedback*: Restrained confirmation on bag add and color selection.
+- **Commercial Functionality & Fallbacks:** Direct "Shop This Piece" links, localized pricing, quick skip action, static reduced-motion alternative, and photographic poster fallback during hydration.
 
 | Style in Motion 3D Showcase | Dedicated Shopping Store (`/shop` Desktop) |
 | :---: | :---: |
 | ![Style in Motion 3D](assets/screenshots/checkpoint-0.png) | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) |
 
-#### Verified 5-Stage 3D Garment Scroll Trajectory
+#### Verified 9-Checkpoint 3D Garment Scroll Trajectory
 
-| 0% (Pink Motion) | 25% (Kinetic Profile) | 50% (Lemon Transition) | 75% (Macro Hardware) | 100% (Collection Finale) |
-| :---: | :---: | :---: | :---: | :---: |
-| ![0%](assets/screenshots/checkpoint-0.png) | ![25%](assets/screenshots/checkpoint-25.png) | ![50%](assets/screenshots/checkpoint-50.png) | ![75%](assets/screenshots/checkpoint-75.png) | ![100%](assets/screenshots/checkpoint-100.png) |
+| Checkpoint 0% (Pink Front 3/4) | Checkpoint 10% (Anticipation Wind-up) | Checkpoint 25% (Kinetic Arc Sweep) |
+| :---: | :---: | :---: |
+| ![0%](assets/screenshots/checkpoint-0.png) | ![10%](assets/screenshots/checkpoint-10.png) | ![25%](assets/screenshots/checkpoint-25.png) |
+
+| Checkpoint 40% (180° Rear Drape) | Checkpoint 50% (Lemon Colourway) | Checkpoint 60% (Architectural 3/4) |
+| :---: | :---: | :---: |
+| ![40%](assets/screenshots/checkpoint-40.png) | ![50%](assets/screenshots/checkpoint-50.png) | ![60%](assets/screenshots/checkpoint-60.png) |
+
+| Checkpoint 75% (Macro Detail Zoom) | Checkpoint 90% (Transition Release) | Checkpoint 100% (Collection Finale) |
+| :---: | :---: | :---: |
+| ![75%](assets/screenshots/checkpoint-75.png) | ![90%](assets/screenshots/checkpoint-90.png) | ![100%](assets/screenshots/checkpoint-100.png) |
 
 ---
 
@@ -113,7 +134,7 @@ Provides immediate purchasing access without editorial friction:
 | **Shop Page First Load JS** | $\le 150$ kB | **112 kB** | EXCEEDED |
 | **Pre-rendered Routes** | $\ge 96$ pages | **116 routes (100% SSG/Static)** | EXCEEDED |
 | **Unit & Integration Tests** | High coverage | **22 Vitest tests (100% passing)** | VERIFIED |
-| **End-to-End User Journeys** | Core flows | **24 Playwright tests (100% passing)** | VERIFIED |
+| **End-to-End User Journeys** | Core flows | **26 Playwright tests (100% passing)** | VERIFIED |
 | **Responsive Coverage** | 19 Viewports (320px–3840px) | **19 of 19 Zero Overflow (100% clean)** | VERIFIED |
 | **PWA Installability** | Full Manifest v2 | **Standalone manifest + Service Worker** | VERIFIED |
 | **TypeScript Strictness** | Zero errors | **0 errors (`tsc --noEmit`)** | VERIFIED |
