@@ -42,8 +42,17 @@ async function captureEvidence() {
     console.log("Captured new-season-arrivals.png");
   }
 
+  // 3b. Style in Motion 3D Signature Section
+  const styleInMotion = page.locator("section[aria-label*='Style in Motion']");
+  if (await styleInMotion.isVisible()) {
+    await styleInMotion.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: path.join(OUT_DIR, "style-in-motion-3d.png") });
+    console.log("Captured style-in-motion-3d.png");
+  }
+
   // 4. Split Collection Campaign One
-  const campaignOne = page.locator("section[aria-label='Collection Campaign One: The Monochrome Atelier']");
+  const campaignOne = page.locator("section[aria-label*='The Monochrome Edit']");
   if (await campaignOne.isVisible()) {
     await campaignOne.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
@@ -52,7 +61,7 @@ async function captureEvidence() {
   }
 
   // 5. Split Collection Campaign Two
-  const campaignTwo = page.locator("section[aria-label='Collection Campaign Two: Modern Sartorial Discipline']");
+  const campaignTwo = page.locator("section[aria-label*='Modern Essentials']");
   if (await campaignTwo.isVisible()) {
     await campaignTwo.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);

@@ -21,16 +21,17 @@ In strict alignment with the business-owner commercial directives and the design
 3. **Section 3 — Simplified Full-Width Fashion Campaign Hero:** Single, high-impact full-width editorial banner featuring Spring / Summer 2026 Collection photography, style reveal, concise fashion note, direct shopping CTAs ("SHOP THE COLLECTION", "WOMEN", "MEN"), scroll-down trigger, and floating live-priced garment preview chip. Zero runway tab controls, zero scroll locking, 100% natural browser scrolling.
 4. **Section 4 — Shop by Department:** Distinct clickable Women, Men, and Kids editorial tiles with subtle hover elevation linking directly to dedicated archives.
 5. **Section 5 — New Arrivals:** Actual shoppable product cards immediately following department navigation, featuring accurate imagery, localized price, size selector pills, wishlist heart action, and "VIEW ALL NEW ARRIVALS →" link.
-6. **Section 6 — Collection Campaign One:** Split editorial banner (*The Monochrome Edit*) with studio fashion photography on one side and campaign editorial context on the other.
-7. **Section 7 — Collection Product Grid One:** 4 matching shoppable pieces associated with Campaign One.
-8. **Section 8 — Collection Campaign Two:** Alternating split editorial banner (*Modern Essentials*) reversing image and text layout with Lemon Yellow framing.
-9. **Section 9 — Additional Collection Products:** 4 shoppable menswear pieces matching Campaign Two.
-10. **Section 10 — Animated Editorial Marquee:** Seamless typography marquee with brand messaging, accessible pause controls, and reduced-motion safety.
-11. **Section 11 — Dual-Row Continuous Image Marquee:** Opposing direction synchronized image strips, fixed track height (`h-[320px] sm:h-[390px]`), and zero white voids.
-12. **Section 12 — Watch & Shop (Shoppable Video Carousel):** Portrait-oriented (9:16) video reel carousel with playback controls, mute/unmute, and anchored shoppable garment chips.
-13. **Section 13 — Selected Craftsmanship Storytelling:** Concise textile showcase (*A Closer Look*) with interactive angle inspection and 4X macro weave zoom.
-14. **Section 14 — Minimal Newsletter:** Newsletter subscription with email validation, consent handling, loading states, and success confirmation.
-15. **Section 15 — Comprehensive Footer:** 5-column luxury footer with customer care, shopping portals, legal policies, country switcher, and an oversized brand wordmark ("PINK & LEMON") finishing element.
+6. **Section 6 — Signature Scroll-Controlled 3D Experience (Style in Motion):** Realistic 3D garment subject moving horizontally across the viewport, rotating in 3D space, transitioning between Pink, Lemon, White, and Black colorways with coordinated background washes, macro collar/zipper inspection, skip action, and reduced-motion fallback.
+7. **Section 7 — Collection Campaign One:** Split editorial banner (*The Monochrome Edit*) with studio fashion photography on one side and campaign editorial context on the other.
+8. **Section 8 — Collection Product Grid One:** 4 matching shoppable pieces associated with Campaign One.
+9. **Section 9 — Collection Campaign Two:** Alternating split editorial banner (*Modern Essentials*) reversing image and text layout with Lemon Yellow framing.
+10. **Section 10 — Additional Collection Products:** 4 shoppable menswear pieces matching Campaign Two.
+11. **Section 11 — Animated Editorial Marquee:** Seamless typography marquee with brand messaging, accessible pause controls, and reduced-motion safety.
+12. **Section 12 — Dual-Row Continuous Image Marquee:** Opposing direction synchronized image strips, fixed track height (`h-[320px] sm:h-[390px]`), and zero white voids.
+13. **Section 13 — Watch & Shop (Shoppable Video Carousel):** Portrait-oriented (9:16) video reel carousel with playback controls, mute/unmute, and anchored shoppable garment chips.
+14. **Section 14 — Selected Craftsmanship Storytelling:** Concise textile showcase (*A Closer Look*) with interactive angle inspection and 4X macro weave zoom.
+15. **Section 15 — Minimal Newsletter:** Newsletter subscription with email validation, consent handling, loading states, and success confirmation.
+16. **Section 16 — Comprehensive Footer:** 5-column luxury footer with customer care, shopping portals, legal policies, country switcher, and an oversized brand wordmark ("PINK & LEMON") finishing element.
 *(Note: Review architecture is retained internally in codebase for future verified transaction integration; fabricated reviews and simulated ratings are not rendered).*
 
 ---
@@ -39,6 +40,7 @@ In strict alignment with the business-owner commercial directives and the design
 
 | Feature Area | Screenshot Description | Evidence Path |
 | :--- | :--- | :--- |
+| **Style in Motion 3D Experience** | Realistic 3D garment subject with scroll-driven rotation, translation, color transitions, and macro details | [style-in-motion-3d.png](assets/screenshots/style-in-motion-3d.png) |
 | **Watch & Shop Video Carousel** | Portrait 9:16 video reels with playback controls and anchored shoppable garment chips | [watch-and-shop-carousel.png](assets/screenshots/watch-and-shop-carousel.png) |
 | **Dedicated Shopping Store (`/shop` Tablet)** | Tablet 768px viewport showing 2-column density, toolbar, and category filters | [shop-05-tablet.png](assets/screenshots/shop-05-tablet.png) |
 | **Split Campaign One** | Split editorial banner (The Monochrome Edit) with studio cut and campaign typography | [split-campaign-one.png](assets/screenshots/split-campaign-one.png) |
@@ -117,7 +119,7 @@ c:\Users\SHUBHAM\Desktop\Clothing Store\
 │       ├── commerce/                     # 96-item typed catalogue & commerce services
 │       └── store/                        # Zustand stores (Cart, Wishlist, Market)
 └── tests/
-    ├── e2e/storefront.spec.ts            # 24 Playwright end-to-end user journeys
+    ├── e2e/storefront.spec.ts            # 26 Playwright end-to-end user journeys
     ├── responsive-audit.mjs              # 19-viewport automated overflow audit
     └── capture-option-d-evidence.mjs     # Automated screenshot capture script
 ```

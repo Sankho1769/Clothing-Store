@@ -42,6 +42,15 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 - Anchored floating garment chip displaying localized price and direct product link.
 - Direct prominent CTAs ("SHOP THE COLLECTION", "WOMEN", "MEN") and smooth scroll anchor to new season arrivals.
 
+### `REQ-3D-01`: Style in Motion 3D Scroll Experience
+- Dedicated signature section positioned immediately after the New Arrivals section.
+- Continuous 3D garment subject moving horizontally across the viewport, rotating in 3D space, and changing perspectives over a bounded 5-stage scroll track.
+- Seamless colorway interpolation across Pink (`#F43F91`), Lemon (`#FFE51A`), and Monochrome White/Black with coordinated background washes.
+- Dynamic macro zoom inspection revealing collar, metal fastener, and raglan seam craftsmanship.
+- Skip animation button smoothly advancing past the experience to the following collection edit.
+- Full `@media (prefers-reduced-motion: reduce)` static alternative and WebGL error boundary.
+- Zero scroll hijacking, persistent single Three.js canvas, and 60fps GPU lerp damping.
+
 ### `REQ-VID-01`: Watch & Shop Video Showcase
 - Portrait-oriented (9:16) fashion reels displayed in an accessible horizontally scrollable carousel with chevron navigation.
 - HTML5 video playback with poster fallbacks, mute/unmute audio control, and play/pause toggle.

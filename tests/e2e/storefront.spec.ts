@@ -54,6 +54,28 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await expect(newArrivals).toBeVisible();
   });
 
+  test("Signature Style in Motion 3D section renders with scroll stages and skip action", async ({ page }) => {
+    await page.goto("/");
+
+    const styleInMotion = page.locator("section[aria-label*='Style in Motion']");
+    await expect(styleInMotion).toBeVisible();
+
+    // Verify skip animation button
+    const skipBtn = styleInMotion.getByRole("button", { name: /Skip Style in Motion animation/i });
+    await expect(skipBtn).toBeVisible();
+
+    // Verify garment identifier badge
+    await expect(styleInMotion.getByText("SCULPTURAL WOVEN FIELD JACKET")).toBeVisible();
+
+    // Test Skip Animation button
+    await skipBtn.click();
+    await page.waitForTimeout(600);
+
+    // After skipping, we are past the 3D track near The Monochrome Edit
+    const campaignOne = page.locator("section[aria-label*='The Monochrome Edit']");
+    await expect(campaignOne).toBeVisible();
+  });
+
   test("Text and Image Marquees support pause controls and accessibility", async ({ page }) => {
     await page.goto("/");
 

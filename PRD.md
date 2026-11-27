@@ -27,7 +27,19 @@ The digital flagship bridges high-editorial fashion art direction and reference-
 
 ## 2. CORE PRODUCT CAPABILITIES & LIVE EVIDENCE
 
-### 2.1 Watch & Shop Video Showcase
+### 2.1 Style in Motion: Signature Scroll-Controlled 3D Storytelling
+A continuous, scroll-controlled 3D garment experience situated after New Arrivals:
+- **Continuous 3D Subject:** A realistic tailored outerwear piece that moves horizontally across the screen, rotates 360°, tilts, zooms, and changes perspective as the customer scrolls.
+- **5 Synchronized Stages:** (1) Style in Motion, (2) Made to Move, (3) Your Colour, Your Style (seamless shifts through Pink, Lemon, White, and Black with coordinated background washes), (4) A Closer Look (macro inspection of zipper glide, collar clasps, and raglan seam bindings), and (5) Discover the Collection.
+- **Commercial Functionality & Fallbacks:** Direct "Shop This Piece" links, localized pricing, quick skip action, static reduced-motion alternative, and WebGL error boundary.
+
+| Style in Motion 3D Showcase | Dedicated Shopping Store (`/shop` Desktop) |
+| :---: | :---: |
+| ![Style in Motion 3D](assets/screenshots/style-in-motion-3d.png) | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) |
+
+---
+
+### 2.2 Watch & Shop Video Showcase
 A dedicated shoppable fashion video section displaying portrait-oriented fashion reels in a horizontally navigable carousel:
 - Supports play/pause, sound toggle, offscreen auto-pausing via IntersectionObserver.
 - Anchored shoppable product cards with localized pricing and direct purchase links.

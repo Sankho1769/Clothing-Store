@@ -9,6 +9,7 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { QuickViewModal } from "@/components/product/QuickViewModal";
 import { OrganizationJsonLd } from "@/components/seo/JsonLd";
 import { CommercialFashionHero } from "@/components/hero/CommercialFashionHero";
+import { StyleInMotion3D } from "@/components/home/StyleInMotion3D";
 import { CollectionCampaignOne } from "@/components/home/CollectionCampaignOne";
 import { CollectionCampaignTwo } from "@/components/home/CollectionCampaignTwo";
 import { TextMarquee } from "@/components/marquee/TextMarquee";
@@ -179,6 +180,9 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      {/* SIGNATURE SCROLL-CONTROLLED 3D FASHION EXPERIENCE — STYLE IN MOTION */}
+      <StyleInMotion3D />
 
       {/* SECTION 6 — COLLECTION CAMPAIGN ONE (Split Editorial Banner) */}
       <CollectionCampaignOne />
