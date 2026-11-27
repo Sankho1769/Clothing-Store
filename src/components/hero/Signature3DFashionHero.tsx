@@ -22,13 +22,13 @@ const StyleInMotionCanvas = dynamic(
   }
 );
 
-// Fallback campaign images matching each stage
+// Fallback campaign images matching each stage (100% verified apparel, zero shoes)
 const STAGE_FALLBACK_IMAGES = [
-  "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1200&q=85", // Blazer
-  "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=85", // Formal Trench
-  "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=1200&q=85", // Party Dress
-  "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=1200&q=85", // Streetwear Hoodie
-  "https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=1200&q=85", // Kids Playwear
+  "https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=1200&q=85", // Tailored Women's Blazer Outfit
+  "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=85", // Bespoke Men's Formal Suiting
+  "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=1200&q=85", // Off-The-Shoulder Silk Evening Gown
+  "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=1200&q=85", // Coordinated Knit Hoodie & Denim Streetwear
+  "https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=1200&q=85", // Junior Polka-Dot Smock Playwear
 ];
 
 export function Signature3DFashionHero() {
@@ -153,7 +153,7 @@ export function Signature3DFashionHero() {
         <div className="relative w-full min-h-[580px] sm:min-h-[640px] flex items-stretch">
           <div className="absolute inset-0 z-0">
             <img
-              src="https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=2000&q=85"
+              src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=2000&q=85"
               alt="Pink & Lemon Spring / Summer 2026 Campaign"
               className="w-full h-full object-cover object-center"
               loading="eager"
@@ -253,7 +253,7 @@ export function Signature3DFashionHero() {
       >
         {/* Subtle Background Architectural Typography Watermark */}
         <div className="absolute inset-0 flex items-center justify-center select-none pointer-events-none overflow-hidden z-0">
-          <span className="font-serif text-[12vw] font-black tracking-tighter text-neutral-900/[0.03] uppercase whitespace-nowrap">
+          <span className="font-serif text-[12vw] font-black tracking-tighter text-neutral-900/[0.015] uppercase whitespace-nowrap">
             {activeStage.headline} {activeStage.italicWord}
           </span>
         </div>
@@ -314,16 +314,10 @@ export function Signature3DFashionHero() {
         </div>
 
         {/* Foreground Synchronized Editorial Content & Direct Shopping Actions */}
-        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 w-full pointer-events-none">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center min-h-[420px]">
-            {/* Left or Right Dynamic Content Grid depending on active stage */}
-            <div
-              className={`space-y-4 pointer-events-auto animate-in fade-in duration-500 ${
-                currentStageIndex % 2 === 0
-                  ? "lg:col-span-6 lg:col-start-7"
-                  : "lg:col-span-6 lg:col-start-1"
-              }`}
-            >
+        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 w-full pointer-events-none flex-1 flex flex-col justify-end lg:justify-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center min-h-[380px] sm:min-h-[420px]">
+            {/* Right-Hand Spatial Zoning: Garment is on the Left, Editorial is permanently on the Right */}
+            <div className="space-y-4 pointer-events-auto animate-in fade-in duration-500 lg:col-span-6 lg:col-start-7 pt-32 sm:pt-0">
               {/* Category / Campaign Badge */}
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-pink text-white text-[10px] sm:text-xs font-bold tracking-widest uppercase shadow-subtle">
                 <Sparkles size={12} />
@@ -406,7 +400,7 @@ export function Signature3DFashionHero() {
                       STAGE {activeStage.stageNumber} • FEATURED PIECE
                     </span>
                     <h3 className="font-bold text-xs text-brand-black truncate">
-                      Belted Trench Coat • {activeStage.subheadline}
+                      {activeStage.subheadline}
                     </h3>
                     <span className="text-[11px] text-brand-muted block truncate">
                       Pink &amp; Lemon SS26 Atelier

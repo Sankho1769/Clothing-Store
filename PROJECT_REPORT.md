@@ -38,11 +38,11 @@ In strict alignment with the business-owner commercial directives and the design
 
 | Feature Area | Screenshot Description | Evidence Path |
 | :--- | :--- | :--- |
-| **Stage 1 (Everyday Elegance)** | Contemporary Tailored Blazer: Matte twill weave, baseline 3/4 front angle, pink branding | [multi-garment-01-blazer.png](assets/screenshots/multi-garment-01-blazer.png) |
-| **Stage 2 (Dress to Impress)** | Sartorial Formal Trench Coat: Structured wool suiting, slate suiting backdrop (`#F1F5F9`) | [multi-garment-02-formal.png](assets/screenshots/multi-garment-02-formal.png) |
+| **Stage 1 (Everyday Elegance)** | Contemporary Designer Blazer: Matte twill weave, baseline 3/4 front angle, pink branding | [multi-garment-01-blazer.png](assets/screenshots/multi-garment-01-blazer.png) |
+| **Stage 2 (Dress to Impress)** | Complete Men's Formal Suit (Jacket & Trousers): Two-piece virgin wool suiting with pressed trousers, slate backdrop (`#F1F5F9`) | [multi-garment-02-formal.png](assets/screenshots/multi-garment-02-formal.png) |
 | **Stage 3 (Made for the Occasion)** | Silk Evening Gown & Party Dress: Flowing mulberry silk drape, hem sway, Lemon backdrop | [multi-garment-03-party-dress.png](assets/screenshots/multi-garment-03-party-dress.png) |
-| **Stage 4 (Style Without Rules)** | Heavyweight Streetwear Hoodie: Loopback fleece texture, snappy urban rotation, lilac wash | [multi-garment-04-streetwear.png](assets/screenshots/multi-garment-04-streetwear.png) |
-| **Stage 5 (Style for Everyone)** | Kids Junior Playwear: Organic cotton jersey, pastel palette, joyful buoyant bounce | [multi-garment-05-kids.png](assets/screenshots/multi-garment-05-kids.png) |
+| **Stage 4 (Style Without Rules)** | Coordinated Streetwear Outfit (Hoodie & Denim): Boxy loopback fleece paired with relaxed straight-leg jeans, lilac wash | [multi-garment-04-streetwear.png](assets/screenshots/multi-garment-04-streetwear.png) |
+| **Stage 5 (Style for Everyone)** | Junior Coordinated Outfit (Tee & Shorts): Organic cotton tee paired with active playwear shorts, joyful buoyant bounce | [multi-garment-05-kids.png](assets/screenshots/multi-garment-05-kids.png) |
 | **Checkpoint 0% (Pink Front 3/4)** | Initial hero state: Signature Pink (`#F43F91`), left offset ($X = -1.35$), front 3/4 angle, zero text collision | [checkpoint-0.png](assets/screenshots/checkpoint-0.png) |
 | **Checkpoint 10% (Anticipation Wind-up)** | Subtle reverse nudge wind-up, Stage 1 typography entrance | [checkpoint-10.png](assets/screenshots/checkpoint-10.png) |
 | **Checkpoint 25% (Kinetic Arc Sweep)** | 3D garment gliding across screen with 90° profile rotation along curved path | [checkpoint-25.png](assets/screenshots/checkpoint-25.png) |

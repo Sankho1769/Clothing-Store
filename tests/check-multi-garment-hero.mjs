@@ -44,9 +44,9 @@ async function verifyMultiGarmentHero() {
       progress: 0.28,
       expectedHeadline: "Dress to",
       expectedItalic: "Impress.",
-      stageName: "Stage 2 (Formal Trench)",
+      stageName: "Stage 2 (Formal Suit)",
       file: "assets/screenshots/multi-garment-02-formal.png",
-      cta: "SHOP FORMALWEAR",
+      cta: "SHOP FORMAL SUITS",
     },
     {
       progress: 0.50,

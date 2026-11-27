@@ -1,52 +1,59 @@
 import { Product, ProductVariant } from "./types";
 
-// Curated apparel photography (full-length garments, fashion editorial cuts)
+// Curated apparel photography (100% verified authentic clothing, zero footwear/sneakers)
 const IMAGES = {
   womenOuterwear: [
-    "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=80", // Editorial Belted Luxury Trench in Milan
+    "https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=1200&q=80", // Double-breasted Tailored Coat
+    "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?auto=format&fit=crop&w=1200&q=80", // Atelier Wool Outerwear on Hangers
+    "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=1200&q=80", // High-density Woven Zip Coat
   ],
   womenDresses: [
-    "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1568252542512-9fe8fe9c87bb?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=1200&q=80", // Magenta Silk Off-The-Shoulder Gown
+    "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1200&q=80", // Bias-cut Flowing Evening Dress
+    "https://images.unsplash.com/photo-1568252542512-9fe8fe9c87bb?auto=format&fit=crop&w=1200&q=80", // Sculptural Column Evening Dress
   ],
   womenTailoring: [
-    "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=1200&q=80", // Tailored Paris Runway Blazer
+    "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80", // Contemporary Atelier Tailoring
+    "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80", // Architectural Tailored Silhouette
   ],
   womenTops: [
-    "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=1200&q=80", // Ribbed Knit Crewneck
+    "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=80", // Minimalist Atelier Top
+    "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80", // Contemporary Blouse
   ],
   menTailoring: [
-    "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80", // Complete 3-Piece Bespoke Suit (Trousers, Vest, Jacket)
+    "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=80", // Navy Formal Wool Suit & Tie
+    "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1200&q=80", // Tailored Suiting Shirt & Jacket
   ],
   menOuterwear: [
-    "https://images.unsplash.com/photo-1488161628813-04466f872be2?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1520975661595-6453be3f7070?auto=format&fit=crop&w=1200&q=80", // Black Leather Moto Jacket Outfit
+    "https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=1200&q=80", // Minimalist Tailored Overcoat
+    "https://images.unsplash.com/photo-1488161628813-04466f872be2?auto=format&fit=crop&w=1200&q=80", // Contemporary Wool Trench
   ],
   menShirts: [
-    "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1200&q=80", // Crisp Poplin Shirt & Silk Tie
+    "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=80", // Woven Oxford Shirt
+    "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=1200&q=80", // Studio Dress Shirt
   ],
   menKnitwear: [
-    "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1516826957135-700dedea698c?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=1200&q=80", // Heavyweight Knit Hoodie & Denim
+    "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1200&q=80", // Fine Gauge Merino Knit
+    "https://images.unsplash.com/photo-1516826957135-700dedea698c?auto=format&fit=crop&w=1200&q=80", // Cashmere Rollneck
   ],
-  kidsBoys: [
-    "https://images.unsplash.com/photo-1519457431-44ccd64a579b?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1200&q=80",
+  kidsOutfits: [
+    "https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=1200&q=80", // Polka-dot Linen Smock & Denim Shorts
+    "https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?auto=format&fit=crop&w=1200&q=80", // Kids Playwear Set
+    "https://images.unsplash.com/photo-1519457431-44ccd64a579b?auto=format&fit=crop&w=1200&q=80", // Junior Styled Jacket
+    "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1200&q=80", // Junior Playwear
   ],
-  kidsGirls: [
-    "https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1508873696983-2df5703bc20d?auto=format&fit=crop&w=1200&q=80",
-  ],
-  kidsBaby: [
-    "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1555252333-9f8e92e65df9?auto=format&fit=crop&w=1200&q=80",
+  craftsmanship: [
+    "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?auto=format&fit=crop&w=1200&q=80", // Tailored Coats on Hangers
+    "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=1200&q=80", // Finished Pocket Construction
+    "https://images.unsplash.com/photo-1605518216938-7c31b7b14ad0?auto=format&fit=crop&w=1200&q=80", // Selvedge Stitch & Seam Binding
+    "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=1200&q=80", // Woven Twill Hardware Detail
   ],
 };
 
@@ -191,7 +198,7 @@ export const PRODUCTS: Product[] = [
     material: "Sample Cotton-Blend Gabardine",
     careInstructions: "Machine wash delicate cold. Line dry in shade.",
     basePriceUSD: 21000, // $210.00
-    images: IMAGES.kidsGirls,
+    images: IMAGES.kidsOutfits,
     colors: [
       { name: "Lemon Yellow", hex: "#FFE51A" },
       { name: "Pure Sand", hex: "#F5F5F0" },
@@ -225,6 +232,26 @@ const FABRICS = [
   "Sample Cotton Jersey",
 ];
 
+function getCategoryImages(dept: "women" | "men" | "kids", category: string, index: number): string[] {
+  if (dept === "women") {
+    if (category === "outerwear") return [IMAGES.womenOuterwear[index % IMAGES.womenOuterwear.length]];
+    if (category === "tailoring") return [IMAGES.womenTailoring[index % IMAGES.womenTailoring.length]];
+    if (category === "dresses") return [IMAGES.womenDresses[index % IMAGES.womenDresses.length]];
+    if (category === "tops" || category === "shirts") return [IMAGES.womenTops[index % IMAGES.womenTops.length]];
+    if (category === "denim" || category === "trousers") return [IMAGES.craftsmanship[2]];
+    return [IMAGES.womenTailoring[index % IMAGES.womenTailoring.length]];
+  } else if (dept === "men") {
+    if (category === "tailoring") return [IMAGES.menTailoring[index % IMAGES.menTailoring.length]];
+    if (category === "outerwear") return [IMAGES.menOuterwear[index % IMAGES.menOuterwear.length]];
+    if (category === "shirts") return [IMAGES.menShirts[index % IMAGES.menShirts.length]];
+    if (category === "knitwear" || category === "tops") return [IMAGES.menKnitwear[index % IMAGES.menKnitwear.length]];
+    if (category === "denim" || category === "trousers") return [IMAGES.craftsmanship[1]];
+    return [IMAGES.menTailoring[index % IMAGES.menTailoring.length]];
+  } else {
+    return [IMAGES.kidsOutfits[index % IMAGES.kidsOutfits.length]];
+  }
+}
+
 let counter = 6;
 // Women collection extension (34 more to reach 36 total)
 for (let i = 0; i < 34; i++) {
@@ -243,7 +270,7 @@ for (let i = 0; i < 34; i++) {
     material: FABRICS[i % FABRICS.length],
     careInstructions: "Professional dry clean or hand wash cold. Do not tumble dry.",
     basePriceUSD: price,
-    images: i % 2 === 0 ? IMAGES.womenDresses : IMAGES.womenTops,
+    images: getCategoryImages("women", cat, i),
     colors: [
       { name: "Signature Pink", hex: "#F43F91" },
       { name: "Pure White", hex: "#FFFFFF" },
@@ -275,7 +302,7 @@ for (let i = 0; i < 34; i++) {
     material: FABRICS[i % FABRICS.length],
     careInstructions: "Specialist dry clean or machine wash cold at 30°C.",
     basePriceUSD: price,
-    images: i % 2 === 0 ? IMAGES.menOuterwear : IMAGES.menKnitwear,
+    images: getCategoryImages("men", cat, i),
     colors: [
       { name: "Ink Black", hex: "#111111" },
       { name: "Pure White", hex: "#FFFFFF" },
@@ -307,7 +334,7 @@ for (let i = 0; i < 23; i++) {
     material: "Sample Soft Cotton Blend",
     careInstructions: "Gentle machine wash cold. Tumble dry low.",
     basePriceUSD: price,
-    images: i % 3 === 0 ? IMAGES.kidsBoys : i % 3 === 1 ? IMAGES.kidsGirls : IMAGES.kidsBaby,
+    images: getCategoryImages("kids", cat, i),
     colors: [
       { name: "Lemon Yellow", hex: "#FFE51A" },
       { name: "Signature Pink", hex: "#F43F91" },

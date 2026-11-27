@@ -25,7 +25,7 @@ const PERSPECTIVES: CraftsmanshipAngle[] = [
     headline: "Precision Form Meets Fluid Kinetic Drape",
     description:
       "Engineered with structured raglan sleeves, crisp storm flaps, and deliberate geometric proportion. Designed to hold shape while moving effortlessly.",
-    image: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1200&q=85",
+    image: "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?auto=format&fit=crop&w=1200&q=85",
     macroZoom: "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1200&q=85",
     details: ["Structured Raglan Construction", "Unlined Breathable Architecture", "Precision Storm Flap Draping"],
   },
@@ -36,8 +36,8 @@ const PERSPECTIVES: CraftsmanshipAngle[] = [
     headline: "Deliberate Color-Blocked Interior Seam Architecture",
     description:
       "Every interior seam is bound with signature Lemon Yellow cotton piping. A discrete mark of atelier craftsmanship visible only to the wearer.",
-    image: "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1200&q=85",
-    macroZoom: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=85",
+    image: "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=1200&q=85",
+    macroZoom: "https://images.unsplash.com/photo-1605518216938-7c31b7b14ad0?auto=format&fit=crop&w=1200&q=85",
     details: ["Hand-Finished Seam Bindings", "Signature Lemon Accent Detailing", "Reinforced Stress Points"],
   },
   {
@@ -47,8 +47,8 @@ const PERSPECTIVES: CraftsmanshipAngle[] = [
     headline: "High-Density Woven Twill with Natural Luster",
     description:
       "Selected for weight, hand-feel, and graceful aging. High-density yarns resist creasing while maintaining a soft, luminous drape under natural light.",
-    image: "https://images.unsplash.com/photo-1617127365659-c47fa864d8bc?auto=format&fit=crop&w=1200&q=85",
-    macroZoom: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=85",
+    image: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=1200&q=85",
+    macroZoom: "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1200&q=85",
     details: ["High-Density Yarn Count", "Wrinkle-Resistant Memory Weave", "Refined Subtle Sheen"],
   },
 ];

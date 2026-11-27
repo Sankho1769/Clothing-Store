@@ -108,22 +108,22 @@ export const GARMENT_STAGES: GarmentStageConfig[] = [
       rotationSpeed: 1.0,
     },
   },
-  // Stage 2: Dress to Impress (Sartorial Formal Suiting & Trench)
+  // Stage 2: Dress to Impress (Complete Men's Formal Suit & Trousers)
   {
     id: "dress-to-impress",
     stageIndex: 1,
     stageNumber: "02",
-    categoryTag: "MEN'S SARTORIAL • FORMAL TAILORING",
+    categoryTag: "MEN'S SARTORIAL • COMPLETE FORMAL SUITING",
     headline: "Dress to",
     italicWord: "Impress.",
-    subheadline: "Sartorial Suiting & Architectural Trench Coat",
+    subheadline: "Complete Men's Formal Suit & Tailored Trousers",
     description:
-      "Double-faced virgin wool and sharp architectural lapels cut for commanding presence, immaculate drape, and timeless formal refinement.",
+      "Two-piece virgin wool suiting with sharp peak lapels and tailored pressed trousers cut for commanding poise, immaculate drape, and timeless formal refinement.",
     department: "men",
-    ctaText: "SHOP FORMALWEAR",
+    ctaText: "SHOP FORMAL SUITS",
     ctaHref: "/shop?category=tailoring&department=men",
-    modelFile: "/models/clothing_trenchcoat.glb",
-    baseScale: 0.78,
+    modelFile: "/models/clothing_formal_suit.glb",
+    baseScale: 1.05,
     baseColorHex: "#1E242B",
     bgWash: "bg-[#F1F5F9]",
     accentBadge: "bg-slate-900 text-white",
@@ -154,7 +154,7 @@ export const GARMENT_STAGES: GarmentStageConfig[] = [
     ctaText: "SHOP PARTY DRESSES",
     ctaHref: "/shop?category=dresses&department=women",
     modelFile: "/models/clothing_dress.glb",
-    baseScale: 1.15,
+    baseScale: 1.20,
     baseColorHex: "#FFE51A",
     bgWash: "bg-[#FEFCE8]",
     accentBadge: "bg-brand-lemon text-brand-black",
@@ -170,7 +170,7 @@ export const GARMENT_STAGES: GarmentStageConfig[] = [
       rotationSpeed: 1.1,
     },
   },
-  // Stage 4: Style Without Rules (Contemporary Streetwear Hoodie)
+  // Stage 4: Style Without Rules (Coordinated Streetwear Hoodie & Denim)
   {
     id: "style-without-rules",
     stageIndex: 3,
@@ -178,14 +178,14 @@ export const GARMENT_STAGES: GarmentStageConfig[] = [
     categoryTag: "CONTEMPORARY STREETWEAR • RELAXED FIT",
     headline: "Style Without",
     italicWord: "Rules.",
-    subheadline: "Heavyweight Streetwear & Oversized Hoodies",
+    subheadline: "Coordinated Boxy Hoodie & Relaxed Denim",
     description:
-      "Engineered 480gsm organic cotton loopback with drop-shoulder ease, custom gunmetal eyelets, and uncompromising urban posture.",
+      "Engineered 480gsm organic cotton loopback with drop-shoulder ease paired with relaxed straight-leg denim for uncompromising urban posture.",
     department: "all",
     ctaText: "SHOP STREETWEAR",
     ctaHref: "/shop?category=outerwear",
-    modelFile: "/models/clothing_hoodie.glb",
-    baseScale: 1.50,
+    modelFile: "/models/clothing_streetwear_outfit.glb",
+    baseScale: 1.05,
     baseColorHex: "#475569",
     bgWash: "bg-[#FAF5FF]",
     accentBadge: "bg-purple-900 text-white",
@@ -201,7 +201,7 @@ export const GARMENT_STAGES: GarmentStageConfig[] = [
       rotationSpeed: 1.3,
     },
   },
-  // Stage 5: Style for Everyone (Kids' Atelier & Family Luxury)
+  // Stage 5: Style for Everyone (Junior Coordinated Tee & Shorts)
   {
     id: "style-for-everyone",
     stageIndex: 4,
@@ -209,14 +209,14 @@ export const GARMENT_STAGES: GarmentStageConfig[] = [
     categoryTag: "JUNIOR ATELIER • FAMILY LUXURY",
     headline: "Style for",
     italicWord: "Everyone.",
-    subheadline: "Junior Atelier & Complete Family Wardrobe",
+    subheadline: "Junior Coordinated Tee & Playwear Shorts",
     description:
       "Breathable organic cotton essentials and weather-ready playwear tailored for active comfort, resilience, and uninhibited everyday joy.",
     department: "kids",
     ctaText: "SHOP KIDS",
     ctaHref: "/shop?department=kids",
-    modelFile: "/models/clothing_tshirt.glb",
-    baseScale: 1.65,
+    modelFile: "/models/clothing_kids_outfit.glb",
+    baseScale: 1.30,
     baseColorHex: "#F43F91",
     bgWash: "bg-[#FFFBEB]",
     accentBadge: "bg-amber-500 text-white",
@@ -309,7 +309,7 @@ export interface GarmentPose {
 }
 
 export const HERO_KEYFRAMES: GarmentPose[] = [
-  // 0% — Stage 1: Everyday Elegance (Blazer, Left 38% screen width)
+  // 0% — Stage 1: Everyday Elegance (Blazer, Left Zone anchor x = -1.35)
   {
     scrollProgress: 0.0,
     stage: 0,
@@ -339,13 +339,13 @@ export const HERO_KEYFRAMES: GarmentPose[] = [
     bgWash: "bg-[#FFF0F6]",
     stageLabel: "01 ELEGANCE",
   },
-  // 20% — Transition to Stage 2 (Dress to Impress: Formal Trench)
+  // 20% — Transition to Stage 2 (Dress to Impress: Complete Men's Formal Suit)
   {
     scrollProgress: 0.20,
     stage: 1,
-    x: -0.15,
-    y: 0.10, // Arc lift
-    z: 0.05,
+    x: -1.32,
+    y: 0.04, // Arc lift
+    z: 0.02,
     rotX: -0.02,
     rotY: 1.57, // 90° profile
     rotZ: -0.01,
@@ -354,12 +354,12 @@ export const HERO_KEYFRAMES: GarmentPose[] = [
     bgWash: "bg-[#F1F5F9]",
     stageLabel: "02 FORMAL",
   },
-  // 30% — Stage 2: Symmetrical tailoring settling on the right
+  // 30% — Stage 2: Complete suiting settling in left zone with 180° back drape
   {
     scrollProgress: 0.30,
     stage: 1,
-    x: 1.20,
-    y: 0.02,
+    x: -1.35,
+    y: 0.0,
     z: 0.0,
     rotX: 0.02,
     rotY: 3.14, // 180° back drape
@@ -373,9 +373,9 @@ export const HERO_KEYFRAMES: GarmentPose[] = [
   {
     scrollProgress: 0.40,
     stage: 2,
-    x: 0.65,
-    y: 0.06,
-    z: 0.05,
+    x: -1.30,
+    y: 0.03,
+    z: 0.03,
     rotX: 0.03,
     rotY: 4.10,
     rotZ: 0.02,
@@ -384,11 +384,11 @@ export const HERO_KEYFRAMES: GarmentPose[] = [
     bgWash: "bg-[#FEFCE8]",
     stageLabel: "03 OCCASION",
   },
-  // 50% — Stage 3: Flowing silk gown with radiant Lemon Gold wash
+  // 50% — Stage 3: Flowing silk gown with radiant Lemon Gold wash in left zone
   {
     scrollProgress: 0.50,
     stage: 2,
-    x: 1.25,
+    x: -1.35,
     y: 0.0,
     z: 0.0,
     rotX: 0.04,
@@ -399,13 +399,13 @@ export const HERO_KEYFRAMES: GarmentPose[] = [
     bgWash: "bg-[#FEFCE8]",
     stageLabel: "03 OCCASION",
   },
-  // 60% — Transition to Stage 4 (Style Without Rules: Streetwear Hoodie)
+  // 60% — Transition to Stage 4 (Style Without Rules: Coordinated Streetwear)
   {
     scrollProgress: 0.60,
     stage: 3,
-    x: 0.0,
-    y: 0.08,
-    z: 0.08,
+    x: -1.38,
+    y: 0.04,
+    z: 0.04,
     rotX: -0.03,
     rotY: 5.80,
     rotZ: -0.02,
@@ -414,11 +414,11 @@ export const HERO_KEYFRAMES: GarmentPose[] = [
     bgWash: "bg-[#FAF5FF]",
     stageLabel: "04 STREETWEAR",
   },
-  // 70% — Stage 4: Snappy urban streetwear settled on left flank
+  // 70% — Stage 4: Snappy urban streetwear settled in left zone
   {
     scrollProgress: 0.70,
     stage: 3,
-    x: -1.15,
+    x: -1.35,
     y: 0.0,
     z: 0.0,
     rotX: 0.05,
@@ -429,13 +429,13 @@ export const HERO_KEYFRAMES: GarmentPose[] = [
     bgWash: "bg-[#FAF5FF]",
     stageLabel: "04 STREETWEAR",
   },
-  // 80% — Transition to Stage 5 (Style for Everyone: Kids' Atelier)
+  // 80% — Transition to Stage 5 (Style for Everyone: Kids' Coordinated Outfit)
   {
     scrollProgress: 0.80,
     stage: 4,
-    x: -0.35,
-    y: 0.04,
-    z: 0.05,
+    x: -1.32,
+    y: 0.02,
+    z: 0.02,
     rotX: 0.02,
     rotY: 7.20,
     rotZ: 0.0,
@@ -444,12 +444,12 @@ export const HERO_KEYFRAMES: GarmentPose[] = [
     bgWash: "bg-[#FFFBEB]",
     stageLabel: "05 EVERYONE",
   },
-  // 90% — Stage 5: Centered family luxury and multi-department preview
+  // 90% — Stage 5: Junior atelier family luxury preview in left zone
   {
     scrollProgress: 0.90,
     stage: 4,
-    x: 0.0,
-    y: -0.05,
+    x: -1.35,
+    y: -0.02,
     z: 0.0,
     rotX: 0.02,
     rotY: 7.85,
@@ -463,11 +463,11 @@ export const HERO_KEYFRAMES: GarmentPose[] = [
   {
     scrollProgress: 1.0,
     stage: 4,
-    x: 0.0,
+    x: -1.35,
     y: 0.0,
     z: 0.0,
     rotX: 0.0,
-    rotY: 0.0,
+    rotY: 8.40,
     rotZ: 0.0,
     scale: 1.65,
     colorHex: "#F43F91",
@@ -513,14 +513,14 @@ export function interpolateHeroKeyframes(
   let rotZ = lerp(k1.rotZ, k2.rotZ);
   let scale = lerp(k1.scale, k2.scale);
 
-  // Responsive device adjustments
+  // Responsive device adjustments: strict vertical split on mobile, clear margin on tablet
   if (isMobile) {
-    x = 0; // Centered on mobile
-    scale = scale * 0.82;
-    y = y * 0.5 + 0.15;
+    x = 0; // Centered horizontally in top stage
+    scale = scale * 0.72;
+    y = y * 0.4 + 0.48; // Lifted into top half of viewport
   } else if (isTablet) {
-    x = x * 0.65;
-    scale = scale * 0.88;
+    x = -0.95; // Left flank on tablet
+    scale = scale * 0.82;
   }
 
   return {

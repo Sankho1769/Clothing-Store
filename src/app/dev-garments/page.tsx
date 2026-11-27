@@ -31,13 +31,13 @@ const GARMENTS: GarmentConfig[] = [
   },
   {
     id: "formal",
-    name: "Premium Men's Trench Suit",
-    category: "Men's Suiting",
-    modelUrl: "/models/clothing_trenchcoat.glb",
-    defaultColor: "#2B2D42",
-    defaultRoughness: 0.55,
-    defaultMetalness: 0.15,
-    cameraDistance: 2.2,
+    name: "Complete Men's Formal Suit (Jacket & Trousers)",
+    category: "Men's Tailoring",
+    modelUrl: "/models/clothing_formal_suit.glb",
+    defaultColor: "#1E242B",
+    defaultRoughness: 0.74,
+    defaultMetalness: 0.05,
+    cameraDistance: 2.1,
     cameraTargetY: 0,
   },
   {
@@ -45,32 +45,43 @@ const GARMENTS: GarmentConfig[] = [
     name: "Silk Evening Party Dress",
     category: "Evening & Occasion",
     modelUrl: "/models/clothing_dress.glb",
-    defaultColor: "#1B4332",
-    defaultRoughness: 0.45,
-    defaultMetalness: 0.25,
+    defaultColor: "#FFE51A",
+    defaultRoughness: 0.5,
+    defaultMetalness: 0.1,
     cameraDistance: 1.8,
     cameraTargetY: 0,
   },
   {
     id: "streetwear",
-    name: "Streetwear Oversized Hoodie",
+    name: "Streetwear Outfit (Boxy Hoodie & Denim)",
     category: "Modern Casual",
-    modelUrl: "/models/clothing_hoodie.glb",
-    defaultColor: "#8D99AE",
+    modelUrl: "/models/clothing_streetwear_outfit.glb",
+    defaultColor: "#475569",
+    defaultRoughness: 0.85,
+    defaultMetalness: 0.05,
+    cameraDistance: 2.1,
+    cameraTargetY: 0,
+  },
+  {
+    id: "kids",
+    name: "Kids Coordinated Outfit (Tee & Shorts)",
+    category: "Kids Atelier",
+    modelUrl: "/models/clothing_kids_outfit.glb",
+    defaultColor: "#F43F91",
     defaultRoughness: 0.8,
     defaultMetalness: 0.05,
     cameraDistance: 1.6,
     cameraTargetY: 0,
   },
   {
-    id: "kids",
-    name: "Kids Junior Fashion Tee",
-    category: "Kids & Youth",
-    modelUrl: "/models/clothing_tshirt.glb",
-    defaultColor: "#E07A5F",
-    defaultRoughness: 0.7,
-    defaultMetalness: 0.05,
-    cameraDistance: 1.4,
+    id: "trench",
+    name: "Classic Belted Trench Coat",
+    category: "Outerwear Collection",
+    modelUrl: "/models/clothing_trenchcoat.glb",
+    defaultColor: "#2B2D42",
+    defaultRoughness: 0.55,
+    defaultMetalness: 0.15,
+    cameraDistance: 2.2,
     cameraTargetY: 0,
   },
   {
@@ -246,27 +257,37 @@ export default function DevGarmentsPage() {
           pivot.remove(pivot.children[0]);
         }
 
-        let targetMesh: THREE.Mesh | null = null;
-        gltf.scene.traverse((child) => {
-          if (!targetMesh && (child as THREE.Mesh).isMesh) {
-            targetMesh = child as THREE.Mesh;
+        const sceneClone = gltf.scene.clone(true);
+        const meshes: THREE.Mesh[] = [];
+        let totalVerts = 0;
+        let totalTris = 0;
+
+        sceneClone.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const m = child as THREE.Mesh;
+            m.castShadow = true;
+            m.receiveShadow = true;
+            const geom = m.geometry;
+            const vertCount = geom.attributes.position ? geom.attributes.position.count : 0;
+            const triCount = geom.index ? geom.index.count / 3 : vertCount / 3;
+            totalVerts += vertCount;
+            totalTris += Math.round(triCount);
+            meshes.push(m);
           }
         });
 
-        if (!targetMesh) {
+        if (meshes.length === 0) {
           setMetrics((prev) => ({ ...prev, status: "Error: No mesh found in GLB" }));
           return;
         }
 
-        const mesh = targetMesh as THREE.Mesh;
-        const geom = mesh.geometry.clone();
-        geom.center();
-        geom.computeVertexNormals();
-        geom.computeBoundingBox();
-
-        const bbox = geom.boundingBox!;
+        // Center entire scene object
+        const box = new THREE.Box3().setFromObject(sceneClone);
+        const center = new THREE.Vector3();
         const size = new THREE.Vector3();
-        bbox.getSize(size);
+        box.getCenter(center);
+        box.getSize(size);
+        sceneClone.position.sub(center);
 
         const material = new THREE.MeshStandardMaterial({
           color: new THREE.Color(activeGarment.defaultColor),
@@ -276,26 +297,25 @@ export default function DevGarmentsPage() {
           side: THREE.DoubleSide,
         });
 
-        const newMesh = new THREE.Mesh(geom, material);
-        newMesh.name = activeGarment.id + "-mesh";
-        garmentMeshRef.current = newMesh;
-        pivot.add(newMesh);
-        pivot.rotation.y = currentAngle;
+        meshes.forEach((m) => {
+          m.material = material;
+        });
 
-        const vertCount = geom.attributes.position ? geom.attributes.position.count : 0;
-        const triCount = geom.index ? geom.index.count / 3 : vertCount / 3;
+        garmentMeshRef.current = meshes[0];
+        pivot.add(sceneClone);
+        pivot.rotation.y = currentAngle;
 
         setMetrics({
           status: "Verified & Rendered",
           loadTimeMs: Math.round(loadDuration),
-          vertices: vertCount,
-          triangles: Math.round(triCount),
+          vertices: totalVerts,
+          triangles: totalTris,
           bbox: {
             x: parseFloat(size.x.toFixed(3)),
             y: parseFloat(size.y.toFixed(3)),
             z: parseFloat(size.z.toFixed(3)),
           },
-          meshName: mesh.name || activeGarment.id,
+          meshName: meshes.map((m) => m.name || "mesh").join(" + ") || activeGarment.id,
         });
       },
       undefined,
@@ -307,17 +327,21 @@ export default function DevGarmentsPage() {
     );
   }, [selectedGarmentId]);
 
-  // Update Material Properties dynamically
+  // Update Material Properties dynamically across all meshes
   useEffect(() => {
-    if (garmentMeshRef.current) {
-      const mat = garmentMeshRef.current.material as THREE.MeshStandardMaterial;
-      if (mat) {
-        mat.color.set(currentColor);
-        mat.roughness = roughness;
-        mat.metalness = metalness;
-        mat.wireframe = wireframe;
-        mat.needsUpdate = true;
-      }
+    if (garmentPivotRef.current) {
+      garmentPivotRef.current.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (mat) {
+            mat.color.set(currentColor);
+            mat.roughness = roughness;
+            mat.metalness = metalness;
+            mat.wireframe = wireframe;
+            mat.needsUpdate = true;
+          }
+        }
+      });
     }
   }, [currentColor, roughness, metalness, wireframe]);
 

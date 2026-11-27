@@ -34,11 +34,11 @@ The digital flagship bridges high-editorial fashion art direction and reference-
 A continuous, scroll-controlled 3D garment runway experience situated in the main homepage hero:
 - **Multi-Garment Architecture:** Rather than rotating a single piece, the hero seamlessly transitions across 5 distinct clothing archetypes representing Women, Men, and Kids.
 - **Configurable Garment Registry:** Configured in `src/lib/motion/motion-tokens.ts` (`GARMENT_STAGES`), allowing seasonal campaigns to introduce new outfits without modifying core WebGL shaders or animation hooks:
-  1. *Stage 1 (Everyday Elegance)*: Contemporary tailored blazer (`clothing_jacket.glb`), subtle anticipation, matte twill drape. Direct CTA: "Shop Blazers" (`/shop?category=tailoring&department=women`).
-  2. *Stage 2 (Dress to Impress)*: Sartorial formal suiting & trench coat (`clothing_trenchcoat.glb`), worsted wool structure, slate background wash (`#F1F5F9`). Direct CTA: "Shop Formalwear" (`/shop?category=tailoring&department=men`).
+  1. *Stage 1 (Everyday Elegance)*: Contemporary designer blazer (`clothing_jacket.glb`), subtle anticipation, matte twill drape. Direct CTA: "Shop Blazers" (`/shop?category=tailoring&department=women`).
+  2. *Stage 2 (Dress to Impress)*: Complete men's formal suit with matching tailored suiting trousers (`clothing_formal_suit.glb`), virgin wool structure, slate background wash (`#F1F5F9`). Direct CTA: "Shop Formal Suits" (`/shop?category=tailoring&department=men`).
   3. *Stage 3 (Made for the Occasion)*: Flowing silk evening gown & party dress (`clothing_dress.glb`), dynamic hem sway responding to scroll velocity, Lemon Gold background wash (`#FEFCE8`). Direct CTA: "Shop Party Dresses" (`/shop?category=dresses&department=women`).
-  4. *Stage 4 (Style Without Rules)*: Heavyweight streetwear hoodie (`clothing_hoodie.glb`), dense loopback fleece, snappy urban cadence, lilac tint wash (`#FAF5FF`). Direct CTA: "Shop Streetwear" (`/shop?category=outerwear`).
-  5. *Stage 5 (Style for Everyone)*: Kids' junior playwear (`clothing_tshirt.glb`), pastel pink/lemon, joyful buoyant bounce, releasing into full multi-department shopping actions.
+  4. *Stage 4 (Style Without Rules)*: Coordinated streetwear outfit with boxy hoodie & relaxed denim jeans (`clothing_streetwear_outfit.glb`), dense loopback fleece, snappy urban cadence, lilac tint wash (`#FAF5FF`). Direct CTA: "Shop Streetwear" (`/shop?category=outerwear`).
+  5. *Stage 5 (Style for Everyone)*: Junior coordinated outfit with tee & playwear shorts (`clothing_kids_outfit.glb`), pastel pink/lemon, joyful buoyant bounce, releasing into full multi-department shopping actions.
 - **Progressive Asset Loading:** Isolates models inside per-mesh Suspense boundaries and employs deferred predictive preloading (`useGLTF.preload` after initial frame settlement) preventing network bottlenecks during initial page load.
 - **Continuous Opacity Crossfade Matrix:** Guaranteed smooth blending ($\sum \alpha = 1.0$) between adjacent garments with continuous rotational continuity, avoiding vertex interpolation artifacts.
 

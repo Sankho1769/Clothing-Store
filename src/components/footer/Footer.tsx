@@ -130,8 +130,8 @@ export function Footer() {
         </div>
 
         {/* Oversized Signature Brand Wordmark Finishing Element */}
-        <div className="pt-6 pb-6 select-none pointer-events-none text-center overflow-hidden">
-          <span className="font-serif text-[12vw] font-black tracking-tight leading-none text-neutral-700/90 uppercase block whitespace-nowrap">
+        <div className="pt-8 pb-4 select-none pointer-events-none text-center overflow-hidden w-full">
+          <span className="font-serif text-[clamp(2.5rem,10.5vw,7.8rem)] font-black tracking-tight leading-tight text-neutral-700 uppercase block whitespace-nowrap px-2">
             PINK &amp; LEMON
           </span>
         </div>

@@ -39,11 +39,11 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 - **Positioning & Integration:** The refined 3D runway experience is integrated directly into the homepage hero as the signature visual identity of Pink & Lemon across Women, Men, and Kids.
 - **Configurable Multi-Garment Registry:** Configured in `src/lib/motion/motion-tokens.ts` (`GARMENT_STAGES`), enabling seamless addition and modification of seasonal garment collections without rebuilding WebGL animation logic.
 - **5-Stage Runway Campaign Sequence:**
-  1. *Stage 1 (0–20% Progress)*: Contemporary Tailored Blazer (`clothing_jacket.glb`), subtle breathing float, front 3/4 baseline. Shopping CTA: "Shop Blazers" (`/shop?category=tailoring&department=women`).
-  2. *Stage 2 (20–40% Progress)*: Sartorial Formal Trench Coat (`clothing_trenchcoat.glb`), worsted suiting gabardine, slate backdrop (`#F1F5F9`). Shopping CTA: "Shop Formalwear" (`/shop?category=tailoring&department=men`).
+  1. *Stage 1 (0–20% Progress)*: Contemporary Designer Blazer (`clothing_jacket.glb`), subtle breathing float, front 3/4 baseline. Shopping CTA: "Shop Blazers" (`/shop?category=tailoring&department=women`).
+  2. *Stage 2 (20–40% Progress)*: Complete Men's Formal Suit with Jacket & Trousers (`clothing_formal_suit.glb`), virgin suiting wool, slate backdrop (`#F1F5F9`). Shopping CTA: "Shop Formal Suits" (`/shop?category=tailoring&department=men`).
   3. *Stage 3 (40–60% Progress)*: Flowing Silk Evening Gown (`clothing_dress.glb`), dynamic hem sway responding to scroll acceleration, Lemon Gold backdrop (`#FEFCE8`). Shopping CTA: "Shop Party Dresses" (`/shop?category=dresses&department=women`).
-  4. *Stage 4 (60–80% Progress)*: Heavyweight Streetwear Hoodie (`clothing_hoodie.glb`), loopback cotton fleece, snappy urban cadence, soft lilac wash (`#FAF5FF`). Shopping CTA: "Shop Streetwear" (`/shop?category=outerwear`).
-  5. *Stage 5 (80–100% Progress)*: Junior Playwear & Kids Fashion (`clothing_tshirt.glb`), pastel pink/lemon, joyful buoyant float, revealing multi-department shopping portals for Women, Men, and Kids.
+  4. *Stage 4 (60–80% Progress)*: Coordinated Streetwear Outfit with Hoodie & Denim Jeans (`clothing_streetwear_outfit.glb`), loopback cotton fleece, snappy urban cadence, soft lilac wash (`#FAF5FF`). Shopping CTA: "Shop Streetwear" (`/shop?category=outerwear`).
+  5. *Stage 5 (80–100% Progress)*: Junior Coordinated Playwear with Tee & Shorts (`clothing_kids_outfit.glb`), pastel pink/lemon, joyful buoyant float, revealing multi-department shopping portals for Women, Men, and Kids.
 - **Clean Static Mesh Topology:** All 5 models are baked as clean static `Mesh` objects with 0 bones, 0 morph targets, centered bounding boxes at origin, and standardized PBR fabric materials — loading in <85ms.
 - **Zero-Empty-Hero Crossfading Guarantee:** High-resolution photographic fallback posters (`STAGE_FALLBACK_IMAGES`) remain 100% opaque until the 3D model geometry has mounted and rendered its initial frame.
 

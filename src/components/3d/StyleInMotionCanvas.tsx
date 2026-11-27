@@ -271,10 +271,10 @@ export function StyleInMotionCanvas({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const preloadTimer = setTimeout(() => {
-      useGLTF.preload("/models/clothing_trenchcoat.glb");
+      useGLTF.preload("/models/clothing_formal_suit.glb");
       useGLTF.preload("/models/clothing_dress.glb");
-      useGLTF.preload("/models/clothing_hoodie.glb");
-      useGLTF.preload("/models/clothing_tshirt.glb");
+      useGLTF.preload("/models/clothing_streetwear_outfit.glb");
+      useGLTF.preload("/models/clothing_kids_outfit.glb");
     }, 1200);
 
     return () => clearTimeout(preloadTimer);
