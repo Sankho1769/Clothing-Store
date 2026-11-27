@@ -44,6 +44,14 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
   3. *Stage 3 (40–60% Progress)*: Flowing Silk Evening Gown (`clothing_dress.glb`), dynamic hem sway responding to scroll acceleration, Lemon Gold backdrop (`#FEFCE8`). Shopping CTA: "Shop Party Dresses" (`/shop?category=dresses&department=women`).
   4. *Stage 4 (60–80% Progress)*: Heavyweight Streetwear Hoodie (`clothing_hoodie.glb`), loopback cotton fleece, snappy urban cadence, soft lilac wash (`#FAF5FF`). Shopping CTA: "Shop Streetwear" (`/shop?category=outerwear`).
   5. *Stage 5 (80–100% Progress)*: Junior Playwear & Kids Fashion (`clothing_tshirt.glb`), pastel pink/lemon, joyful buoyant float, revealing multi-department shopping portals for Women, Men, and Kids.
+- **Clean Static Mesh Topology:** All 5 models are baked as clean static `Mesh` objects with 0 bones, 0 morph targets, centered bounding boxes at origin, and standardized PBR fabric materials — loading in <85ms.
+- **Zero-Empty-Hero Crossfading Guarantee:** High-resolution photographic fallback posters (`STAGE_FALLBACK_IMAGES`) remain 100% opaque until the 3D model geometry has mounted and rendered its initial frame.
+
+### `REQ-3D-DEV-01`: Development-Only 3D Garment Verification Lab (`/dev-garments`)
+- Standalone client inspection tool allowing independent verification of each 3D garment archetype before runtime stage composition.
+- Supports 5 fixed angle inspection checkpoints: Front (0°), 3/4 (45°), Side (90°), Back (180°), Side (270°).
+- Interactive material testing: Live colorway swatches, roughness/metalness sliders, and wireframe toggle.
+- Diagnostic telemetry: Real-time display of vertex count, triangle count, physical bounding box dimensions (W×H×D in meters), and asset load latency.
 - **Progressive Asset Loading:** Isolates models inside per-mesh `<React.Suspense>` boundaries and utilizes predictive delayed preloading (`useGLTF.preload` after initial frame settlement) preventing network bottlenecks during initial page load.
 - **Continuous Opacity Crossfade Matrix:** Rotation-matched continuous opacity crossfading ($\sum \alpha = 1.0$) between adjacent models with zero vertex interpolation distortion.
 - **Centralized Motion Design System (10 Principles):** Defined in `src/lib/motion/motion-tokens.ts`:
@@ -162,6 +170,7 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 | Req ID | Requirement Summary | Verification Method | Status |
 | :--- | :--- | :--- | :---: |
 | `REQ-HERO-01` | Signature 3D Fashion Hero & Motion System (10 Principles) | Playwright E2E (`storefront.spec.ts:32-72`) | **VERIFIED (100%)** |
+| `REQ-3D-DEV-01` | Development 3D Garment Verification Lab (`/dev-garments`) | Playwright Verification (`tests/verify-all-dev-garments.mjs`) | **VERIFIED (100%)** |
 | `REQ-VID-01` | Watch & Shop Video Carousel | Playwright E2E (`storefront.spec.ts:207`) | **VERIFIED (100%)** |
 | `REQ-SPLIT-01` | Alternating Split Collection Campaigns | Automated Visual Capture (`split-campaign-one/two.png`) | **VERIFIED (100%)** |
 | `REQ-REV-01` | Customer Reviews 4.9 Rating & Feedback | Playwright E2E (`storefront.spec.ts:227`) | **VERIFIED (100%)** |

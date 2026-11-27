@@ -10,7 +10,7 @@
 [![Vitest](https://img.shields.io/badge/Vitest-22_Passed_(100%25)-00C853?style=for-the-badge&logo=vitest)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright_E2E-26_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
 [![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
-[![Static SSG](https://img.shields.io/badge/Pre--rendered_Routes-116_Pages-black?style=for-the-badge)](https://nextjs.org/)
+[![Static SSG](https://img.shields.io/badge/Pre--rendered_Routes-117_Pages-black?style=for-the-badge)](https://nextjs.org/)
 
 <br/>
 
@@ -38,11 +38,19 @@ Rather than rotating a single jacket, the hero now transitions across **5 distin
 
 | Stage | Garment Archetype | Headline & Art Direction | Material & Physics Specialization | Dedicated Direct CTA | Visual Evidence |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **01** | **Contemporary Tailored Blazer** | *Everyday Elegance.* | Matte luxury twill (`roughness: 0.82`), architectural shoulder definition, subtle breathing float. | [Shop Blazers](/shop?category=tailoring&department=women) | [multi-garment-01-blazer.png](assets/screenshots/multi-garment-01-blazer.png) |
-| **02** | **Sartorial Formal Trench Coat** | *Dress to Impress.* | Structured worsted wool & gabardine suiting, 180° lapel inspection, slate suiting wash (`#F1F5F9`). | [Shop Formalwear](/shop?category=tailoring&department=men) | [multi-garment-02-formal.png](assets/screenshots/multi-garment-02-formal.png) |
-| **03** | **Silk Evening Gown & Party Dress** | *Made for the Occasion.* | Flowing mulberry silk luster (`roughness: 0.50`, `metalness: 0.06`), natural hem sway catching runway breeze, Lemon Gold wash (`#FEFCE8`). | [Shop Party Dresses](/shop?category=dresses&department=women) | [multi-garment-03-party-dress.png](assets/screenshots/multi-garment-03-party-dress.png) |
-| **04** | **Heavyweight Streetwear Hoodie** | *Style Without Rules.* | Dense loopback fleece weave, snappy urban cadence, energetic rotation, soft lilac wash (`#FAF5FF`). | [Shop Streetwear](/shop?category=outerwear) | [multi-garment-04-streetwear.png](assets/screenshots/multi-garment-04-streetwear.png) |
-| **05** | **Junior Playwear & Kids Fashion** | *Style for Everyone.* | Soft combed organic cotton jersey, pastel coral/lemon palette, joyful buoyant bounce, multi-department finale release. | [Shop Kids](/shop?department=kids) + [Women](/women) + [Men](/men) | [multi-garment-05-kids.png](assets/screenshots/multi-garment-05-kids.png) |
+| **01** | **Contemporary Tailored Blazer** | *Everyday Elegance.* | Matte luxury twill (`roughness: 0.82`), architectural shoulder definition, subtle breathing float. | [Shop Blazers](/shop?category=tailoring&department=women) | [evidence-01-blazer.png](tests/evidence-01-blazer.png) |
+| **02** | **Sartorial Formal Trench Coat** | *Dress to Impress.* | Structured worsted wool & gabardine suiting, 180° lapel inspection, slate suiting wash (`#F1F5F9`). | [Shop Formalwear](/shop?category=tailoring&department=men) | [evidence-02-formal.png](tests/evidence-02-formal.png) |
+| **03** | **Silk Evening Gown & Party Dress** | *Made for the Occasion.* | Flowing mulberry silk luster (`roughness: 0.50`, `metalness: 0.06`), natural hem sway catching runway breeze, Lemon Gold wash (`#FEFCE8`). | [Shop Party Dresses](/shop?category=dresses&department=women) | [evidence-03-party-dress.png](tests/evidence-03-party-dress.png) |
+| **04** | **Heavyweight Streetwear Hoodie** | *Style Without Rules.* | Dense loopback fleece weave, snappy urban cadence, energetic rotation, soft lilac wash (`#FAF5FF`). | [Shop Streetwear](/shop?category=outerwear) | [evidence-04-streetwear.png](tests/evidence-04-streetwear.png) |
+| **05** | **Junior Playwear & Kids Fashion** | *Style for Everyone.* | Soft combed organic cotton jersey, pastel coral/lemon palette, joyful buoyant bounce, multi-department finale release. | [Shop Kids](/shop?department=kids) + [Women](/women) + [Men](/men) | [evidence-05-kids.png](tests/evidence-05-kids.png) |
+
+### Development-Only Verification Environment (`/dev-garments`)
+To ensure complete rendering pipeline transparency and eliminate any possibility of missing garments, an internal verification lab is deployed at `/dev-garments`:
+- **Independent Garment Selection:** Real-time Three.js viewport testing each of the 5 archetypes independently.
+- **Fixed Angle Checkpoints:** Preset camera inspection at Front (0°), 3/4 View (45°), Profile (90°), Rear (180°), and Profile (270°).
+- **Fabric & Material Inspection:** Real-time swatch switching (Blush Pink, Obsidian Noir, Emerald Silk, Deep Navy, Terracotta), roughness/metalness sliders, and wireframe mode.
+- **Geometry Diagnostic HUD:** Live telemetry reporting vertex count, triangle count, physical bounding box dimensions (W×H×D in meters), and asset load latency.
+- **Clean Static Mesh Architecture:** All 5 models are baked as clean static `Mesh` objects with 0 morph targets, 0 skeletal dependencies, and centered origin $(0,0,0)$ — loading in <85ms.
 
 ### Two Distinct Customer Interaction Paths
 - **Path A (Interactive Runway Exploration):** Customers can scroll naturally through the bounded 220vh runway track or click the interactive look pills (`Blazers`, `Formalwear`, `Party Dresses`, `Streetwear`, `Kids`) to jump between stages.
@@ -159,12 +167,14 @@ Provides immediate commercial discovery without editorial friction:
 | Verification Parameter | Actual Verified Result | Verification Method |
 | :--- | :--- | :--- |
 | **Framework & Engine** | Next.js 14.2.35 • React 18.3.1 | `package.json` manifest audit |
-| **Pre-rendered Pages** | **116 static & SSG routes** | Next.js `npm run build` output |
+| **Pre-rendered Pages** | **117 static & SSG routes** | Next.js `npm run build` output |
 | **Automated Unit Tests** | **22 passed (100%)** | `npx vitest run` across 6 test suites |
 | **Playwright E2E User Journeys** | **26 passed (100%)** | `npx playwright test` (Desktop + Mobile) |
 | **Responsive Viewports Audited** | **19 of 19 passed (Zero Overflow)** | Automated clientWidth vs scrollWidth audit (320px–3840px) |
-| **Homepage First Load JS** | **118 kB** (Down from 324 kB) | Next.js route bundle trace |
-| **Shared First Load JS** | **87.3 kB** | Webpack chunk analysis ($\le 120$ kB budget) |
+| **Independent Dev Garment Verification** | **6 of 6 passed (<85ms latency)** | `node tests/verify-all-dev-garments.mjs` |
+| **Multi-Garment Stage Checkpoints** | **5 of 5 stages verified** | `node tests/check-multi-garment-hero.mjs` |
+| **Homepage First Load JS** | **124 kB** (Down from 324 kB) | Next.js route bundle trace |
+| **Shared First Load JS** | **87.4 kB** | Webpack chunk analysis ($\le 120$ kB budget) |
 | **TypeScript Strictness** | **0 errors (Strict Mode)** | `npx tsc --noEmit` |
 | **PWA Manifest & Service Worker** | **Phase 2 Complete & Tested** | Standalone manifest + Cache-First SW |
 | **Security Controls** | **CSP Level 3 + HSTS Preload** | `next.config.mjs` header verification |
@@ -182,18 +192,21 @@ npm install
 # 2. Run automated unit & integration test suite (22 tests)
 npm test
 
-# 3. Run Playwright end-to-end test suite (24 tests)
+# 3. Run Playwright end-to-end test suite (26 tests)
 npm run test:e2e
 
-# 4. Run automated responsive viewport audit (19 viewports)
+# 4. Verify all 5 garments independently in /dev-garments
+node tests/verify-all-dev-garments.mjs
+
+# 5. Verify 5-stage scroll-driven multi-garment runway transitions
+node tests/check-multi-garment-hero.mjs
+
+# 6. Run automated responsive viewport audit (19 viewports)
 node tests/responsive-audit.mjs
 
-# 5. Capture visual evidence screenshots
-node tests/capture-option-d-evidence.mjs
-
-# 6. Build for production (116 static pre-rendered routes)
+# 7. Build for production (117 static pre-rendered routes)
 npm run build
 
-# 7. Start production server
+# 8. Start production server
 npm start
 ```

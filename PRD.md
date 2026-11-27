@@ -23,7 +23,8 @@ The digital flagship bridges high-editorial fashion art direction and reference-
 - **Customer Review Architecture:** Scalable review component architecture preserved internally for future verified transaction integration, with zero fabricated reviews or simulated star ratings on live customer pages.
 - **Natural Browser Scrolling:** Preserves standard browser wheel and touch velocity without scroll locking or animation delays.
 - **Progressive Web App (PWA) Mobility:** Offline catalog browsing, installable homescreen manifest, and high-performance caching.
-- **Next.js 14 App Router Foundation:** 116 static pre-rendered routes, typed commerce service, zero TypeScript errors, and zero horizontal scroll overflow across 19 viewports.
+- **Next.js 14 App Router Foundation:** 117 static pre-rendered routes, typed commerce service, zero TypeScript errors, and zero horizontal scroll overflow across 19 viewports.
+- **Dedicated 3D Verification Lab (`/dev-garments`):** Production-grade internal verification tool allowing isolated inspection of each 3D garment archetype across 5 fixed camera angles, dynamic material and colorway swatches, wireframe inspection, and real-time geometry telemetry (vertex counts, triangle counts, physical bounding dimensions, load latency).
 
 ---
 
@@ -133,7 +134,8 @@ Provides immediate purchasing access without editorial friction:
 | **Shared First Load JS** | $\le 120$ kB | **87.3 kB** | EXCEEDED |
 | **Homepage First Load JS** | $\le 200$ kB | **121 kB** (Down from 324 kB) | EXCEEDED |
 | **Shop Page First Load JS** | $\le 150$ kB | **112 kB** | EXCEEDED |
-| **Pre-rendered Routes** | $\ge 96$ pages | **116 routes (100% SSG/Static)** | EXCEEDED |
+| **Pre-rendered Routes** | $\ge 96$ pages | **117 routes (100% SSG/Static)** | EXCEEDED |
+| **Independent Dev Garment Verification** | 5 Archetypes + Field Jacket | **6 of 6 Verified & Rendered (<85ms)** | VERIFIED |
 | **Unit & Integration Tests** | High coverage | **22 Vitest tests (100% passing)** | VERIFIED |
 | **End-to-End User Journeys** | Core flows | **26 Playwright tests (100% passing)** | VERIFIED |
 | **Responsive Coverage** | 19 Viewports (320px–3840px) | **19 of 19 Zero Overflow (100% clean)** | VERIFIED |

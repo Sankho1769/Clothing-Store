@@ -15,14 +15,21 @@ interface SingleGarmentProps {
   config: GarmentStageConfig;
   opacity: number;
   activeColorHex: string;
+  onLoaded?: () => void;
 }
 
 /**
  * Individual Garment Mesh Renderer with garment-specific PBR materials and physics dynamics
  */
-function SingleGarmentMesh({ config, opacity, activeColorHex }: SingleGarmentProps) {
+function SingleGarmentMesh({ config, opacity, activeColorHex, onLoaded }: SingleGarmentProps) {
   const meshGroupRef = useRef<THREE.Group>(null);
   const gltf = useGLTF(config.modelFile);
+
+  useEffect(() => {
+    if (onLoaded) {
+      onLoaded();
+    }
+  }, [onLoaded]);
 
   // Clone scene with unique material instances for PBR fabric appearance
   const clonedScene = useMemo(() => {
@@ -118,6 +125,7 @@ interface MultiGarmentSceneProps {
   activeColorHex: string;
   isMobile: boolean;
   isTablet: boolean;
+  onLoaded?: () => void;
 }
 
 /**
@@ -129,6 +137,7 @@ function MultiGarmentScene({
   activeColorHex,
   isMobile,
   isTablet,
+  onLoaded,
 }: MultiGarmentSceneProps) {
   const globalGroupRef = useRef<THREE.Group>(null);
   const followThroughRef = useRef(0);
@@ -233,6 +242,7 @@ function MultiGarmentScene({
                 config={config}
                 opacity={opacities[idx]}
                 activeColorHex={activeColorHex}
+                onLoaded={idx === 0 ? onLoaded : undefined}
               />
             </React.Suspense>
           );
@@ -257,12 +267,6 @@ export function StyleInMotionCanvas({
   isTablet,
   onLoaded,
 }: StyleInMotionCanvasProps) {
-  useEffect(() => {
-    if (onLoaded) {
-      onLoaded();
-    }
-  }, [onLoaded]);
-
   // Predictive preloading of upcoming garments after initial canvas mount
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -314,6 +318,7 @@ export function StyleInMotionCanvas({
             activeColorHex={activeColorHex}
             isMobile={isMobile}
             isTablet={isTablet}
+            onLoaded={onLoaded}
           />
         </React.Suspense>
 
