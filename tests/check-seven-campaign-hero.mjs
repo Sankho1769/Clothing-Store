@@ -129,12 +129,11 @@ async function verifySevenCampaignHero() {
     });
   }
 
-  console.log("\nTesting interactive look buttons...");
-  const kidsBtn = page.getByRole("button", { name: "Kids" }).first();
-  await kidsBtn.click({ force: true });
+  console.log("\nTesting natural scroll to Stage 7 (Kids)...");
+  await page.evaluate((track) => window.scrollTo(0, track * 0.95), totalTrack);
   await page.waitForTimeout(800);
-  const headlineAfterKidsClick = await page.locator("h1").last().textContent();
-  console.log("After clicking Kids button: " + headlineAfterKidsClick?.replace(/\s+/g, " ")?.trim());
+  const headlineAtKids = await page.locator("h1").last().textContent();
+  console.log("Headline at Kids stage (scroll): " + headlineAtKids?.replace(/\s+/g, " ")?.trim());
 
   console.log("\nTesting Skip to Shopping button...");
   const skipBtn = page.getByRole("button", { name: /Skip.*directly|SKIP TO SHOPPING|Skip.*animation/i }).first();

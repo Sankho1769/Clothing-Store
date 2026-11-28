@@ -455,6 +455,22 @@ In strict adherence to the latest client expansion directive:
 - **Compositional Integrity:** Both children are preserved together in the supplied original composition without artificial 3D character substitution.
 - **Natural Release into Commercial Storefront:** After Stage 7, smooth progression continues directly into `#storefront-content` and the full commercial shopping catalog. Immediate access to the shopping bypass is maintained throughout the hero track.
 
+#### 10. Complete Removal of Redundant Campaign Navigation Bars (Tabless Hero Architecture)
+
+In strict adherence to the commercial mandate:
+- **Excision of Horizontal Navigation Tabs:** Completely removed all horizontal campaign selection buttons from the animated hero (`Partywear`, `Formalwear`, `Activewear`, `Streetwear`, `Women's Suiting`, `Winterwear`, `Kids` and numbered tabs `01 Everyday.`, `02 Dress To.`, etc.).
+- **Removal of Associated Container:** Deleted the entire top navigation container, horizontal borders, backgrounds, padding, and unused vertical spacing. Did not simply hide buttons via CSS.
+- **Natural Scroll-Driven Transition:** The seven campaigns transition exclusively and naturally through scrolling using the continuous 7-phase choreography:
+  `Text disappears (0–15%) → Model spins & curves (15–50%) → Outfit transforms at centre (~50%) → Environment changes (~50%) → Model moves to opposite side & untwists (50–80%) → Model settles (80–90%) → New text appears (90–100%)`.
+- **Maximized Vertical Model Scale:** Reclaiming the vertical space from the excised top bar expanded the fashion model container to `h-[88vh] sm:h-[90vh] lg:h-[94vh]` (`max-h-[95vh]`), providing authentic commercial runway scale with footwear grounded on the floor plane.
+- **Strictly Retained UI Elements:**
+  1. *Global website navigation* (Header with Bag, Wishlist, Currency selectors).
+  2. *One subtle campaign counter* (`01 / 07`, `02 / 07`, etc.) in the bottom telemetry bar.
+  3. *One collection-specific primary shopping CTA* (`Shop Partywear →`, `Shop Formalwear →`, etc.).
+  4. *Minimal Scroll-to-Explore indicator* (`Scroll to explore all 7 campaigns in motion`).
+  5. *Immediately accessible Skip to Shopping shortcut* (`SKIP TO STORE ↓` button and `SkipToShoppingStrip`).
+- **Automated Verification:** Verified by `tests/verify-tabless-hero.mjs` confirming 0 horizontal buttons, 100% absence of forbidden tabs, verified counter, and seamless skip bypass.
+
 ---
 
 ## 5. AUDIT OF THE 20 PRINCIPLES OF MOTION & COMMERCIAL EXPERIENCE

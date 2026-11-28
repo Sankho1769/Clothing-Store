@@ -64,15 +64,17 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     const skipBtn = multiGarmentHero.getByRole("button", { name: /Skip.*animation|SKIP TO SHOPPING/i }).first();
     await expect(skipBtn).toBeVisible();
 
-    // Verify runway looks navigator pills (Blazers, Formalwear, Party Dresses, Streetwear, Kids)
-    await expect(multiGarmentHero.getByRole("button", { name: "Blazers" }).first()).toBeVisible();
-    await expect(multiGarmentHero.getByRole("button", { name: "Formalwear" }).first()).toBeVisible();
+    // Verify subtle campaign counter and minimal scroll-to-explore indicator
+    await expect(multiGarmentHero.getByText(/01 \/ 07/)).toBeVisible();
+    await expect(multiGarmentHero.getByText(/Scroll to explore all 7 campaigns in motion/i)).toBeVisible();
+    await expect(multiGarmentHero.getByRole("link", { name: /Shop Partywear/i })).toBeVisible();
 
-    // Test clicking Formalwear look updates headline
-    const formalBtn = multiGarmentHero.getByRole("button", { name: "Formalwear" }).first();
-    await formalBtn.click({ force: true });
-    await page.waitForTimeout(500);
+    // Test natural scrolling to Stage 2 updates the campaign counter and headline
+    const heroHeight = await multiGarmentHero.evaluate((el) => el.offsetHeight);
+    await page.evaluate((h) => window.scrollTo(0, h * 0.20), heroHeight);
+    await page.waitForTimeout(600);
     await expect(page.getByRole("heading", { name: /Dress to/i })).toBeVisible();
+    await expect(multiGarmentHero.getByText(/02 \/ 07/)).toBeVisible();
 
     // Test Skip to Shopping action bypasses the hero track
     await page.getByRole("button", { name: /Skip.*animation|Scroll directly down|SKIP TO SHOPPING/i }).first().click({ force: true });

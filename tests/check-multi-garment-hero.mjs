@@ -122,15 +122,14 @@ async function verifyMultiGarmentHero() {
     );
   }
 
-  // Verify interactive Stage Navigation Buttons
-  console.log("\nTesting interactive Runway Look pill buttons...");
-  const formalLookBtn = page.getByRole("button", { name: "Formalwear" });
-  await formalLookBtn.click();
-  await page.waitForTimeout(1000);
+  // Verify natural scroll to Stage 2 (Formalwear)
+  console.log("\nTesting natural scroll to Stage 2...");
+  await page.evaluate((track) => window.scrollTo(0, track * 0.20), totalTrack);
+  await page.waitForTimeout(800);
   const formalHeadline = await page.evaluate(() =>
     document.querySelector("h1")?.textContent?.replace(/\s+/g, " ")?.trim()
   );
-  console.log("Clicked 'Formalwear' -> Active Headline:", formalHeadline);
+  console.log("Scrolled to Stage 2 -> Active Headline:", formalHeadline);
 
   // Verify Skip to Shopping button bypass (Path B)
   console.log("\nTesting Skip to Shopping button...");

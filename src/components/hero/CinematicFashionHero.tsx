@@ -258,8 +258,6 @@ export function CinematicFashionHero() {
   // =========================================================================
 
   // 1. FOREGROUND CONTENT OPACITIES & TRANSLATIONS (Strict Content Exit Phase A & Reveal Phase G)
-  // Content drops to 0 at u = 0.15 of exit transition, and rises from 0 at u = 0.90 of entry transition.
-  // Between 15% and 90% of every transition, NO text is visible anywhere!
   const textOp0 = useTransform(scrollYProgress, [0.00, 0.0800, 0.0935], [1, 1, 0]);
   const textOp1 = useTransform(scrollYProgress, [0.1610, 0.1700, 0.2300, 0.2435], [0, 1, 1, 0]);
   const textOp2 = useTransform(scrollYProgress, [0.3110, 0.3200, 0.3800, 0.3935], [0, 1, 1, 0]);
@@ -289,7 +287,6 @@ export function CinematicFashionHero() {
   const modelOpacities = [mOp0, mOp1, mOp2, mOp3, mOp4, mOp5, mOp6];
 
   // 3. MODEL LATERAL X TRANSLATION (Anticipation -> Move to Centre -> Move to Opposite Flank -> Settle)
-  // Left Flank: -24vw, Right Flank: +24vw, Centre: 0vw
   const xOffset = isMobile ? 0 : 24;
   const xAnticipation = isMobile ? 0 : 3;
 
@@ -406,7 +403,7 @@ export function CinematicFashionHero() {
   );
   const modelYArcTransforms = [mY0, mY1, mY2, mY3, mY4, mY5, mY6];
 
-  // 6. MODEL SCALE (Subtle breath and volume preservation: 1.0 -> 0.94 at edge-on profile)
+  // 6. MODEL SCALE (Subtle volume preservation: 1.0 -> 0.94 at edge-on profile)
   const mScale0 = useTransform(scrollYProgress, [0.00, 0.0800, 0.1070, 0.1250], [1, 1, 0.98, 0.94]);
   const mScale1 = useTransform(
     scrollYProgress,
@@ -452,23 +449,6 @@ export function CinematicFashionHero() {
   // Winterwear drifting snow opacity
   const winterSnowOpacity = useTransform(scrollYProgress, [0.72, 0.77, 0.84, 0.88], [0, 1, 1, 0]);
 
-  // Direct Jump To Stage Navigation
-  const jumpToStage = (idx: number) => {
-    setActiveStageIndex(idx);
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const scrollTop = window.scrollY || document.documentElement.scrollTop;
-    const containerTop = rect.top + scrollTop;
-    const containerHeight = containerRef.current.offsetHeight;
-    const viewportHeight = window.innerHeight;
-    const scrollableDistance = Math.max(0, containerHeight - viewportHeight);
-
-    // Target positions aligned precisely with resting plateaus
-    const targetFractions = [0.05, 0.20, 0.35, 0.50, 0.65, 0.80, 0.95];
-    const targetY = containerTop + scrollableDistance * targetFractions[idx];
-    window.scrollTo({ top: targetY, behavior: "auto" });
-  };
-
   // Direct Skip To Shopping Action
   const skipToStorefront = () => {
     if (containerRef.current) {
@@ -487,7 +467,7 @@ export function CinematicFashionHero() {
   const activeStage = SEVEN_CAMPAIGNS[activeStageIndex];
 
   // =========================================================================
-  // ACCESSIBLE TABBED FALLBACK FOR PREFERS-REDUCED-MOTION
+  // ACCESSIBLE FALLBACK FOR PREFERS-REDUCED-MOTION (No Redundant Tabs)
   // =========================================================================
   if (prefersReducedMotion) {
     return (
@@ -496,52 +476,6 @@ export function CinematicFashionHero() {
         className="relative w-full bg-neutral-950 border-b border-brand-border overflow-hidden"
       >
         <div className="relative w-full min-h-[680px] flex flex-col justify-between">
-          {/* Top Bar Navigation */}
-          <div className="w-full bg-white/95 border-b border-brand-border px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 z-30">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-brand-pink animate-pulse" />
-              <span className="text-xs font-bold uppercase tracking-widest text-brand-black">
-                SPRING / SUMMER 2026 • 7 ATELIER CAMPAIGNS
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
-              {SEVEN_CAMPAIGNS.map((c, idx) => (
-                <button
-                  key={c.id}
-                  onClick={() => setActiveStageIndex(idx)}
-                  className={`min-h-[44px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider border transition-all ${
-                    activeStageIndex === idx
-                      ? "bg-brand-black text-white border-brand-black"
-                      : "bg-white text-neutral-700 hover:text-brand-black border-brand-border"
-                  }`}
-                  aria-label={c.tabLabel}
-                >
-                  {c.tabLabel}
-                </button>
-              ))}
-            </div>
-            <div className="flex items-center gap-3">
-              <Link
-                href="/women"
-                className="text-xs font-bold uppercase tracking-wider text-brand-black hover:text-brand-pink transition-colors"
-              >
-                WOMEN
-              </Link>
-              <Link
-                href="/men"
-                className="text-xs font-bold uppercase tracking-wider text-brand-black hover:text-brand-pink transition-colors"
-              >
-                MEN
-              </Link>
-              <button
-                onClick={skipToStorefront}
-                className="min-h-[44px] px-4 py-2 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white text-xs font-bold uppercase tracking-widest transition-colors shadow-subtle"
-              >
-                SKIP TO SHOPPING ↓
-              </button>
-            </div>
-          </div>
-
           {/* Active Campaign Content with Realistic Environment Backdrop */}
           <div className="relative flex-1 w-full min-h-[600px] flex items-center overflow-hidden">
             <div className="absolute inset-0 z-0">
@@ -618,7 +552,7 @@ export function CinematicFashionHero() {
                 >
                   {activeStage.description}
                 </p>
-                <div className="pt-2">
+                <div className="pt-2 flex items-center gap-4">
                   <Link
                     href={activeStage.ctaHref}
                     className="min-h-[48px] px-8 py-3.5 bg-brand-pink hover:bg-brand-black text-white text-xs font-bold uppercase tracking-widest transition-all shadow-subtle inline-flex items-center gap-2"
@@ -626,6 +560,12 @@ export function CinematicFashionHero() {
                     <span>{activeStage.ctaText}</span>
                     <ArrowRight size={15} />
                   </Link>
+                  <button
+                    onClick={skipToStorefront}
+                    className="text-xs font-bold text-brand-lemon hover:text-white uppercase tracking-wider underline underline-offset-2"
+                  >
+                    Skip to Store ↓
+                  </button>
                 </div>
               </div>
             </div>
@@ -636,7 +576,7 @@ export function CinematicFashionHero() {
   }
 
   // =========================================================================
-  // STANDARD CONTINUOUS CINEMATIC FASHION RUNWAY (7 STAGES, ZERO GHOSTING)
+  // STANDARD CONTINUOUS CINEMATIC FASHION RUNWAY (NO REDUNDANT TABS)
   // =========================================================================
   return (
     <section
@@ -650,66 +590,15 @@ export function CinematicFashionHero() {
         
         {/* Dynamic Architectural Background Watermark */}
         <div className="absolute inset-0 flex items-center justify-center select-none pointer-events-none overflow-hidden z-10">
-          <span className="font-serif text-[13vw] font-black tracking-tighter text-white/[0.04] uppercase whitespace-nowrap">
+          <span className="font-serif text-[14vw] font-black tracking-tighter text-white/[0.035] uppercase whitespace-nowrap">
             {activeStage.watermark}
           </span>
         </div>
 
-        {/* TOP RUNWAY BAR: Accessible 7-Campaign Controls, Direct Department Links & Skip Bypass */}
-        <div className="relative z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 w-full flex items-center justify-between gap-3">
-          {/* Consolidated 7-Stage Interactive Runway Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
-            <span className="hidden xl:inline text-[11px] font-bold text-white uppercase tracking-wider mr-1 shrink-0 drop-shadow-sm">
-              CAMPAIGNS:
-            </span>
-            {SEVEN_CAMPAIGNS.map((look, idx) => (
-              <button
-                key={look.id}
-                onClick={() => jumpToStage(idx)}
-                className={`min-h-[44px] text-[11px] sm:text-xs font-bold tracking-wider px-2.5 sm:px-3.5 py-1.5 sm:py-2 uppercase transition-all border shrink-0 flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
-                  activeStageIndex === idx
-                    ? "bg-brand-black text-white border-brand-black shadow-subtle ring-1 ring-white/30"
-                    : "bg-white/90 hover:bg-white text-neutral-900 hover:text-brand-black border-brand-border"
-                }`}
-                title={`Jump to ${look.tabLabel}`}
-                aria-label={look.tabLabel}
-              >
-                <span>{look.tabLabel.toUpperCase()}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* Quick Department Portals & Direct Shopping Shortcut Bypass */}
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <Link
-                href="/women"
-                className="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-white/90 hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-[10px] sm:text-[11px] font-bold uppercase tracking-wider transition-colors shadow-subtle flex items-center"
-              >
-                <span>WOMEN</span>
-              </Link>
-              <Link
-                href="/men"
-                className="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-white/90 hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-[10px] sm:text-[11px] font-bold uppercase tracking-wider transition-colors shadow-subtle flex items-center"
-              >
-                <span>MEN</span>
-              </Link>
-            </div>
-
-            <button
-              onClick={skipToStorefront}
-              className="min-h-[44px] flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white text-[10px] sm:text-[11px] font-bold tracking-widest uppercase border border-brand-lemon hover:border-brand-pink transition-all shadow-subtle shrink-0 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
-              aria-label="Skip Multi-Garment animation directly to store"
-            >
-              <span>SKIP TO SHOPPING</span>
-              <ArrowDown size={13} />
-            </button>
-          </div>
-        </div>
-
-        {/* CINEMATIC STAGE VIEWPORT: PERSPECTIVE RUNWAY TURNTABLE & ENVIRONMENT */}
+        {/* CINEMATIC STAGE VIEWPORT: FULL-HEIGHT RUNWAY TURNTABLE & ENVIRONMENT */}
+        {/* Recovered vertical space allows models to fill 88-95% viewport height! */}
         <div
-          className="relative flex-1 w-full flex items-center justify-center overflow-hidden"
+          className="relative flex-1 w-full h-full flex items-center justify-center overflow-hidden"
           style={{ perspective: "1200px" }}
         >
           {/* ================================================================= */}
@@ -738,7 +627,7 @@ export function CinematicFashionHero() {
               {/* Stage-Specific Art-Directed Atmospheric Effects */}
               {stage.id === "partywear" && (
                 <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute top-1/4 left-1/4 w-[450px] h-[450px] rounded-full bg-brand-pink/25 blur-3xl animate-pulse" style={{ animationDuration: '6s' }} />
+                  <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-brand-pink/25 blur-3xl animate-pulse" style={{ animationDuration: '6s' }} />
                   <div className="absolute bottom-1/3 right-1/4 w-96 h-96 rounded-full bg-amber-400/15 blur-2xl" />
                   <span className="absolute top-24 left-1/3 w-2 h-2 rounded-full bg-amber-200/50 animate-ping" />
                   <span className="absolute top-44 right-1/3 w-3 h-3 rounded-full bg-brand-pink/40 animate-pulse" />
@@ -750,14 +639,14 @@ export function CinematicFashionHero() {
                 <div className="absolute inset-0 pointer-events-none overflow-hidden">
                   <div className="absolute top-0 right-0 w-2/5 h-full bg-gradient-to-l from-amber-950/30 to-transparent" />
                   <div className="absolute inset-0 opacity-15 bg-[repeating-linear-gradient(90deg,transparent,transparent_48px,#FFE51A_49px,#FFE51A_50px)]" />
-                  <div className="absolute top-1/3 right-1/4 w-[400px] h-[400px] rounded-full bg-amber-500/15 blur-3xl" />
+                  <div className="absolute top-1/3 right-1/4 w-[450px] h-[450px] rounded-full bg-amber-500/15 blur-3xl" />
                 </div>
               )}
 
               {stage.id === "activewear" && (
                 <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute top-10 left-10 w-[500px] h-[500px] rounded-full bg-brand-pink/15 blur-3xl" />
-                  <div className="absolute bottom-10 right-10 w-[400px] h-[400px] rounded-full bg-brand-lemon/15 blur-3xl" />
+                  <div className="absolute top-10 left-10 w-[550px] h-[550px] rounded-full bg-brand-pink/15 blur-3xl" />
+                  <div className="absolute bottom-10 right-10 w-[450px] h-[450px] rounded-full bg-brand-lemon/15 blur-3xl" />
                   <div
                     className="absolute inset-0 opacity-10 border-r border-b border-white"
                     style={{
@@ -772,7 +661,7 @@ export function CinematicFashionHero() {
               {stage.id === "streetwear" && (
                 <div className="absolute inset-0 pointer-events-none overflow-hidden">
                   <div className="absolute bottom-0 left-0 w-full h-2/3 bg-gradient-to-t from-black/80 via-neutral-900/40 to-transparent" />
-                  <div className="absolute top-1/4 right-1/4 w-[420px] h-[420px] rounded-full bg-brand-lemon/10 blur-3xl" />
+                  <div className="absolute top-1/4 right-1/4 w-[450px] h-[450px] rounded-full bg-brand-lemon/10 blur-3xl" />
                   <div className="absolute inset-0 opacity-10 bg-[linear-gradient(45deg,#FFE51A_1px,transparent_1px)] bg-[size:48px_48px]" />
                 </div>
               )}
@@ -780,7 +669,7 @@ export function CinematicFashionHero() {
               {stage.id === "womens-formal" && (
                 <div className="absolute inset-0 pointer-events-none overflow-hidden">
                   <div className="absolute top-0 left-1/4 w-1/2 h-full bg-gradient-to-r from-purple-900/20 via-transparent to-purple-900/20" />
-                  <div className="absolute bottom-1/4 left-1/3 w-[450px] h-[450px] rounded-full bg-purple-500/15 blur-3xl" />
+                  <div className="absolute bottom-1/4 left-1/3 w-[500px] h-[500px] rounded-full bg-purple-500/15 blur-3xl" />
                   <div className="absolute top-1/2 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
                 </div>
               )}
@@ -802,16 +691,16 @@ export function CinematicFashionHero() {
                       }}
                     />
                   ))}
-                  <div className="absolute bottom-10 right-1/4 w-[450px] h-[450px] rounded-full bg-sky-400/15 blur-3xl" />
+                  <div className="absolute bottom-10 right-1/4 w-[500px] h-[500px] rounded-full bg-sky-400/15 blur-3xl" />
                 </motion.div>
               )}
 
               {stage.id === "kids-fashion" && (
                 <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute top-10 left-10 w-[450px] h-[450px] rounded-full bg-brand-lemon/35 blur-3xl" />
-                  <div className="absolute bottom-10 right-10 w-[450px] h-[450px] rounded-full bg-brand-softPink/60 blur-3xl" />
+                  <div className="absolute top-10 left-10 w-[500px] h-[500px] rounded-full bg-brand-lemon/35 blur-3xl" />
+                  <div className="absolute bottom-10 right-10 w-[500px] h-[500px] rounded-full bg-brand-softPink/60 blur-3xl" />
                   <svg
-                    className="absolute bottom-0 left-0 w-full h-52 opacity-30"
+                    className="absolute bottom-0 left-0 w-full h-56 opacity-30"
                     viewBox="0 0 1440 240"
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
@@ -827,18 +716,18 @@ export function CinematicFashionHero() {
                     />
                   </svg>
                   <div className="absolute top-16 left-1/4 flex items-center gap-2 text-white/95 drop-shadow-sm animate-pulse" style={{ animationDuration: "4s" }}>
-                    <Cloud size={40} className="fill-white text-white/85" />
+                    <Cloud size={44} className="fill-white text-white/85" />
                   </div>
                   <div className="absolute top-28 right-1/4 flex items-center gap-2 text-white/90 drop-shadow-sm animate-pulse" style={{ animationDuration: "5s" }}>
-                    <Cloud size={48} className="fill-white text-white/85" />
+                    <Cloud size={52} className="fill-white text-white/85" />
                   </div>
-                  <div className="absolute top-1/3 left-1/3 w-3 h-3 rounded-full bg-brand-pink/60 animate-bounce" style={{ animationDuration: "2.5s" }} />
+                  <div className="absolute top-1/3 left-1/3 w-3.5 h-3.5 rounded-full bg-brand-pink/60 animate-bounce" style={{ animationDuration: "2.5s" }} />
                   <div className="absolute bottom-1/3 right-1/3 w-4 h-4 rounded-full bg-brand-lemon border-2 border-white shadow-subtle animate-bounce" style={{ animationDuration: "3s" }} />
                   <div className="absolute top-1/2 right-1/5 text-brand-pink/70">
-                    <Sparkles size={22} />
+                    <Sparkles size={24} />
                   </div>
                   <div className="absolute bottom-28 left-1/5 text-amber-400">
-                    <Star size={20} className="fill-amber-300" />
+                    <Star size={22} className="fill-amber-300" />
                   </div>
                 </div>
               )}
@@ -846,9 +735,9 @@ export function CinematicFashionHero() {
           ))}
 
           {/* ================================================================= */}
-          {/* 2. CHOREOGRAPHED FASHION MODEL TURNTABLE (80-90% Height, Spin & Arc) */}
+          {/* 2. CHOREOGRAPHED FASHION MODEL TURNTABLE (88-95% Viewport Height)  */}
           {/* ================================================================= */}
-          <div className="absolute inset-0 flex items-end justify-center pointer-events-none z-20 pb-1 sm:pb-3">
+          <div className="absolute inset-0 flex items-end justify-center pointer-events-none z-20 pb-0 sm:pb-2">
             {SEVEN_CAMPAIGNS.map((stage, idx) => {
               const isKids = stage.id === "kids-fashion";
 
@@ -863,20 +752,20 @@ export function CinematicFashionHero() {
                     scale: modelScaleTransforms[idx],
                     transformStyle: "preserve-3d",
                   }}
-                  className="absolute bottom-0 flex flex-col items-center justify-end h-[80vh] sm:h-[84vh] lg:h-[88vh] select-none"
+                  className="absolute bottom-0 flex flex-col items-center justify-end h-[86vh] sm:h-[90vh] lg:h-[94vh] select-none"
                 >
-                  {/* Realistic Ground Contact Shadow on Architectural Floor Plane */}
+                  {/* Grounded Floor Contact Shadow */}
                   <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[72%] max-w-[340px] h-6 bg-black/60 blur-md rounded-[100%] pointer-events-none z-0" />
                   <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[46%] max-w-[220px] h-3.5 bg-black/80 blur-[3px] rounded-[100%] pointer-events-none z-0" />
 
-                  {/* High-Resolution Model Image */}
+                  {/* High-Resolution Model Image Filling 88-95% Viewport Height */}
                   <img
                     src={stage.imageSrc}
                     alt={stage.imageAlt}
-                    className={`relative z-10 h-full w-auto object-contain object-bottom drop-shadow-[0_20px_35px_rgba(0,0,0,0.65)] select-none pointer-events-none ${
+                    className={`relative z-10 h-full w-auto object-contain object-bottom drop-shadow-[0_25px_40px_rgba(0,0,0,0.7)] select-none pointer-events-none ${
                       isKids
-                        ? "max-h-[78vh] lg:max-h-[82vh] max-w-[48vw] xl:max-w-[44vw]"
-                        : "max-h-[84vh] lg:max-h-[88vh] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[40vw]"
+                        ? "max-h-[82vh] lg:max-h-[86vh] max-w-[50vw] xl:max-w-[46vw]"
+                        : "max-h-[88vh] lg:max-h-[94vh] max-w-[85vw] sm:max-w-[52vw] lg:max-w-[44vw]"
                     }`}
                     loading="eager"
                   />
@@ -961,7 +850,7 @@ export function CinematicFashionHero() {
                     {stage.description}
                   </p>
 
-                  {/* Primary Direct Shopping CTA Button (48px Touch Target, Hick's Law) */}
+                  {/* One Collection-Specific Primary Shopping CTA Button (48px Touch Target) */}
                   <div className="pt-2 flex items-center gap-3">
                     <Link
                       href={stage.ctaHref}
@@ -974,60 +863,38 @@ export function CinematicFashionHero() {
                       />
                     </Link>
                   </div>
-
-                  {/* Compact 7-Stage Progress Indicator (Miller's Law) */}
-                  <div className="pt-3 flex items-center gap-3">
-                    <div className="flex items-center gap-1.5" aria-hidden="true">
-                      {[0, 1, 2, 3, 4, 5, 6].map((stepIdx) => (
-                        <button
-                          key={stepIdx}
-                          onClick={() => jumpToStage(stepIdx)}
-                          className={`h-1.5 rounded-full transition-all duration-300 ${
-                            stepIdx === activeStageIndex
-                              ? "w-8 bg-brand-pink"
-                              : isKids
-                              ? "w-2 bg-neutral-500 hover:bg-neutral-700"
-                              : "w-2 bg-white/40 hover:bg-white"
-                          }`}
-                          title={`Jump to Campaign 0${stepIdx + 1}`}
-                          aria-label={`Jump to Campaign 0${stepIdx + 1}`}
-                        />
-                      ))}
-                    </div>
-                    <span
-                      className={`text-[11px] font-bold tracking-wider uppercase tabular-nums ${
-                        isKids ? "text-brand-black" : "text-white/90"
-                      }`}
-                    >
-                      CAMPAIGN 0{activeStageIndex + 1} / 07
-                    </span>
-                  </div>
                 </motion.div>
               );
             })}
           </div>
         </div>
 
-        {/* BOTTOM TELEMETRY BAR: Natural Scroll Cue, Brand Atelier Tag, & Skip Shortcut */}
-        <div className="relative z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 sm:pb-6 w-full flex items-center justify-between text-[11px] border-t border-white/20 pt-3">
+        {/* BOTTOM TELEMETRY BAR: Minimal Scroll to Explore, Subtle Campaign Counter, Skip Shortcut */}
+        <div className="relative z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 sm:pb-5 w-full flex items-center justify-between text-[11px] border-t border-white/15 pt-3">
+          {/* Minimal Scroll to Explore Indicator */}
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-brand-pink animate-pulse" />
-            <span className="font-semibold text-brand-black uppercase tracking-wider text-[10px] sm:text-[11px] bg-white/90 px-2 py-0.5 border border-brand-border">
+            <span className="font-semibold text-white/90 uppercase tracking-wider text-[10px] sm:text-[11px]">
               {activeStageIndex === 6
                 ? "Scroll down to enter full commercial store"
-                : "Scroll to explore all 7 signature campaigns in motion"}
+                : "Scroll to explore all 7 campaigns in motion"}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-brand-black bg-white/90 px-2 py-0.5 border border-brand-border">
-              PINK &amp; LEMON ATELIER • 7 CAMPAIGNS
+          <div className="flex items-center gap-4">
+            {/* One subtle campaign counter (e.g. 01 / 07) */}
+            <span className="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-white/95 bg-white/10 px-2.5 py-1 border border-white/20 tabular-nums">
+              {SEVEN_CAMPAIGNS[activeStageIndex].stageNumber} / 07
             </span>
+
+            {/* Immediately accessible Skip to Store Shortcut */}
             <button
               onClick={skipToStorefront}
-              className="text-[10px] font-bold text-brand-lemon hover:text-white uppercase tracking-wider underline underline-offset-2"
+              className="min-h-[40px] px-3 py-1.5 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white text-[10px] sm:text-[11px] font-bold tracking-widest uppercase transition-all shadow-subtle flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+              aria-label="Skip Multi-Garment animation directly to store"
             >
-              Skip to Store ↓
+              <span>SKIP TO STORE</span>
+              <ArrowDown size={12} />
             </button>
           </div>
         </div>

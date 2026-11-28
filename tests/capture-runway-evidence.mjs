@@ -57,15 +57,14 @@ async function captureRunwayEvidence() {
     });
   }
 
-  // Test interactive buttons
-  console.log("\nTesting interactive button clicks...");
-  const formalBtn = page.getByRole("button", { name: "Formalwear" });
-  await formalBtn.click({ force: true });
-  await page.waitForTimeout(1000);
+  // Test scroll to Stage 2
+  console.log("\nTesting natural scroll transition to Stage 2...");
+  await page.evaluate((track) => window.scrollTo(0, track * 0.20), totalTrack);
+  await page.waitForTimeout(800);
   const headlineAfterJump = await page.evaluate(() =>
     document.querySelector("h1")?.textContent?.replace(/\s+/g, " ")?.trim()
   );
-  console.log("After clicking Formalwear:", headlineAfterJump);
+  console.log("After scrolling to Stage 2:", headlineAfterJump);
 
   // Test skip bypass button
   console.log("\nTesting Skip to Shopping button...");

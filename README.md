@@ -68,17 +68,19 @@ To ensure complete rendering pipeline transparency and eliminate any possibility
 - **Geometry Diagnostic HUD:** Live telemetry reporting vertex count, triangle count, physical bounding box dimensions (W×H×D in meters), and asset load latency.
 - **Clean Static Mesh Architecture:** All 5 models are baked as clean static `Mesh` objects with 0 morph targets, 0 skeletal dependencies, and centered origin $(0,0,0)$ — loading in <85ms.
 
-### Two Distinct Customer Interaction Paths
-- **Path A (Interactive Runway Exploration):** Customers can scroll naturally through the bounded 220vh runway track or click the accessible consolidated look controls (`Blazers`, `Formalwear`, `Party Dresses`, `Streetwear`, `Kids` with 44px hit targets) to jump between stages.
-- **Path B (Direct Commercial Shopping Bypass):** An in-hero `SKIP TO SHOPPING` shortcut and the dedicated 50–70px `SkipToShoppingStrip` immediately beneath the hero provide instant one-click bypass directly to `#storefront-content` and department portals.
+### Natural Scroll-Controlled Runway Experience (Tabless Hero Architecture)
+- **Natural Scroll Choreography:** In accordance with the tabless hero directive, all redundant horizontal campaign navigation bars, buttons, and tab containers have been completely eliminated. The 7 fashion campaigns transition naturally through scroll:
+  `Text disappears (0–15%) → Model spins & curves (15–50%) → Outfit transforms at centre (~50%) → Environment changes (~50%) → Model moves to opposite side & untwists (50–80%) → Model settles (80–90%) → New text appears (90–100%)`.
+- **Maximized Vertical Model Presentation:** Excising the top horizontal navigation container and padding recovered ~100px of vertical space, allowing adult and child fashion models to scale to full height (`h-[88vh] sm:h-[90vh] lg:h-[94vh]`, `max-h-[95vh]`) without clipping heads or footwear.
+- **Direct Commercial Shopping Bypass:** An immediately accessible `SKIP TO STORE ↓` button in the hero telemetry bar and the dedicated `SkipToShoppingStrip` directly below the hero provide instant bypass to `#storefront-content` and department portals.
 
-### Hick's Law & Fitts's Law Hero Simplification
-To maximize conversion and minimize decision fatigue (Miller's $7 \pm 2$ Law, Hick's Law, and Frequency of Use):
-- **Single Focal Garment:** Exactly one garment is rendered in 3D at any time in the designated Left Zone without clutter.
-- **Single Clear Message:** Exactly one campaign headline and concise, authentic supporting copy.
-- **One Primary Shopping CTA:** A prominent 48px direct shopping button (`SHOP BLAZERS`, `SHOP FORMAL SUITS`, etc.) focused on high-frequency conversion.
-- **One Consolidated Control Group:** A single unified row of complete readable labels (`Blazers`, `Formalwear`, `Party Dresses`, `Streetwear`, `Kids`) with 44px targets, eliminating duplicate pills and secondary button clusters.
-- **Compact Progress Telemetry:** Clean `STAGE 01 / 05` progress bar.
+### Minimal, High-Authority UI Elements Retained
+To maximize aesthetic elegance and minimize decision fatigue (Hick's Law, Miller's Law, Fitts's Law):
+- **Global Navigation:** Retained via top website header with cart, wishlist, and currency selectors.
+- **Subtle Campaign Counter:** Single, unobtrusive `01 / 07` telemetry indicator displaying the active campaign index.
+- **One Collection-Specific Shopping CTA:** Prominent 48px direct shopping button (`Shop Partywear →`, `Shop Formalwear →`, `Shop Activewear →`, etc.).
+- **Minimal Scroll Cue:** Subtle `Scroll to explore all 7 campaigns in motion` indicator with pulsing brand pink beacon.
+- **Skip to Store Shortcut:** High-contrast `SKIP TO STORE ↓` shortcut for immediate storefront access.
 - **Studio Floor Bounce Light:** Directional bounce light (`#FFFBE6` at 0.25 intensity) simulates commercial studio runway floors, softly illuminating fabric folds, hemlines, and lapels without flattening geometry.
 
 ### Robust 3D Fallback Hierarchy & Blank Hero Prevention
