@@ -14,6 +14,7 @@ export default function CheckoutPage() {
   const { currentRegion } = useMarketStore();
 
   const [email, setEmail] = useState("vip.client@fashionatelier.com");
+  const [phone, setPhone] = useState("+1 (555) 234-5678");
   const [firstName, setFirstName] = useState("Elena");
   const [lastName, setLastName] = useState("Vandermeer");
   const [address, setAddress] = useState("450 Fashion Avenue, Penthouse 12B");
@@ -21,13 +22,31 @@ export default function CheckoutPage() {
   const [postalCode, setPostalCode] = useState("10018");
   const [paymentMethod, setPaymentMethod] = useState<"card" | "applepay">("card");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [phoneFeedback, setPhoneFeedback] = useState<string | null>(null);
 
   const subtotalUSD = getSubtotalUSD();
   const formattedSubtotal = CommerceService.formatPrice(subtotalUSD, currentRegion);
 
+  const handlePhoneBlur = () => {
+    if (!phone.trim()) {
+      setPhoneFeedback(null);
+      return;
+    }
+    const result = CommerceService.normalizePhoneNumber(phone);
+    if (result.isValid) {
+      setPhone(result.formatted);
+      setPhoneFeedback("Standard international format verified ✓");
+    } else {
+      setPhoneFeedback("Please include country code (e.g. +1 555-0100 or +44 20 7946)");
+    }
+  };
+
   const handleSimulatedSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+
+    // Normalize phone prior to submission (Postel's Law)
+    const normalizedPhone = CommerceService.normalizePhoneNumber(phone).normalized;
 
     // Generate standard UUID v4 idempotency token
     const idempotencyKey = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -73,20 +92,36 @@ export default function CheckoutPage() {
             <form onSubmit={handleSimulatedSubmit} className="space-y-6">
               
               {/* Step 1: Contact Details */}
-              <div>
-                <h3 className="font-serif text-lg font-bold text-brand-black mb-4 pb-2 border-b border-brand-border">
+              <div className="space-y-4">
+                <h3 className="font-serif text-lg font-bold text-brand-black pb-2 border-b border-brand-border">
                   1. Contact Information
                 </h3>
-                <div>
-                  <label className="block text-xs font-semibold text-brand-black mb-1">Email Address</label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full text-xs p-3 border border-brand-border rounded-none focus:outline-none focus:border-brand-pink"
-                  />
-                  <p className="text-[10px] text-neutral-400 mt-1">Order tracking and receipt will be delivered to this address.</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-brand-black mb-1">Email Address</label>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full text-xs p-3 min-h-[44px] border border-brand-border rounded-none focus:outline-none focus:ring-2 focus:ring-brand-pink"
+                    />
+                    <p className="text-[10px] text-neutral-400 mt-1">Receipt & tracking updates.</p>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-brand-black mb-1">Mobile / Phone Number</label>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      onBlur={handlePhoneBlur}
+                      placeholder="+1 (555) 234-5678"
+                      className="w-full text-xs p-3 min-h-[44px] border border-brand-border rounded-none focus:outline-none focus:ring-2 focus:ring-brand-pink"
+                    />
+                    <p className={`text-[10px] mt-1 ${phoneFeedback?.includes('✓') ? 'text-green-600 font-semibold' : 'text-neutral-400'}`}>
+                      {phoneFeedback || "Courier SMS delivery notifications."}
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -103,7 +138,7 @@ export default function CheckoutPage() {
                       required
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
-                      className="w-full text-xs p-3 border border-brand-border rounded-none focus:outline-none focus:border-brand-pink"
+                      className="w-full text-xs p-3 min-h-[44px] border border-brand-border rounded-none focus:outline-none focus:ring-2 focus:ring-brand-pink"
                     />
                   </div>
                   <div>
@@ -113,7 +148,7 @@ export default function CheckoutPage() {
                       required
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
-                      className="w-full text-xs p-3 border border-brand-border rounded-none focus:outline-none focus:border-brand-pink"
+                      className="w-full text-xs p-3 min-h-[44px] border border-brand-border rounded-none focus:outline-none focus:ring-2 focus:ring-brand-pink"
                     />
                   </div>
                 </div>
@@ -125,7 +160,7 @@ export default function CheckoutPage() {
                     required
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full text-xs p-3 border border-brand-border rounded-none focus:outline-none focus:border-brand-pink"
+                    className="w-full text-xs p-3 min-h-[44px] border border-brand-border rounded-none focus:outline-none focus:ring-2 focus:ring-brand-pink"
                   />
                 </div>
 
@@ -137,7 +172,7 @@ export default function CheckoutPage() {
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      className="w-full text-xs p-3 border border-brand-border rounded-none focus:outline-none focus:border-brand-pink"
+                      className="w-full text-xs p-3 min-h-[44px] border border-brand-border rounded-none focus:outline-none focus:ring-2 focus:ring-brand-pink"
                     />
                   </div>
                   <div>
@@ -147,7 +182,7 @@ export default function CheckoutPage() {
                       required
                       value={postalCode}
                       onChange={(e) => setPostalCode(e.target.value)}
-                      className="w-full text-xs p-3 border border-brand-border rounded-none focus:outline-none focus:border-brand-pink"
+                      className="w-full text-xs p-3 min-h-[44px] border border-brand-border rounded-none focus:outline-none focus:ring-2 focus:ring-brand-pink"
                     />
                   </div>
                 </div>
@@ -193,7 +228,7 @@ export default function CheckoutPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-brand-black text-white text-xs font-bold py-4 uppercase tracking-widest hover:bg-brand-pink active:scale-98 transition-all flex items-center justify-center gap-2"
+                className="w-full bg-brand-black text-white text-xs font-bold py-4 min-h-[48px] uppercase tracking-widest hover:bg-brand-pink active:scale-98 transition-all flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
               >
                 {isSubmitting ? (
                   <span>AUTHORIZING SIMULATED ORDER...</span>

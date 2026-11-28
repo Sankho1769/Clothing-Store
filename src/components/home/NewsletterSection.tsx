@@ -78,7 +78,7 @@ export function NewsletterSection() {
                     if (status === "error") setStatus("idle");
                   }}
                   placeholder="Enter your email address"
-                  className="w-full px-4 py-3 bg-neutral-900 border border-neutral-700 text-white placeholder-neutral-500 text-xs focus:outline-none focus:border-brand-pink transition-colors rounded-none"
+                  className="w-full px-4 py-3 min-h-[44px] bg-neutral-900 border border-neutral-700 text-white placeholder-neutral-500 text-xs focus:outline-none focus:border-brand-pink focus-visible:ring-2 focus-visible:ring-brand-pink focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900 transition-colors rounded-none"
                   aria-label="Email address for newsletter"
                   required
                 />
@@ -87,7 +87,7 @@ export function NewsletterSection() {
               <button
                 type="submit"
                 disabled={status === "loading"}
-                className="px-6 py-3 bg-brand-pink hover:bg-white hover:text-brand-black text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+                className="px-6 py-3 min-h-[44px] bg-brand-pink hover:bg-white hover:text-brand-black text-white text-xs font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shrink-0 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-brand-pink focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-900 outline-none"
               >
                 {status === "loading" ? (
                   <>
@@ -111,17 +111,19 @@ export function NewsletterSection() {
             )}
 
             {/* Privacy Consent Checkbox */}
-            <label className="flex items-start gap-2 text-left cursor-pointer pt-1">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => {
-                  setConsent(e.target.checked);
-                  if (status === "error") setStatus("idle");
-                }}
-                className="mt-0.5 accent-brand-pink"
-                aria-label="Consent to marketing communications"
-              />
+            <label className="flex items-center gap-3 text-left cursor-pointer min-h-[44px] select-none">
+              <span className="flex items-center justify-center min-w-[36px] min-h-[36px]">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(e) => {
+                    setConsent(e.target.checked);
+                    if (status === "error") setStatus("idle");
+                  }}
+                  className="w-4 h-4 accent-brand-pink focus-visible:ring-2 focus-visible:ring-brand-pink"
+                  aria-label="Consent to marketing communications"
+                />
+              </span>
               <span className="text-[11px] text-neutral-400 leading-tight">
                 I agree to receive electronic commercial communications and accept the{" "}
                 <span className="underline hover:text-white">Privacy Policy</span>. Unsubscribe anytime.

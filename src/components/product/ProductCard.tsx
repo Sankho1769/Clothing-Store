@@ -83,22 +83,22 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           )}
         </div>
 
-        {/* Wishlist Button */}
+        {/* Wishlist Button with 44px+ Hit Area */}
         <button
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             toggleWishlist(product.id);
           }}
-          className={`absolute top-2.5 right-2.5 p-2 bg-white/90 hover:bg-white text-brand-black rounded-none shadow-sm transition-colors z-10 ${
+          className={`absolute top-2 right-2 min-h-[44px] min-w-[44px] p-2 bg-white/90 hover:bg-white text-brand-black rounded-none shadow-sm transition-colors z-10 flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
             inWishlist ? "text-brand-pink" : "hover:text-brand-pink"
           }`}
           aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
         >
-          <Heart size={15} fill={inWishlist ? "#F43F91" : "none"} />
+          <Heart size={16} fill={inWishlist ? "#F43F91" : "none"} />
         </button>
 
-        {/* Hover Action Bar */}
+        {/* Hover Action Bar with 44px Interaction Targets */}
         <div className="absolute bottom-0 inset-x-0 p-2 bg-white/95 backdrop-blur-sm border-t border-brand-border flex items-center justify-between gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
           {onQuickView && (
             <button
@@ -107,10 +107,10 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
                 e.stopPropagation();
                 onQuickView(product);
               }}
-              className="flex-1 py-1.5 px-2 bg-white hover:bg-neutral-100 border border-brand-border text-brand-black text-[10px] font-bold tracking-wider uppercase flex items-center justify-center gap-1 transition-colors"
+              className="flex-1 min-h-[44px] py-2 px-2 bg-white hover:bg-neutral-100 border border-brand-border text-brand-black text-[10px] font-bold tracking-wider uppercase flex items-center justify-center gap-1 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
               aria-label={`Quick view for ${product.title}`}
             >
-              <Eye size={12} />
+              <Eye size={13} />
               <span>PREVIEW</span>
             </button>
           )}
@@ -121,7 +121,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
               e.stopPropagation();
               setShowQuickAddSizes(!showQuickAddSizes);
             }}
-            className={`flex-1 py-1.5 px-2 border text-[10px] font-bold tracking-wider uppercase flex items-center justify-center gap-1 transition-colors ${
+            className={`flex-1 min-h-[44px] py-2 px-2 border text-[10px] font-bold tracking-wider uppercase flex items-center justify-center gap-1 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
               addedAnimation
                 ? "bg-emerald-600 text-white border-emerald-600"
                 : "bg-brand-black hover:bg-brand-pink text-white border-brand-black hover:border-brand-pink"
@@ -129,12 +129,12 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
           >
             {addedAnimation ? (
               <>
-                <Check size={12} />
+                <Check size={13} />
                 <span>ADDED</span>
               </>
             ) : (
               <>
-                <Plus size={12} />
+                <Plus size={13} />
                 <span>QUICK ADD</span>
               </>
             )}
@@ -155,7 +155,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
                 <button
                   key={sz}
                   onClick={(e) => handleQuickAdd(sz, e)}
-                  className="px-2.5 py-1.5 bg-white hover:bg-brand-pink hover:text-white border border-brand-border text-xs font-bold text-brand-black transition-colors"
+                  className="min-h-[44px] min-w-[44px] p-2 bg-white hover:bg-brand-pink hover:text-white border border-brand-border text-xs font-bold text-brand-black transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                 >
                   {sz}
                 </button>
@@ -163,7 +163,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
             </div>
             <button
               onClick={() => setShowQuickAddSizes(false)}
-              className="text-[10px] text-brand-muted hover:text-black underline uppercase"
+              className="text-[10px] text-brand-muted hover:text-black underline uppercase min-h-[44px] px-3 flex items-center justify-center"
             >
               Cancel
             </button>
@@ -178,18 +178,22 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
             {product.category}
           </span>
 
-          {/* Color Swatches */}
-          <div className="flex items-center space-x-1">
+          {/* Color Swatches with Expanded Hit Slop */}
+          <div className="flex items-center -space-x-1">
             {product.colors.map((color) => (
               <button
                 key={color.name}
                 onClick={() => setSelectedColor(color)}
-                className={`w-2.5 h-2.5 rounded-full border ${
-                  selectedColor.name === color.name ? "ring-1 ring-brand-black scale-110" : "border-neutral-300"
-                }`}
-                style={{ backgroundColor: color.hex }}
-                aria-label={`Select ${color.name}`}
-              />
+                className="p-1.5 min-h-[32px] min-w-[32px] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink rounded-full outline-none"
+                aria-label={`Select colorway ${color.name}`}
+              >
+                <span
+                  className={`w-3 h-3 rounded-full border transition-transform block ${
+                    selectedColor.name === color.name ? "ring-1 ring-brand-black scale-110 border-black" : "border-neutral-300"
+                  }`}
+                  style={{ backgroundColor: color.hex }}
+                />
+              </button>
             ))}
           </div>
         </div>

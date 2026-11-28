@@ -245,7 +245,7 @@ export function Signature3DFashionHero() {
     <section
       ref={containerRef}
       aria-label="Spring / Summer 2026 Multi-Garment Cinematic Fashion Runway"
-      className="relative w-full h-[220vh] sm:h-[240vh] bg-white border-b border-brand-border"
+      className="relative w-full h-[220vh] sm:h-[240vh] bg-white border-b border-brand-border overflow-hidden"
     >
       {/* Sticky Fullscreen Runway Stage Beneath Navigation Header */}
       <div
@@ -260,32 +260,33 @@ export function Signature3DFashionHero() {
 
         {/* Top Runway Bar: 5 Stage Navigation Pills & Direct Shopping Shortcut */}
         <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 w-full flex items-center justify-between gap-3">
-          {/* 5-Stage Interactive Runway Pills */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          {/* 5-Stage Interactive Runway Pills with 44px Hit Areas */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {GARMENT_STAGES.map((st, idx) => (
               <button
                 key={st.id}
                 onClick={() => jumpToStage(idx)}
-                className={`text-[9px] sm:text-[10px] font-bold tracking-widest px-2 sm:px-2.5 py-1 uppercase transition-all border ${
+                className={`min-h-[44px] text-[10px] sm:text-[11px] font-bold tracking-widest px-3 py-2 uppercase transition-all border flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                   currentStageIndex === idx
                     ? "bg-brand-black text-white border-brand-black shadow-subtle"
-                    : "hidden sm:inline-block bg-white/80 hover:bg-white text-brand-muted hover:text-brand-black border-brand-border"
+                    : "hidden sm:inline-flex bg-white/80 hover:bg-white text-brand-muted hover:text-brand-black border-brand-border"
                 }`}
                 title={`Jump to ${st.subheadline}`}
+                aria-label={`Jump to ${st.stageNumber} ${st.headline}`}
               >
                 <span>{st.stageNumber} {st.headline.toUpperCase()}</span>
               </button>
             ))}
           </div>
 
-          {/* Direct Shopping Shortcut Bypass Button (Path B) */}
+          {/* Direct Shopping Shortcut Bypass Button (Path B) with 44px Hit Target */}
           <button
             onClick={skipToStorefront}
-            className="flex items-center gap-1.5 px-3 py-1 bg-white/90 hover:bg-brand-black hover:text-white text-brand-black text-[10px] sm:text-[11px] font-bold tracking-widest uppercase border border-brand-border hover:border-brand-black transition-all shadow-subtle hit-slop"
+            className="min-h-[44px] flex items-center gap-2 px-3.5 py-2 bg-white/90 hover:bg-brand-black hover:text-white text-brand-black text-[10px] sm:text-[11px] font-bold tracking-widest uppercase border border-brand-border hover:border-brand-black transition-all shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label="Skip Multi-Garment animation directly to store"
           >
             <span>SKIP TO SHOPPING</span>
-            <ArrowDown size={12} />
+            <ArrowDown size={14} />
           </button>
         </div>
 
@@ -340,11 +341,11 @@ export function Signature3DFashionHero() {
                 {activeStage.description}
               </p>
 
-              {/* Primary Direct Shopping Actions for Current Garment */}
+              {/* Primary Direct Shopping Actions for Current Garment with 44-48px Targets */}
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
                   href={activeStage.ctaHref}
-                  className="px-6 py-3.5 bg-brand-pink hover:bg-brand-black text-white text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center gap-2 group"
+                  className="min-h-[48px] px-6 py-3.5 bg-brand-pink hover:bg-brand-black text-white text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center gap-2 group focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                 >
                   <span>{activeStage.ctaText}</span>
                   <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
@@ -355,19 +356,19 @@ export function Signature3DFashionHero() {
                   <>
                     <Link
                       href="/women"
-                      className="px-4 py-3.5 bg-white hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle"
+                      className="min-h-[48px] px-4 py-3.5 bg-white hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                     >
                       <span>WOMEN</span>
                     </Link>
                     <Link
                       href="/men"
-                      className="px-4 py-3.5 bg-white hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle"
+                      className="min-h-[48px] px-4 py-3.5 bg-white hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                     >
                       <span>MEN</span>
                     </Link>
                     <Link
                       href="/kids"
-                      className="px-4 py-3.5 bg-brand-lemon hover:bg-brand-black hover:text-white border border-brand-lemon text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle"
+                      className="min-h-[48px] px-4 py-3.5 bg-brand-lemon hover:bg-brand-black hover:text-white border border-brand-lemon text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                     >
                       <span>KIDS</span>
                     </Link>
@@ -376,7 +377,7 @@ export function Signature3DFashionHero() {
                   <>
                     <Link
                       href="/shop"
-                      className="px-4 py-3.5 bg-white hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle"
+                      className="min-h-[48px] px-5 py-3.5 bg-white hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                     >
                       <span>ALL COLLECTIONS</span>
                     </Link>
@@ -385,10 +386,10 @@ export function Signature3DFashionHero() {
 
                 <button
                   onClick={skipToStorefront}
-                  className="p-3.5 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white transition-colors border border-brand-lemon hover:border-brand-pink shadow-subtle"
+                  className="min-h-[48px] min-w-[48px] p-3.5 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white transition-colors border border-brand-lemon hover:border-brand-pink shadow-subtle flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                   aria-label="Scroll directly down to catalogue"
                 >
-                  <ArrowDown size={14} />
+                  <ArrowDown size={15} />
                 </button>
               </div>
 
@@ -417,8 +418,8 @@ export function Signature3DFashionHero() {
 
         {/* Bottom Interactive Runway Strip: Garment Switcher & Natural Scroll Notice */}
         <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 sm:pb-6 w-full flex flex-col sm:flex-row items-center justify-between text-[11px] text-brand-muted border-t border-brand-border/60 pt-3 gap-2">
-          {/* Stage Navigator Quick Switcher */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          {/* Stage Navigator Quick Switcher with 44px Hit Targets */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
             <span className="text-[10px] font-bold text-brand-black uppercase tracking-wider mr-1">
               RUNWAY LOOKS:
             </span>
@@ -432,11 +433,12 @@ export function Signature3DFashionHero() {
               <button
                 key={look.idx}
                 onClick={() => jumpToStage(look.idx)}
-                className={`px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider transition-all border ${
+                className={`min-h-[44px] px-3 py-2 text-[11px] font-semibold uppercase tracking-wider transition-all border flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                   currentStageIndex === look.idx
-                    ? "bg-brand-pink text-white border-brand-pink font-bold"
+                    ? "bg-brand-pink text-white border-brand-pink font-bold shadow-subtle"
                     : "bg-white/80 hover:bg-white text-brand-muted hover:text-brand-black border-brand-border"
                 }`}
+                aria-label={`View ${look.label} runway look`}
               >
                 {look.label}
               </button>

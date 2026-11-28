@@ -79,7 +79,7 @@ export function CommandMenu({ isOpen, onClose }: CommandMenuProps) {
       >
         {/* Search Input Bar */}
         <div className="flex items-center px-4 py-3.5 border-b border-brand-border">
-          <Search size={18} className="text-brand-muted mr-3" />
+          <Search size={18} className="text-brand-muted mr-3 flex-shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -87,16 +87,38 @@ export function CommandMenu({ isOpen, onClose }: CommandMenuProps) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search ready-to-wear, silk trench, poplin shirts, wool trousers..."
             className="w-full text-sm text-brand-black placeholder:text-neutral-400 focus:outline-none"
+            aria-label="Search clothing catalogue"
           />
           {query && (
-            <button onClick={() => setQuery("")} className="text-neutral-400 hover:text-neutral-600 hit-slop p-1">
-              <X size={16} />
+            <button
+              onClick={() => setQuery("")}
+              className="text-neutral-400 hover:text-neutral-600 min-h-[44px] min-w-[44px] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+              aria-label="Clear search input"
+            >
+              <X size={18} />
             </button>
           )}
-          <button onClick={onClose} className="ml-3 text-xs font-semibold text-neutral-500 hover:text-black">
+          <button
+            onClick={onClose}
+            className="ml-2 text-xs font-semibold text-neutral-500 hover:text-black min-h-[44px] px-3 flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+            aria-label="Close search dialog"
+          >
             ESC
           </button>
         </div>
+
+        {/* Postel's Law: Typo Correction Suggestion */}
+        {query && CommerceService.getSearchSuggestion(query) && CommerceService.getSearchSuggestion(query) !== query.trim().toLowerCase() && (
+          <div className="px-6 py-2 bg-brand-softPink/50 border-b border-brand-border text-xs flex items-center gap-2">
+            <span className="text-brand-muted">Did you mean:</span>
+            <button
+              onClick={() => setQuery(CommerceService.getSearchSuggestion(query)!)}
+              className="font-bold text-brand-pink hover:underline focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+            >
+              "{CommerceService.getSearchSuggestion(query)}"
+            </button>
+          </div>
+        )}
 
         {/* Quick Department Shortcuts */}
         {!query && (

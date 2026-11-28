@@ -20,10 +20,10 @@ export function SkipToShoppingStrip() {
     >
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
         
-        {/* Left: Direct Bypass Anchor & Arrow */}
+        {/* Left: Direct Bypass Anchor & Arrow with 44px+ Hit Target */}
         <button
           onClick={scrollToStore}
-          className="group flex items-center gap-2 sm:gap-3 text-brand-black hover:text-brand-pink transition-colors hit-slop"
+          className="group flex items-center min-h-[44px] gap-2 sm:gap-3 text-brand-black hover:text-brand-pink transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
           aria-label="Skip remaining 3D animation directly to shopping collection"
         >
           <span className="p-1.5 rounded-full bg-brand-lemon group-hover:bg-brand-pink group-hover:text-white transition-colors border border-brand-lemon">
@@ -34,32 +34,32 @@ export function SkipToShoppingStrip() {
           </span>
         </button>
 
-        {/* Center / Right: Direct Department Shortcuts */}
-        <div className="flex items-center gap-2 sm:gap-4 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase">
+        {/* Center / Right: Direct Department Shortcuts with 44px Hit Targets */}
+        <div className="flex items-center gap-1 sm:gap-3 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase">
           <Link
             href="/women"
-            className="inline-block text-brand-muted hover:text-brand-black transition-colors"
+            className="min-h-[44px] flex items-center px-1 text-brand-muted hover:text-brand-black transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
           >
             WOMEN
           </Link>
           <span className="text-neutral-300">•</span>
           <Link
             href="/men"
-            className="inline-block text-brand-muted hover:text-brand-black transition-colors"
+            className="min-h-[44px] flex items-center px-1 text-brand-muted hover:text-brand-black transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
           >
             MEN
           </Link>
           <span className="hidden sm:inline-block text-neutral-300">•</span>
           <Link
             href="/kids"
-            className="hidden sm:inline-block text-brand-muted hover:text-brand-black transition-colors"
+            className="hidden sm:inline-flex min-h-[44px] items-center px-1 text-brand-muted hover:text-brand-black transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
           >
             KIDS
           </Link>
 
           <Link
             href="/shop"
-            className="px-3 sm:px-4 py-1.5 sm:py-2 bg-brand-black hover:bg-brand-pink text-white text-[10px] sm:text-[11px] font-bold tracking-widest uppercase transition-colors shadow-subtle flex items-center gap-1.5"
+            className="min-h-[44px] px-3 sm:px-4 py-1.5 sm:py-2 bg-brand-black hover:bg-brand-pink text-white text-[10px] sm:text-[11px] font-bold tracking-widest uppercase transition-colors shadow-subtle flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
           >
             <ShoppingBag size={12} className="text-brand-lemon" />
             <span>SHOP ALL (96)</span>

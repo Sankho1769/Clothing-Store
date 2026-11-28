@@ -134,9 +134,9 @@ export function TextMarquee({
         <button
           onClick={() => setIsUserPaused(!isUserPaused)}
           aria-label={isUserPaused ? "Resume marquee animation" : "Pause marquee animation"}
-          className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/20 hover:bg-black/40 text-current transition-colors hit-slop"
+          className="absolute right-3 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-full bg-black/20 hover:bg-black/40 text-current transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
         >
-          {isUserPaused ? <Play size={13} /> : <Pause size={13} />}
+          {isUserPaused ? <Play size={14} /> : <Pause size={14} />}
         </button>
       )}
     </div>

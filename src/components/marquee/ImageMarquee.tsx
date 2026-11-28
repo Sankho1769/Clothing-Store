@@ -58,7 +58,7 @@ export function ImageMarquee({
             <button
               onClick={() => setIsUserPaused(!isUserPaused)}
               aria-label={isUserPaused ? "Resume image strip animation" : "Pause image strip animation"}
-              className="p-2 rounded-full border border-neutral-300 hover:border-black text-brand-black transition-colors hit-slop"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-full border border-neutral-300 hover:border-black text-brand-black transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             >
               {isUserPaused ? <Play size={14} /> : <Pause size={14} />}
             </button>

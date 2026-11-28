@@ -538,3 +538,56 @@ export function interpolateHeroKeyframes(
     stageLabel: k1.stageLabel,
   };
 }
+
+/**
+ * 20 Professional Design & Usability Principles
+ * Integrated Architecture Matrix
+ */
+
+// UX Principle 02: Touch Targets (WCAG 2.2 AA Target Size 2.5.8)
+export const TOUCH_TARGETS = {
+  minimum: 44,    // Strict minimum 44x44 CSS px for mobile touch targets
+  comfortable: 48, // Standard 48x48 CSS px for primary commercial CTAs
+  spacing: 8,     // Minimum 8px spacing buffer between adjacent touch targets
+} as const;
+
+// UX Principle 02: High-Visibility Focus Ring Indicator
+export const FOCUS_INDICATOR =
+  "focus-visible:ring-2 focus-visible:ring-brand-pink focus-visible:ring-offset-2 outline-none" as const;
+
+// UX Principle 03: Doherty Threshold Latency Constants (milliseconds)
+export const DOHERTY_THRESHOLDS = {
+  instant: 80,    // Perceived instant tactile response
+  snappy: 150,    // Maximum threshold for microinteractions before perceived lag
+  threshold: 400, // Strict Doherty upper limit for system feedback to maintain flow state
+} as const;
+
+/**
+ * The 20 Principles: Complete Documentation & Governance Structure
+ */
+export const TWENTY_PRINCIPLES = {
+  animation: [
+    { id: "A01", name: "Squash & Stretch", description: "Preserves garment volume and provides tactile spring feedback on UI press" },
+    { id: "A02", name: "Anticipation", description: "Subtle micro-rotation wind-up before stage translations" },
+    { id: "A03", name: "Staging the Focus", description: "Left-zone 3D turntable, right-zone editorial content; 35-45% desktop viewport scale" },
+    { id: "A04", name: "Pose to Pose", description: "Deterministic 5-stage runway poses with parametric interpolation" },
+    { id: "A05", name: "Follow Through", description: "Restrained physical inertia and settling damping on rotation and drawers" },
+    { id: "A06", name: "Slow In / Slow Out", description: "Parametric cubic bezier and smoothstep lerp damping" },
+    { id: "A07", name: "Moving in Arcs", description: "Sinusoidal and orbital trajectories for translation and floating dynamics" },
+    { id: "A08", name: "Secondary Action", description: "Coordinated typography crossfades, background ambient washes, contact shadows" },
+    { id: "A09", name: "Snappy Timing", description: "Sub-150ms microinteractions, 250ms dropdowns, 320ms drawer animations" },
+    { id: "A10", name: "Exaggerated Feedback", description: "Clear visual confirmation pulses on bag addition, wishlist toggling, and swatch selection" },
+  ],
+  uxVisual: [
+    { id: "U01", name: "Postel's Law (Robustness)", description: "Liberal inputs (typo tolerance, synonyms, whitespace trim, phone normalization), strict outputs" },
+    { id: "U02", name: "Bigger Hit Areas", description: "All interactive elements >= 44x44px touch targets with WCAG 2.2 AA compliant focus indicators" },
+    { id: "U03", name: "Doherty Threshold", description: "Immediate feedback < 400ms, skeleton screens, optimistic updates, polite aria-live announcements" },
+    { id: "U04", name: "Fitts's Law", description: "Direct Shopping Bypass, mobile sticky bottom purchase bar, large primary action targets" },
+    { id: "U05", name: "Frequency of Use", description: "High-frequency actions (Shop, Search, Bag, Wishlist) given top visual prominence" },
+    { id: "U06", name: "Hick's Law", description: "Reduced decision fatigue via curated stages, collapsible filters, and single-page checkout" },
+    { id: "U07", name: "Jakob's Law", description: "Standard e-commerce mental models for navigation, cart drawer, breadcrumbs, and browser history" },
+    { id: "U08", name: "Miller's Law", description: "Chunked information architecture into 5-7 digestible items (accordions, filter sections, stages)" },
+    { id: "U09", name: "Solid Drawing in 3D", description: "Physically grounded proportions, PBR materials, rim lighting, contact ground shadows" },
+    { id: "U10", name: "Overall Appeal", description: "Signature Pink & Lemon luxury art direction, editorial typography, zero fabricated customer data" },
+  ],
+} as const;

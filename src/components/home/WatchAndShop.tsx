@@ -178,18 +178,18 @@ export function WatchAndShop({ onQuickView }: WatchAndShopProps) {
             </p>
           </div>
 
-          {/* Navigation Controls */}
+          {/* Navigation Controls with 44px Hit Targets */}
           <div className="flex items-center gap-2">
             <button
               onClick={() => scroll("left")}
-              className="p-2.5 bg-white hover:bg-neutral-100 border border-brand-border text-brand-black transition-colors hit-slop shadow-subtle"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 bg-white hover:bg-neutral-100 border border-brand-border text-brand-black transition-colors shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
               aria-label="Previous video look"
             >
               <ChevronLeft size={18} />
             </button>
             <button
               onClick={() => scroll("right")}
-              className="p-2.5 bg-white hover:bg-neutral-100 border border-brand-border text-brand-black transition-colors hit-slop shadow-subtle"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 bg-white hover:bg-neutral-100 border border-brand-border text-brand-black transition-colors shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
               aria-label="Next video look"
             >
               <ChevronRight size={18} />
@@ -292,7 +292,7 @@ export function WatchAndShop({ onQuickView }: WatchAndShopProps) {
 
                     <Link
                       href={`/products/${look.productSlug}`}
-                      className="px-2.5 py-1.5 bg-brand-black hover:bg-brand-pink text-white text-[10px] font-bold uppercase tracking-wider transition-colors shrink-0 flex items-center gap-1"
+                      className="min-h-[44px] px-3.5 py-2 bg-brand-black hover:bg-brand-pink text-white text-[10px] font-bold uppercase tracking-wider transition-colors shrink-0 flex items-center justify-center gap-1 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                       aria-label={`Shop ${look.productTitle}`}
                     >
                       <ShoppingBag size={11} />

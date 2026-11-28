@@ -66,13 +66,13 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
 
   return (
     <header className={`sticky top-0 z-40 bg-white transition-shadow duration-300 overflow-hidden ${isScrolled ? "shadow-subtle border-b border-brand-border" : "border-b border-brand-border"}`}>
-      <nav aria-label="Main Navigation" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+      <nav aria-label="Main Navigation" className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-1 sm:gap-2">
         
-        {/* Mobile Menu Button */}
+        {/* Mobile Menu Button with 44px Hit Area */}
         <div className="flex items-center lg:hidden flex-shrink-0">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-1.5 text-brand-black hit-slop hover:text-brand-pink transition-colors"
+            className="min-h-[44px] min-w-[44px] p-2 text-brand-black hover:text-brand-pink transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
           >
             {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -82,7 +82,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
         {/* Brand Logo - Links to Homepage */}
         <div className="flex-shrink-0">
           <Link href="/" className="inline-block group focus:outline-none">
-            <span className="font-serif text-lg sm:text-2xl md:text-3xl font-extrabold tracking-tight text-brand-black group-hover:text-brand-pink transition-colors whitespace-nowrap">
+            <span className="font-serif text-base sm:text-2xl md:text-3xl font-extrabold tracking-tight text-brand-black group-hover:text-brand-pink transition-colors whitespace-nowrap">
               PINK &amp; LEMON
             </span>
           </Link>
@@ -122,12 +122,12 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           })}
         </div>
 
-        {/* Right Utility Icons & Actions */}
-        <div className="flex items-center space-x-1 sm:space-x-2.5 xl:space-x-3.5 flex-shrink-0">
+        {/* Right Utility Icons & Actions with 44px+ Hit Areas */}
+        <div className="flex items-center space-x-1 sm:space-x-2 xl:space-x-3 flex-shrink-0">
           {/* Quick Search Button (Cmd+K trigger) */}
           <button
             onClick={onOpenSearch}
-            className="flex items-center gap-1 sm:gap-2 text-xs font-semibold text-brand-black p-1.5 sm:px-2.5 sm:py-1.5 bg-neutral-100 hover:bg-brand-softLemon transition-colors hit-slop border border-transparent hover:border-brand-lemon"
+            className="min-h-[44px] flex items-center gap-1 sm:gap-2 text-xs font-semibold text-brand-black px-2 sm:px-3 bg-neutral-100 hover:bg-brand-softLemon transition-colors border border-transparent hover:border-brand-lemon focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label="Search catalogue (Ctrl+K or Cmd+K)"
           >
             <Search size={15} className="text-brand-black" />
@@ -138,7 +138,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           {/* Customer Account */}
           <Link
             href="/account"
-            className="hidden sm:inline-flex p-1.5 sm:p-2 text-brand-black hover:text-brand-pink transition-colors hit-slop"
+            className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-brand-black hover:text-brand-pink transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label="Customer Account"
           >
             <User size={18} />
@@ -147,7 +147,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           {/* Currency / Market Switcher */}
           <button
             onClick={openModal}
-            className="hidden md:flex items-center gap-1 text-[11px] font-bold text-brand-black hover:text-brand-pink transition-colors hit-slop px-2 py-1 border border-brand-border"
+            className="hidden md:flex min-h-[44px] items-center gap-1 text-[11px] font-bold text-brand-black hover:text-brand-pink transition-colors px-2.5 border border-brand-border focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label="Select country and currency"
           >
             <span>{currentRegion.code} ({currentRegion.symbol})</span>
@@ -157,12 +157,12 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           {/* Wishlist Link */}
           <Link
             href="/wishlist"
-            className="hidden sm:inline-flex relative p-1.5 sm:p-2 text-brand-black hover:text-brand-pink transition-colors hit-slop"
+            className="hidden sm:inline-flex relative min-h-[44px] min-w-[44px] items-center justify-center text-brand-black hover:text-brand-pink transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label={`Wishlist with ${mounted ? wishlistCount : 0} items`}
           >
             <Heart size={18} />
             {mounted && wishlistCount > 0 && (
-              <span className="absolute top-0 right-0 bg-brand-pink text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+              <span className="absolute top-1 right-1 bg-brand-pink text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
                 {wishlistCount}
               </span>
             )}
@@ -171,18 +171,18 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           {/* Dedicated SHOP Direct Button (Mobile Viewport) */}
           <Link
             href="/shop"
-            className="hidden min-[380px]:inline-block lg:hidden text-[10px] font-bold bg-brand-lemon text-brand-black px-2 py-1 uppercase tracking-wider border border-brand-lemon"
+            className="hidden min-[380px]:inline-flex min-h-[44px] items-center lg:hidden text-[11px] font-bold bg-brand-lemon text-brand-black px-3 uppercase tracking-wider border border-brand-lemon focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
           >
             SHOP
           </Link>
 
-          {/* Bag Drawer Trigger */}
+          {/* Bag Drawer Trigger with 44px Hit Area */}
           <button
             onClick={toggleBag}
-            className="flex items-center gap-1 sm:gap-1.5 bg-brand-black text-white px-2 sm:px-4 py-1.5 sm:py-2 text-[10px] sm:text-[11px] font-bold tracking-wider rounded-none hover:bg-brand-pink active:scale-95 transition-all hit-slop whitespace-nowrap shadow-subtle"
+            className="min-h-[44px] flex items-center gap-1 sm:gap-1.5 bg-brand-black text-white px-2.5 sm:px-4 text-[10px] sm:text-[11px] font-bold tracking-wider rounded-none hover:bg-brand-pink active:scale-95 transition-all whitespace-nowrap shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label={`Shopping bag with ${mounted ? totalItems : 0} items`}
           >
-            <ShoppingBag size={14} />
+            <ShoppingBag size={15} />
             <span>BAG ({mounted ? totalItems : 0})</span>
           </button>
         </div>

@@ -228,7 +228,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
             Explore Women, Men, and Kids clothing with real-time filtering, instant size selection, and direct shopping bag additions.
           </p>
 
-          {/* Department Quick Tabs */}
+          {/* Department Quick Tabs with 44px Interaction Targets */}
           <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
             {[
               { id: "all", label: "Shop All (96)" },
@@ -243,7 +243,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                   setSelectedCategory("all");
                   setVisibleCount(16);
                 }}
-                className={`px-4 py-2 text-xs font-bold tracking-wider uppercase transition-all border ${
+                className={`min-h-[44px] px-4 py-2.5 text-xs font-bold tracking-wider uppercase transition-all border flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                   selectedDepartment === tab.id
                     ? "bg-brand-black text-white border-brand-black shadow-subtle"
                     : "bg-white text-brand-black border-brand-border hover:border-brand-pink"
@@ -264,7 +264,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsFilterDrawerOpen(true)}
-              className="flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-neutral-50 text-brand-black border border-brand-border text-xs font-bold tracking-wider uppercase transition-colors shadow-subtle"
+              className="min-h-[44px] flex items-center gap-2 px-4 py-2 bg-white hover:bg-neutral-50 text-brand-black border border-brand-border text-xs font-bold tracking-wider uppercase transition-colors shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
               aria-label="Filters"
             >
               <SlidersHorizontal size={14} />
@@ -287,7 +287,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                 <button
                   key={pill.id}
                   onClick={() => setQuickPill(pill.id as any)}
-                  className={`px-3 py-1.5 text-[11px] font-bold tracking-wider uppercase rounded-none border transition-colors ${
+                  className={`min-h-[44px] px-3.5 py-2 text-[11px] font-bold tracking-wider uppercase rounded-none border transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                     quickPill === pill.id
                       ? "bg-brand-lemon text-brand-black border-brand-lemon"
                       : "bg-white text-brand-muted border-transparent hover:border-brand-border"
@@ -309,24 +309,26 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                 placeholder="Search pieces..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full text-xs pl-9 pr-3 py-2 bg-neutral-50 border border-brand-border rounded-none focus:outline-none focus:border-brand-pink transition-colors placeholder:text-neutral-400"
+                className="w-full min-h-[44px] text-xs pl-9 pr-8 py-2 bg-neutral-50 border border-brand-border rounded-none focus:outline-none focus:border-brand-pink transition-colors placeholder:text-neutral-400"
+                aria-label="Filter catalogue by title, category, or fabric"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black min-h-[32px] min-w-[32px] flex items-center justify-center"
+                  aria-label="Clear search query"
                 >
-                  <X size={12} />
+                  <X size={14} />
                 </button>
               )}
             </div>
 
-            {/* Sorting Dropdown */}
+            {/* Sorting Dropdown with 44px Hit Target */}
             <div className="relative">
               <select
                 value={selectedSort}
                 onChange={(e) => setSelectedSort(e.target.value)}
-                className="appearance-none bg-white text-xs font-bold text-brand-black py-2 pl-3 pr-8 border border-brand-border rounded-none focus:outline-none focus:border-brand-pink tracking-wider uppercase cursor-pointer"
+                className="min-h-[44px] appearance-none bg-white text-xs font-bold text-brand-black py-2 pl-3 pr-8 border border-brand-border rounded-none focus:outline-none focus:ring-2 focus:ring-brand-pink tracking-wider uppercase cursor-pointer"
                 aria-label="Sort products"
               >
                 <option value="featured">Featured</option>
@@ -343,7 +345,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
               <button
                 onClick={() => setGridDensity("standard")}
                 aria-label="Standard 4-column product grid"
-                className={`p-2 transition-colors ${
+                className={`min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                   gridDensity === "standard" ? "bg-brand-black text-white" : "bg-white text-brand-muted hover:text-black"
                 }`}
               >
@@ -352,7 +354,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
               <button
                 onClick={() => setGridDensity("compact")}
                 aria-label="Compact 2-column editorial grid"
-                className={`p-2 transition-colors ${
+                className={`min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                   gridDensity === "compact" ? "bg-brand-black text-white" : "bg-white text-brand-muted hover:text-black"
                 }`}
               >
@@ -538,7 +540,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
             className="w-full max-w-md bg-white h-full flex flex-col justify-between shadow-2xl animate-in slide-in-from-right duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Drawer Header */}
+            {/* Drawer Header with 44px Close Target */}
             <div className="p-6 border-b border-brand-border flex items-center justify-between">
               <div>
                 <h3 className="font-serif text-xl font-bold text-brand-black">Filter Catalogue</h3>
@@ -548,7 +550,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
               </div>
               <button
                 onClick={() => setIsFilterDrawerOpen(false)}
-                className="p-2 text-brand-muted hover:text-black relative z-30 pointer-events-auto"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 text-brand-muted hover:text-black focus-visible:ring-2 focus-visible:ring-brand-pink outline-none relative z-30 pointer-events-auto"
                 aria-label="Close filters"
               >
                 <X size={20} />
@@ -572,7 +574,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                     <button
                       key={dept.id}
                       onClick={() => setSelectedDepartment(dept.id)}
-                      className={`p-2.5 text-center font-bold border transition-colors ${
+                      className={`min-h-[44px] p-2.5 text-center font-bold border transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                         selectedDepartment === dept.id
                           ? "bg-brand-black text-white border-brand-black"
                           : "bg-white text-brand-black border-brand-border hover:border-black"
@@ -592,7 +594,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     onClick={() => setSelectedCategory("all")}
-                    className={`px-3 py-1.5 font-semibold uppercase border transition-colors ${
+                    className={`min-h-[44px] px-3.5 py-2 font-semibold uppercase border transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                       selectedCategory === "all"
                         ? "bg-brand-black text-white border-brand-black"
                         : "bg-white text-brand-black border-brand-border hover:border-black"
@@ -604,7 +606,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                     <button
                       key={cat}
                       onClick={() => setSelectedCategory(cat)}
-                      className={`px-3 py-1.5 font-semibold uppercase border transition-colors ${
+                      className={`min-h-[44px] px-3.5 py-2 font-semibold uppercase border transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                         selectedCategory === cat
                           ? "bg-brand-black text-white border-brand-black"
                           : "bg-white text-brand-black border-brand-border hover:border-black"
@@ -624,7 +626,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     onClick={() => setSelectedSize("all")}
-                    className={`px-3 py-1.5 font-semibold border transition-colors ${
+                    className={`min-h-[44px] min-w-[44px] px-3 py-2 font-semibold border transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                       selectedSize === "all"
                         ? "bg-brand-black text-white border-brand-black"
                         : "bg-white text-brand-black border-brand-border"
@@ -636,7 +638,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                     <button
                       key={sz}
                       onClick={() => setSelectedSize(sz)}
-                      className={`px-3 py-1.5 font-semibold border transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] px-3 py-2 font-semibold border transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                         selectedSize === sz
                           ? "bg-brand-black text-white border-brand-black"
                           : "bg-white text-brand-black border-brand-border hover:border-black"
@@ -656,7 +658,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => setSelectedColor("all")}
-                    className={`px-3 py-1 font-semibold border ${
+                    className={`min-h-[44px] px-3.5 py-2 font-semibold border flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                       selectedColor === "all"
                         ? "bg-brand-black text-white border-brand-black"
                         : "bg-white text-brand-black border-brand-border"
@@ -668,13 +670,13 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                     <button
                       key={c.name}
                       onClick={() => setSelectedColor(c.name)}
-                      className={`flex items-center gap-1.5 px-2.5 py-1 border transition-all ${
+                      className={`min-h-[44px] flex items-center gap-2 px-3 py-2 border transition-all focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                         selectedColor === c.name
                           ? "border-brand-pink ring-1 ring-brand-pink bg-brand-softPink/20"
                           : "border-brand-border hover:border-black"
                       }`}
                     >
-                      <span className="w-2.5 h-2.5 rounded-full border border-black/20" style={{ backgroundColor: c.hex }} />
+                      <span className="w-3 h-3 rounded-full border border-black/20" style={{ backgroundColor: c.hex }} />
                       <span className="text-[11px] font-medium">{c.name}</span>
                     </button>
                   ))}
@@ -686,7 +688,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                 <span className="font-bold text-brand-black uppercase tracking-wider block mb-3">
                   Price Range
                 </span>
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   {[
                     { id: "all", label: "All Prices" },
                     { id: "under-200", label: "Under $200" },
@@ -694,15 +696,15 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
                     { id: "400-600", label: "$400 — $600" },
                     { id: "over-600", label: "Over $600" },
                   ].map((pr) => (
-                    <label key={pr.id} className="flex items-center gap-2 cursor-pointer">
+                    <label key={pr.id} className="min-h-[44px] flex items-center gap-2.5 px-2 cursor-pointer hover:bg-neutral-50">
                       <input
                         type="radio"
                         name="price-range"
                         checked={selectedPriceRange === pr.id}
                         onChange={() => setSelectedPriceRange(pr.id)}
-                        className="accent-brand-pink"
+                        className="accent-brand-pink w-4 h-4"
                       />
-                      <span className="font-medium text-brand-black">{pr.label}</span>
+                      <span className="font-medium text-brand-black text-xs">{pr.label}</span>
                     </label>
                   ))}
                 </div>
@@ -713,13 +715,13 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
             <div className="p-6 border-t border-brand-border bg-neutral-50 flex gap-3">
               <button
                 onClick={resetAllFilters}
-                className="flex-1 py-3 bg-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-wider hover:bg-neutral-100 transition-colors"
+                className="flex-1 min-h-[48px] py-3.5 bg-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-wider hover:bg-neutral-100 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
               >
                 Reset All
               </button>
               <button
                 onClick={() => setIsFilterDrawerOpen(false)}
-                className="flex-1 py-3 bg-brand-black text-white text-xs font-bold uppercase tracking-wider hover:bg-brand-pink transition-colors shadow-subtle"
+                className="flex-1 min-h-[48px] py-3.5 bg-brand-black text-white text-xs font-bold uppercase tracking-wider hover:bg-brand-pink transition-colors shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
               >
                 Apply ({filteredProducts.length})
               </button>

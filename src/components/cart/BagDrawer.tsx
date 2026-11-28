@@ -51,7 +51,7 @@ export function BagDrawer() {
           </div>
           <button
             onClick={closeBag}
-            className="p-1.5 text-neutral-400 hover:text-black hit-slop transition-colors"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-neutral-400 hover:text-black focus-visible:ring-2 focus-visible:ring-brand-pink outline-none transition-colors"
             aria-label="Close bag"
           >
             <X size={20} />
@@ -91,10 +91,10 @@ export function BagDrawer() {
                       <h4 className="text-xs font-bold text-brand-black leading-tight">{item.productTitle}</h4>
                       <button
                         onClick={() => removeItem(item.id)}
-                        className="text-neutral-400 hover:text-brand-pink hit-slop p-1 ml-2"
+                        className="text-neutral-400 hover:text-brand-pink min-h-[44px] min-w-[44px] flex items-center justify-center p-1 ml-2 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                         aria-label="Remove item"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={15} />
                       </button>
                     </div>
                     <p className="text-[11px] text-brand-muted mt-0.5">
@@ -103,22 +103,22 @@ export function BagDrawer() {
                   </div>
 
                   <div className="flex items-center justify-between pt-2">
-                    {/* Quantity Controls */}
+                    {/* Quantity Controls with 44px Hit Areas */}
                     <div className="flex items-center border border-brand-border">
                       <button
                         onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                        className="px-2 py-1 text-neutral-500 hover:text-black hover:bg-neutral-100 hit-slop"
+                        className="min-h-[44px] min-w-[44px] flex items-center justify-center text-neutral-500 hover:text-black hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                         aria-label="Decrease quantity"
                       >
-                        <Minus size={11} />
+                        <Minus size={13} />
                       </button>
-                      <span className="px-3 text-xs font-semibold tabular-nums text-brand-black">{item.quantity}</span>
+                      <span className="px-2 text-xs font-semibold tabular-nums text-brand-black">{item.quantity}</span>
                       <button
                         onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                        className="px-2 py-1 text-neutral-500 hover:text-black hover:bg-neutral-100 hit-slop"
+                        className="min-h-[44px] min-w-[44px] flex items-center justify-center text-neutral-500 hover:text-black hover:bg-neutral-100 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                         aria-label="Increase quantity"
                       >
-                        <Plus size={11} />
+                        <Plus size={13} />
                       </button>
                     </div>
 
@@ -191,7 +191,7 @@ export function BagDrawer() {
             <Link
               href="/checkout"
               onClick={closeBag}
-              className="w-full bg-brand-black text-white text-xs font-bold py-3.5 uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-brand-pink active:scale-98 transition-all shadow-subtle"
+              className="w-full min-h-[48px] bg-brand-black text-white text-xs font-bold py-3.5 uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-brand-pink active:scale-98 transition-all shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             >
               <span>PROCEED TO SIMULATED CHECKOUT</span>
               <ArrowRight size={15} />

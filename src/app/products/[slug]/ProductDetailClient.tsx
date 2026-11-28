@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Heart, ShieldCheck, RefreshCw, Globe, Check, ZoomIn, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Heart, ShieldCheck, RefreshCw, Globe, Check, ZoomIn, X, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from "lucide-react";
 import { Product } from "@/lib/commerce/types";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 import { SizeGuideModal } from "@/components/product/SizeGuideModal";
@@ -22,6 +22,8 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [isZoomModalOpen, setIsZoomModalOpen] = useState(false);
   const [addedAnimation, setAddedAnimation] = useState(false);
+  const [openAccordion, setOpenAccordion] = useState<string | null>("description");
+  const [liveAnnouncement, setLiveAnnouncement] = useState("");
 
   const addItem = useCartStore((s) => s.addItem);
   const { toggleWishlist, isInWishlist } = useWishlistStore();
@@ -54,7 +56,11 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
     });
 
     setAddedAnimation(true);
-    setTimeout(() => setAddedAnimation(false), 1500);
+    setLiveAnnouncement(`Added ${product.title} in ${selectedColor.name}, size ${selectedSize} to shopping bag.`);
+    setTimeout(() => {
+      setAddedAnimation(false);
+      setLiveAnnouncement("");
+    }, 2000);
   };
 
   return (
@@ -155,27 +161,32 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
             </div>
 
             {/* Colour Swatches Selector */}
+            {/* Colour Swatches Selector with WCAG 2.2 44px+ Hit Areas */}
             <div className="space-y-2">
               <div className="flex justify-between text-xs">
                 <span className="font-bold text-brand-black uppercase tracking-wider">Colour:</span>
                 <span className="text-brand-muted font-medium">{selectedColor.name}</span>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {product.colors.map((color) => {
                   const isSelected = selectedColor.name === color.name;
                   return (
                     <button
                       key={color.name}
                       onClick={() => setSelectedColor(color)}
-                      className={`w-8 h-8 rounded-full border-2 transition-transform hit-slop flex items-center justify-center ${
-                        isSelected ? "scale-110 border-brand-black ring-2 ring-brand-pink" : "border-neutral-300 hover:scale-105"
-                      }`}
-                      style={{ backgroundColor: color.hex }}
-                      aria-label={`Select color ${color.name}`}
+                      className={`min-h-[44px] min-w-[44px] p-1 flex items-center justify-center rounded-full transition-transform focus-visible:ring-2 focus-visible:ring-brand-pink outline-none`}
+                      aria-label={`Select colorway ${color.name}`}
                     >
-                      {isSelected && (
-                        <Check size={14} className={color.name.includes("White") ? "text-black" : "text-white"} />
-                      )}
+                      <span
+                        className={`w-7 h-7 rounded-full border-2 transition-transform flex items-center justify-center shadow-subtle ${
+                          isSelected ? "scale-110 border-brand-black ring-2 ring-brand-pink" : "border-neutral-300 hover:scale-105"
+                        }`}
+                        style={{ backgroundColor: color.hex }}
+                      >
+                        {isSelected && (
+                          <Check size={13} className={color.name.includes("White") || color.name.includes("Chalk") ? "text-black" : "text-white"} />
+                        )}
+                      </span>
                     </button>
                   );
                 })}
@@ -188,7 +199,8 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 <span className="font-bold text-brand-black uppercase tracking-wider">Select Size:</span>
                 <button
                   onClick={() => setSizeGuideOpen(true)}
-                  className="text-brand-pink font-semibold hover:underline hit-slop"
+                  className="text-brand-pink font-semibold hover:underline min-h-[44px] px-2 flex items-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+                  aria-label="Open garment sizing guide"
                 >
                   Size Guide 📏
                 </button>
@@ -201,11 +213,12 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                     <button
                       key={size}
                       onClick={() => setSelectedSize(size)}
-                      className={`py-2.5 text-xs font-bold transition-all border ${
+                      className={`min-h-[44px] py-2.5 text-xs font-bold transition-all border flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                         isSelected
-                          ? "bg-brand-black text-white border-brand-black"
+                          ? "bg-brand-black text-white border-brand-black shadow-subtle"
                           : "bg-white text-brand-black border-brand-border hover:border-black"
                       }`}
+                      aria-label={`Select size ${size}`}
                     >
                       {size}
                     </button>
@@ -214,12 +227,12 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               </div>
             </div>
 
-            {/* Action CTAs: Add to Bag & Wishlist */}
+            {/* Action CTAs: Add to Bag & Wishlist with 44-48px targets */}
             <div className="pt-4 flex gap-3">
               <button
                 onClick={handleAddToBag}
                 disabled={!isAvailable}
-                className={`flex-1 py-4 text-xs font-bold uppercase tracking-widest transition-all shadow-subtle ${
+                className={`flex-1 min-h-[48px] py-4 text-xs font-bold uppercase tracking-widest transition-all shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                   isAvailable
                     ? "bg-brand-black text-white hover:bg-brand-pink active:scale-98"
                     : "bg-neutral-200 text-neutral-400 cursor-not-allowed"
@@ -230,7 +243,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
 
               <button
                 onClick={() => toggleWishlist(product.id)}
-                className={`px-5 border border-brand-black transition-colors hit-slop flex items-center justify-center ${
+                className={`min-h-[48px] min-w-[48px] px-5 border border-brand-black transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                   inWishlist ? "bg-brand-softPink text-brand-pink border-brand-pink" : "bg-white hover:text-brand-pink"
                 }`}
                 aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
@@ -239,42 +252,125 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               </button>
             </div>
 
-            {/* Fabric Details & Garment Care Specs */}
-            <div className="border-t border-brand-border pt-6 space-y-4 text-xs">
+            {/* Principle 08: Miller's Law — Chunked Information Accordions */}
+            <div className="border-t border-brand-border pt-4 divide-y divide-brand-border text-xs">
+              {/* Chunk 1: Description & Tailoring */}
               <div>
-                <h4 className="font-bold text-brand-black uppercase tracking-wider mb-1">Fabric &amp; Composition</h4>
-                <p className="text-brand-muted leading-relaxed">{product.material}</p>
+                <button
+                  onClick={() => setOpenAccordion(openAccordion === "description" ? null : "description")}
+                  className="w-full py-3.5 flex items-center justify-between text-left font-bold uppercase tracking-wider text-brand-black min-h-[44px] focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+                  aria-expanded={openAccordion === "description"}
+                >
+                  <span>Description &amp; Atelier Fit</span>
+                  {openAccordion === "description" ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </button>
+                {openAccordion === "description" && (
+                  <div className="pb-4 text-brand-muted leading-relaxed font-normal animate-in fade-in duration-150">
+                    <p>{product.description}</p>
+                    <p className="mt-2 text-[11px] text-brand-black font-semibold">
+                      Tailored for contemporary proportion with structured lines and relaxed movement.
+                    </p>
+                  </div>
+                )}
               </div>
 
+              {/* Chunk 2: Fabric & Composition */}
               <div>
-                <h4 className="font-bold text-brand-black uppercase tracking-wider mb-1">Care &amp; Maintenance</h4>
-                <p className="text-brand-muted leading-relaxed">{product.careInstructions}</p>
+                <button
+                  onClick={() => setOpenAccordion(openAccordion === "fabric" ? null : "fabric")}
+                  className="w-full py-3.5 flex items-center justify-between text-left font-bold uppercase tracking-wider text-brand-black min-h-[44px] focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+                  aria-expanded={openAccordion === "fabric"}
+                >
+                  <span>Fabric &amp; Composition</span>
+                  {openAccordion === "fabric" ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </button>
+                {openAccordion === "fabric" && (
+                  <div className="pb-4 text-brand-muted leading-relaxed font-normal animate-in fade-in duration-150">
+                    <p className="font-semibold text-brand-black mb-1">{product.material}</p>
+                    <p className="text-[11px]">
+                      Sourced exclusively from accredited luxury mills with verified OEKO-TEX® &amp; GOTS standards.
+                    </p>
+                  </div>
+                )}
               </div>
 
+              {/* Chunk 3: Care & Maintenance */}
               <div>
-                <h4 className="font-bold text-brand-black uppercase tracking-wider mb-1">Description &amp; Fit</h4>
-                <p className="text-brand-muted leading-relaxed">{product.description}</p>
+                <button
+                  onClick={() => setOpenAccordion(openAccordion === "care" ? null : "care")}
+                  className="w-full py-3.5 flex items-center justify-between text-left font-bold uppercase tracking-wider text-brand-black min-h-[44px] focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+                  aria-expanded={openAccordion === "care"}
+                >
+                  <span>Care &amp; Maintenance</span>
+                  {openAccordion === "care" ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </button>
+                {openAccordion === "care" && (
+                  <div className="pb-4 text-brand-muted leading-relaxed font-normal animate-in fade-in duration-150">
+                    <p>{product.careInstructions}</p>
+                    <p className="mt-1 text-[11px] text-neutral-400">
+                      Store on wide contoured hangers. Steam gently to restore original drape.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Chunk 4: Delivery & Returns */}
+              <div>
+                <button
+                  onClick={() => setOpenAccordion(openAccordion === "shipping" ? null : "shipping")}
+                  className="w-full py-3.5 flex items-center justify-between text-left font-bold uppercase tracking-wider text-brand-black min-h-[44px] focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+                  aria-expanded={openAccordion === "shipping"}
+                >
+                  <span>Complimentary Shipping &amp; Returns</span>
+                  {openAccordion === "shipping" ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </button>
+                {openAccordion === "shipping" && (
+                  <div className="pb-4 space-y-2 text-[11px] text-brand-black animate-in fade-in duration-150">
+                    <div className="flex items-center gap-2">
+                      <Globe size={14} className="text-brand-pink shrink-0" />
+                      <span>Tracked DHL Express delivery in 2–4 business days</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <RefreshCw size={14} className="text-brand-lemon shrink-0" />
+                      <span>30-day global returns with complimentary return pickups</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck size={14} className="text-brand-black shrink-0" />
+                      <span>Authenticity guarantee &amp; bespoke gift packaging</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Delivery & Return Assurances */}
-            <div className="bg-brand-neutral p-4 space-y-2.5 text-[11px] text-brand-black">
-              <div className="flex items-center gap-2">
-                <Globe size={15} className="text-brand-pink" />
-                <span>Worldwide Express Delivery via DHL (Tracked)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <RefreshCw size={15} className="text-brand-lemon" />
-                <span>Complimentary 30-day global returns &amp; exchanges</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <ShieldCheck size={15} className="text-brand-black" />
-                <span>Direct-to-consumer authenticity guarantee</span>
-              </div>
+            {/* Screen Reader Live Announcement for Doherty Feedback */}
+            <div aria-live="polite" className="sr-only">
+              {liveAnnouncement}
             </div>
+
           </div>
         </div>
       </section>
+
+      {/* Principle 04: Fitts's Law — Mobile Sticky Purchase Action Bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-brand-border p-3 px-4 shadow-elevated flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <span className="text-[10px] text-brand-muted uppercase font-bold tracking-wider block">Total Price</span>
+          <span className="text-sm font-bold tabular-nums text-brand-black truncate block">{formattedPrice}</span>
+        </div>
+        <button
+          onClick={handleAddToBag}
+          disabled={!isAvailable}
+          className={`flex-1 min-h-[44px] py-3 px-4 text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center justify-center ${
+            isAvailable
+              ? "bg-brand-black text-white hover:bg-brand-pink active:scale-98"
+              : "bg-neutral-200 text-neutral-400 cursor-not-allowed"
+          }`}
+          aria-label="Add product to shopping bag"
+        >
+          {addedAnimation ? "ADDED ✓" : isAvailable ? "ADD TO BAG" : "OUT OF STOCK"}
+        </button>
+      </div>
 
       {/* Related Products Section */}
       {relatedProducts.length > 0 && (

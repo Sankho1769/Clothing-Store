@@ -71,11 +71,11 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
         className="relative w-full max-w-4xl bg-white shadow-2xl border border-brand-border overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close Button */}
+        {/* Close Button with 44px Hit Target */}
         <button
           onClick={onClose}
           aria-label="Close product quick view"
-          className="absolute top-4 right-4 z-20 p-2 text-brand-black hover:text-brand-pink transition-colors bg-white/90 shadow-sm"
+          className="absolute top-3 right-3 z-20 min-h-[44px] min-w-[44px] flex items-center justify-center p-2 text-brand-black hover:text-brand-pink transition-colors bg-white/90 shadow-sm focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
         >
           <X size={20} />
         </button>
@@ -138,28 +138,32 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
                 </span>
               </div>
 
-              {/* Color Selection */}
+              {/* Color Selection with 44px Hit Targets */}
               <div className="mt-4 space-y-2">
                 <div className="flex justify-between text-xs">
                   <span className="font-semibold text-brand-black uppercase tracking-wider">Colour:</span>
                   <span className="text-brand-muted">{selectedColor.name}</span>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-1.5 flex-wrap">
                   {product.colors.map((c) => (
                     <button
                       key={c.name}
                       onClick={() => setSelectedColor(c)}
-                      className={`w-6 h-6 rounded-full border transition-all ${
-                        selectedColor.name === c.name ? "ring-2 ring-brand-pink scale-110" : "border-neutral-300 opacity-80 hover:opacity-100"
-                      }`}
-                      style={{ backgroundColor: c.hex }}
+                      className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                       aria-label={`Select color ${c.name}`}
-                    />
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-full border transition-all block ${
+                          selectedColor.name === c.name ? "ring-2 ring-brand-pink scale-110 border-black" : "border-neutral-300 opacity-80 hover:opacity-100"
+                        }`}
+                        style={{ backgroundColor: c.hex }}
+                      />
+                    </button>
                   ))}
                 </div>
               </div>
 
-              {/* Size Selection */}
+              {/* Size Selection with 44px Hit Targets */}
               <div className="mt-5 space-y-2">
                 <div className="flex justify-between text-xs">
                   <span className="font-semibold text-brand-black uppercase tracking-wider">Select Size:</span>
@@ -170,7 +174,7 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
                     <button
                       key={sz}
                       onClick={() => setSelectedSize(sz)}
-                      className={`py-2 text-xs font-bold border transition-all ${
+                      className={`min-h-[44px] py-2 text-xs font-bold border transition-all flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                         selectedSize === sz
                           ? "bg-brand-black text-white border-brand-black shadow-sm"
                           : "bg-white text-brand-black border-neutral-200 hover:border-black"
@@ -183,17 +187,17 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
               </div>
             </div>
 
-            {/* Actions: Add to Bag & Wishlist */}
+            {/* Actions: Add to Bag & Wishlist with 48px CTAs */}
             <div className="space-y-3 pt-4 border-t border-brand-border">
               <div className="flex gap-3">
                 <button
                   onClick={handleAddToBag}
                   disabled={!isAvailable}
-                  className={`flex-1 py-3.5 text-xs font-bold tracking-widest uppercase transition-all flex items-center justify-center gap-2 ${
+                  className={`flex-1 min-h-[48px] py-3.5 text-xs font-bold tracking-widest uppercase transition-all flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                     addedAnimation
                       ? "bg-emerald-600 text-white"
                       : isAvailable
-                      ? "bg-brand-black hover:bg-brand-pink text-white shadow-subtle"
+                      ? "bg-brand-black hover:bg-brand-pink text-white shadow-subtle active:scale-98"
                       : "bg-neutral-200 text-neutral-400 cursor-not-allowed"
                   }`}
                 >
@@ -210,7 +214,7 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
                 <button
                   onClick={() => toggleWishlist(product.id)}
                   aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
-                  className={`px-4 py-3.5 border transition-colors ${
+                  className={`min-h-[48px] min-w-[48px] px-4 py-3.5 border transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                     inWishlist ? "border-brand-pink text-brand-pink bg-brand-softPink/30" : "border-brand-border hover:border-black text-brand-black"
                   }`}
                 >
@@ -222,7 +226,7 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
                 <Link
                   href={`/products/${product.slug}`}
                   onClick={onClose}
-                  className="text-xs font-bold text-brand-muted hover:text-brand-pink uppercase tracking-widest inline-flex items-center gap-1 group"
+                  className="min-h-[44px] text-xs font-bold text-brand-muted hover:text-brand-pink uppercase tracking-widest inline-flex items-center justify-center gap-1 group focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                 >
                   <span>View Full Product Details</span>
                   <ArrowRight size={13} className="group-hover:translate-x-1 transition-transform" />
