@@ -173,8 +173,8 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     ctaHref: "/kids",
     theme: "Modern playful adventure playground",
     accentColor: "#FFE51A",
-    badgeBg: "bg-brand-lemon",
-    badgeText: "text-brand-black",
+    badgeBg: "bg-[#1E3A8A]",
+    badgeText: "text-[#FFE51A]",
   },
 ];
 
@@ -219,55 +219,65 @@ export function CinematicFashionHero() {
   });
 
   // Active Stage Index updates precisely at transition midpoints (u = 0.50)
+  // T0 mid: 0.1130 | T1 mid: 0.2660 | T2 mid: 0.4200 | T3 mid: 0.5730 | T4 mid: 0.7260 | T5 mid: 0.8800
   useMotionValueEvent(scrollYProgress, "change", (p) => {
-    if (p < 0.125) setActiveStageIndex(0);
-    else if (p < 0.285) setActiveStageIndex(1);
-    else if (p < 0.445) setActiveStageIndex(2);
-    else if (p < 0.605) setActiveStageIndex(3);
-    else if (p < 0.765) setActiveStageIndex(4);
-    else if (p < 0.925) setActiveStageIndex(5);
+    if (p < 0.1130) setActiveStageIndex(0);
+    else if (p < 0.2660) setActiveStageIndex(1);
+    else if (p < 0.4200) setActiveStageIndex(2);
+    else if (p < 0.5730) setActiveStageIndex(3);
+    else if (p < 0.7260) setActiveStageIndex(4);
+    else if (p < 0.8800) setActiveStageIndex(5);
     else setActiveStageIndex(6);
   });
 
   // =========================================================================
   // STRICT 7-PHASE CHOREOGRAPHY ENGINE (PHASES A THROUGH G)
   // =========================================================================
-  // Transition Intervals (W = 0.1100 per transition):
-  // T0 (0 -> 1): [0.0700, 0.1800], mid = 0.1250 (Left -> Right)
-  // T1 (1 -> 2): [0.2300, 0.3400], mid = 0.2850 (Right -> Left)
-  // T2 (2 -> 3): [0.3900, 0.5000], mid = 0.4450 (Left -> Right)
-  // T3 (3 -> 4): [0.5500, 0.6600], mid = 0.6050 (Right -> Left)
-  // T4 (4 -> 5): [0.7100, 0.8200], mid = 0.7650 (Left -> Right)
-  // T5 (5 -> 6): [0.8700, 0.9800], mid = 0.9250 (Right -> Left)
+  // Transitions (W = 0.0800 per transition):
+  // T0: [0.0730, 0.1530], mid = 0.1130 (Partywear L -> Formalwear R)
+  // T1: [0.2260, 0.3060], mid = 0.2660 (Formalwear R -> Activewear L)
+  // T2: [0.3800, 0.4600], mid = 0.4200 (Activewear L -> Streetwear R)
+  // T3: [0.5330, 0.6130], mid = 0.5730 (Streetwear R -> Womens Formal L)
+  // T4: [0.6860, 0.7660], mid = 0.7260 (Womens Formal L -> Winterwear R)
+  // T5: [0.8400, 0.9200], mid = 0.8800 (Winterwear R -> The Kids Edit L)
+  //
+  // Generous Resting Plateaus:
+  // P0 (Partywear):     [0.0000, 0.0730]
+  // P1 (Formalwear):    [0.1530, 0.2260]
+  // P2 (Activewear):    [0.3060, 0.3800]
+  // P3 (Streetwear):    [0.4600, 0.5330]
+  // P4 (Womens Formal): [0.6130, 0.6860]
+  // P5 (Winterwear):    [0.7660, 0.8400] -> 7.4% resting plateau, fully visible & interactive!
+  // P6 (The Kids Edit): [0.9200, 1.0000] -> 8.0% resting plateau, fully visible & interactive!
   // =========================================================================
 
-  // 1. FOREGROUND CONTENT OPACITIES & TRANSLATIONS (Strict Content Exit Phase A & Reveal Phase G)
-  const textOp0 = useTransform(scrollYProgress, [0.00, 0.0700, 0.0865], [1, 1, 0]);
-  const textOp1 = useTransform(scrollYProgress, [0.1690, 0.1800, 0.2300, 0.2465], [0, 1, 1, 0]);
-  const textOp2 = useTransform(scrollYProgress, [0.3290, 0.3400, 0.3900, 0.4065], [0, 1, 1, 0]);
-  const textOp3 = useTransform(scrollYProgress, [0.4890, 0.5000, 0.5500, 0.5665], [0, 1, 1, 0]);
-  const textOp4 = useTransform(scrollYProgress, [0.6490, 0.6600, 0.7100, 0.7265], [0, 1, 1, 0]);
-  const textOp5 = useTransform(scrollYProgress, [0.8090, 0.8200, 0.8700, 0.8865], [0, 1, 1, 0]);
-  const textOp6 = useTransform(scrollYProgress, [0.9690, 0.9800, 1.00], [0, 1, 1]);
+  // 1. FOREGROUND CONTENT OPACITIES & TRANSLATIONS (Strict Exit Phase A 0-15% & Reveal Phase G 90-100%)
+  const textOp0 = useTransform(scrollYProgress, [0.0000, 0.0730, 0.0850], [1, 1, 0]);
+  const textOp1 = useTransform(scrollYProgress, [0.1450, 0.1530, 0.2260, 0.2380], [0, 1, 1, 0]);
+  const textOp2 = useTransform(scrollYProgress, [0.2980, 0.3060, 0.3800, 0.3920], [0, 1, 1, 0]);
+  const textOp3 = useTransform(scrollYProgress, [0.4520, 0.4600, 0.5330, 0.5450], [0, 1, 1, 0]);
+  const textOp4 = useTransform(scrollYProgress, [0.6050, 0.6130, 0.6860, 0.6980], [0, 1, 1, 0]);
+  const textOp5 = useTransform(scrollYProgress, [0.7580, 0.7660, 0.8400, 0.8520], [0, 1, 1, 0]);
+  const textOp6 = useTransform(scrollYProgress, [0.9120, 0.9200, 1.0000], [0, 1, 1]);
   const textOpacities = [textOp0, textOp1, textOp2, textOp3, textOp4, textOp5, textOp6];
 
-  const textY0 = useTransform(scrollYProgress, [0.00, 0.0700, 0.0865], [0, 0, -20]);
-  const textY1 = useTransform(scrollYProgress, [0.1690, 0.1800, 0.2300, 0.2465], [20, 0, 0, -20]);
-  const textY2 = useTransform(scrollYProgress, [0.3290, 0.3400, 0.3900, 0.4065], [20, 0, 0, -20]);
-  const textY3 = useTransform(scrollYProgress, [0.4890, 0.5000, 0.5500, 0.5665], [20, 0, 0, -20]);
-  const textY4 = useTransform(scrollYProgress, [0.6490, 0.6600, 0.7100, 0.7265], [20, 0, 0, -20]);
-  const textY5 = useTransform(scrollYProgress, [0.8090, 0.8200, 0.8700, 0.8865], [20, 0, 0, -20]);
-  const textY6 = useTransform(scrollYProgress, [0.9690, 0.9800, 1.00], [20, 0, 0]);
+  const textY0 = useTransform(scrollYProgress, [0.0000, 0.0730, 0.0850], [0, 0, -20]);
+  const textY1 = useTransform(scrollYProgress, [0.1450, 0.1530, 0.2260, 0.2380], [20, 0, 0, -20]);
+  const textY2 = useTransform(scrollYProgress, [0.2980, 0.3060, 0.3800, 0.3920], [20, 0, 0, -20]);
+  const textY3 = useTransform(scrollYProgress, [0.4520, 0.4600, 0.5330, 0.5450], [20, 0, 0, -20]);
+  const textY4 = useTransform(scrollYProgress, [0.6050, 0.6130, 0.6860, 0.6980], [20, 0, 0, -20]);
+  const textY5 = useTransform(scrollYProgress, [0.7580, 0.7660, 0.8400, 0.8520], [20, 0, 0, -20]);
+  const textY6 = useTransform(scrollYProgress, [0.9120, 0.9200, 1.0000], [20, 0, 0]);
   const textYTransforms = [textY0, textY1, textY2, textY3, textY4, textY5, textY6];
 
   // 2. MODEL OPACITIES (Central Transition Hand-off at u = 0.50 with Smooth Matched Crossfade)
-  const mOp0 = useTransform(scrollYProgress, [0.00, 0.1180, 0.1320], [1, 1, 0]);
-  const mOp1 = useTransform(scrollYProgress, [0.1180, 0.1320, 0.2780, 0.2920], [0, 1, 1, 0]);
-  const mOp2 = useTransform(scrollYProgress, [0.2780, 0.2920, 0.4380, 0.4520], [0, 1, 1, 0]);
-  const mOp3 = useTransform(scrollYProgress, [0.4380, 0.4520, 0.5980, 0.6120], [0, 1, 1, 0]);
-  const mOp4 = useTransform(scrollYProgress, [0.5980, 0.6120, 0.7580, 0.7720], [0, 1, 1, 0]);
-  const mOp5 = useTransform(scrollYProgress, [0.7580, 0.7720, 0.9180, 0.9320], [0, 1, 1, 0]);
-  const mOp6 = useTransform(scrollYProgress, [0.9180, 0.9320, 1.00], [0, 1, 1]);
+  const mOp0 = useTransform(scrollYProgress, [0.0000, 0.1070, 0.1190], [1, 1, 0]);
+  const mOp1 = useTransform(scrollYProgress, [0.1070, 0.1190, 0.2600, 0.2720], [0, 1, 1, 0]);
+  const mOp2 = useTransform(scrollYProgress, [0.2600, 0.2720, 0.4140, 0.4260], [0, 1, 1, 0]);
+  const mOp3 = useTransform(scrollYProgress, [0.4140, 0.4260, 0.5670, 0.5790], [0, 1, 1, 0]);
+  const mOp4 = useTransform(scrollYProgress, [0.5670, 0.5790, 0.7200, 0.7320], [0, 1, 1, 0]);
+  const mOp5 = useTransform(scrollYProgress, [0.7200, 0.7320, 0.8740, 0.8860], [0, 1, 1, 0]);
+  const mOp6 = useTransform(scrollYProgress, [0.8740, 0.8860, 1.0000], [0, 1, 1]);
   const modelOpacities = [mOp0, mOp1, mOp2, mOp3, mOp4, mOp5, mOp6];
 
   // 3. MODEL LATERAL X TRANSLATION (Anticipation -> Move to Centre -> Move to Opposite Flank -> Settle)
@@ -279,223 +289,222 @@ export function CinematicFashionHero() {
 
   const mX0 = useTransform(
     scrollYProgress,
-    [0.00, 0.0700, 0.0865, 0.1030, 0.1250],
+    [0.0000, 0.0730, 0.0850, 0.0970, 0.1130],
     [xL, xL, xL, xLAntic, xC]
   );
   const mX1 = useTransform(
     scrollYProgress,
-    [0.1250, 0.1580, 0.1690, 0.2300, 0.2465, 0.2630, 0.2850],
+    [0.1130, 0.1370, 0.1450, 0.2260, 0.2380, 0.2500, 0.2660],
     [xC, xR, xR, xR, xR, xRAntic, xC]
   );
   const mX2 = useTransform(
     scrollYProgress,
-    [0.2850, 0.3180, 0.3290, 0.3900, 0.4065, 0.4230, 0.4450],
+    [0.2660, 0.2900, 0.2980, 0.3800, 0.3920, 0.4040, 0.4200],
     [xC, xL, xL, xL, xL, xLAntic, xC]
   );
   const mX3 = useTransform(
     scrollYProgress,
-    [0.4450, 0.4780, 0.4890, 0.5500, 0.5665, 0.5830, 0.6050],
+    [0.4200, 0.4440, 0.4520, 0.5330, 0.5450, 0.5570, 0.5730],
     [xC, xR, xR, xR, xR, xRAntic, xC]
   );
   const mX4 = useTransform(
     scrollYProgress,
-    [0.6050, 0.6380, 0.6490, 0.7100, 0.7265, 0.7430, 0.7650],
+    [0.5730, 0.5970, 0.6050, 0.6860, 0.6980, 0.7100, 0.7260],
     [xC, xL, xL, xL, xL, xLAntic, xC]
   );
   const mX5 = useTransform(
     scrollYProgress,
-    [0.7650, 0.7980, 0.8090, 0.8700, 0.8865, 0.9030, 0.9250],
+    [0.7260, 0.7500, 0.7580, 0.8400, 0.8520, 0.8640, 0.8800],
     [xC, xR, xR, xR, xR, xRAntic, xC]
   );
   const mX6 = useTransform(
     scrollYProgress,
-    [0.9250, 0.9580, 0.9690, 1.00],
+    [0.8800, 0.9040, 0.9120, 1.0000],
     [xC, xL, xL, xL]
   );
   const modelXTransforms = [mX0, mX1, mX2, mX3, mX4, mX5, mX6];
 
   // 4. MODEL ROTATE-Y PERSPECTIVE SPIN (Dynamic 42deg Spin for Clearly Visible Runway Rotation)
-  // Phase B: -6deg anticipation -> Phase C: dynamic turn to -42deg at center hand-off -> Phase E: untwist to 0deg
   const mRot0 = useTransform(
     scrollYProgress,
-    [0.00, 0.0700, 0.0865, 0.1030, 0.1250],
+    [0.0000, 0.0730, 0.0850, 0.0970, 0.1130],
     [0, 0, 0, 6, -42]
   );
   const mRot1 = useTransform(
     scrollYProgress,
-    [0.1250, 0.1580, 0.1690, 0.2300, 0.2465, 0.2630, 0.2850],
+    [0.1130, 0.1370, 0.1450, 0.2260, 0.2380, 0.2500, 0.2660],
     [42, 0, 0, 0, 0, -6, 42]
   );
   const mRot2 = useTransform(
     scrollYProgress,
-    [0.2850, 0.3180, 0.3290, 0.3900, 0.4065, 0.4230, 0.4450],
+    [0.2660, 0.2900, 0.2980, 0.3800, 0.3920, 0.4040, 0.4200],
     [-42, 0, 0, 0, 0, 6, -42]
   );
   const mRot3 = useTransform(
     scrollYProgress,
-    [0.4450, 0.4780, 0.4890, 0.5500, 0.5665, 0.5830, 0.6050],
+    [0.4200, 0.4440, 0.4520, 0.5330, 0.5450, 0.5570, 0.5730],
     [42, 0, 0, 0, 0, -6, 42]
   );
   const mRot4 = useTransform(
     scrollYProgress,
-    [0.6050, 0.6380, 0.6490, 0.7100, 0.7265, 0.7430, 0.7650],
+    [0.5730, 0.5970, 0.6050, 0.6860, 0.6980, 0.7100, 0.7260],
     [-42, 0, 0, 0, 0, 6, -42]
   );
   const mRot5 = useTransform(
     scrollYProgress,
-    [0.7650, 0.7980, 0.8090, 0.8700, 0.8865, 0.9030, 0.9250],
+    [0.7260, 0.7500, 0.7580, 0.8400, 0.8520, 0.8640, 0.8800],
     [42, 0, 0, 0, 0, -6, 42]
   );
   const mRot6 = useTransform(
     scrollYProgress,
-    [0.9250, 0.9580, 0.9690, 1.00],
+    [0.8800, 0.9040, 0.9120, 1.0000],
     [-42, 0, 0, 0]
   );
   const modelRotTransforms = [mRot0, mRot1, mRot2, mRot3, mRot4, mRot5, mRot6];
 
   // 4.5. MODEL ROTATE-Z BANKING (Kinetic 3D Banking into Runway Travel Path)
-  const mZ0 = useTransform(scrollYProgress, [0.00, 0.0865, 0.1030, 0.1250], [0, 0, 1.5, -2.8]);
+  const mZ0 = useTransform(scrollYProgress, [0.0000, 0.0850, 0.0970, 0.1130], [0, 0, 1.5, -2.8]);
   const mZ1 = useTransform(
     scrollYProgress,
-    [0.1250, 0.1580, 0.2465, 0.2630, 0.2850],
+    [0.1130, 0.1370, 0.2380, 0.2500, 0.2660],
     [2.8, 0, 0, -1.5, 2.8]
   );
   const mZ2 = useTransform(
     scrollYProgress,
-    [0.2850, 0.3180, 0.4065, 0.4230, 0.4450],
+    [0.2660, 0.2900, 0.3920, 0.4040, 0.4200],
     [-2.8, 0, 0, 1.5, -2.8]
   );
   const mZ3 = useTransform(
     scrollYProgress,
-    [0.4450, 0.4780, 0.5665, 0.5830, 0.6050],
+    [0.4200, 0.4440, 0.5450, 0.5570, 0.5730],
     [2.8, 0, 0, -1.5, 2.8]
   );
   const mZ4 = useTransform(
     scrollYProgress,
-    [0.6050, 0.6380, 0.7265, 0.7430, 0.7650],
+    [0.5730, 0.5970, 0.6980, 0.7100, 0.7260],
     [-2.8, 0, 0, 1.5, -2.8]
   );
   const mZ5 = useTransform(
     scrollYProgress,
-    [0.7650, 0.7980, 0.8865, 0.9030, 0.9250],
+    [0.7260, 0.7500, 0.8520, 0.8640, 0.8800],
     [2.8, 0, 0, -1.5, 2.8]
   );
-  const mZ6 = useTransform(scrollYProgress, [0.9250, 0.9580, 1.00], [-2.8, 0, 0]);
+  const mZ6 = useTransform(scrollYProgress, [0.8800, 0.9040, 1.0000], [-2.8, 0, 0]);
   const modelZBankTransforms = [mZ0, mZ1, mZ2, mZ3, mZ4, mZ5, mZ6];
 
   // 5. MODEL VERTICAL ARC PATH (Kinetic Arc Path during center travel: Y = -28px lift)
   const mY0 = useTransform(
     scrollYProgress,
-    [0.00, 0.0700, 0.1030, 0.1140, 0.1250],
+    [0.0000, 0.0730, 0.0970, 0.1050, 0.1130],
     [0, 0, 0, -28, -28]
   );
   const mY1 = useTransform(
     scrollYProgress,
-    [0.1250, 0.1415, 0.1580, 0.1690, 0.2300, 0.2630, 0.2740, 0.2850],
+    [0.1130, 0.1210, 0.1370, 0.1450, 0.2260, 0.2500, 0.2580, 0.2660],
     [-28, -28, 0, 0, 0, 0, -28, -28]
   );
   const mY2 = useTransform(
     scrollYProgress,
-    [0.2850, 0.3015, 0.3180, 0.3290, 0.3900, 0.4230, 0.4340, 0.4450],
+    [0.2660, 0.2740, 0.2900, 0.2980, 0.3800, 0.4040, 0.4120, 0.4200],
     [-28, -28, 0, 0, 0, 0, -28, -28]
   );
   const mY3 = useTransform(
     scrollYProgress,
-    [0.4450, 0.4615, 0.4780, 0.4890, 0.5500, 0.5830, 0.5940, 0.6050],
+    [0.4200, 0.4280, 0.4440, 0.4520, 0.5330, 0.5570, 0.5650, 0.5730],
     [-28, -28, 0, 0, 0, 0, -28, -28]
   );
   const mY4 = useTransform(
     scrollYProgress,
-    [0.6050, 0.6215, 0.6380, 0.6490, 0.7100, 0.7430, 0.7540, 0.7650],
+    [0.5730, 0.5810, 0.5970, 0.6050, 0.6860, 0.7100, 0.7180, 0.7260],
     [-28, -28, 0, 0, 0, 0, -28, -28]
   );
   const mY5 = useTransform(
     scrollYProgress,
-    [0.7650, 0.7815, 0.7980, 0.8090, 0.8700, 0.9030, 0.9140, 0.9250],
+    [0.7260, 0.7340, 0.7500, 0.7580, 0.8400, 0.8640, 0.8720, 0.8800],
     [-28, -28, 0, 0, 0, 0, -28, -28]
   );
   const mY6 = useTransform(
     scrollYProgress,
-    [0.9250, 0.9415, 0.9580, 0.9690, 1.00],
+    [0.8800, 0.8880, 0.9040, 0.9120, 1.0000],
     [-28, -28, 0, 0, 0]
   );
   const modelYArcTransforms = [mY0, mY1, mY2, mY3, mY4, mY5, mY6];
 
   // 6. MODEL SCALE (True Volume Preservation: 1.0 -> 0.96 at 42deg profile)
-  const mScale0 = useTransform(scrollYProgress, [0.00, 0.0700, 0.1030, 0.1250], [1, 1, 0.99, 0.96]);
+  const mScale0 = useTransform(scrollYProgress, [0.0000, 0.0730, 0.0970, 0.1130], [1, 1, 0.99, 0.96]);
   const mScale1 = useTransform(
     scrollYProgress,
-    [0.1250, 0.1580, 0.2300, 0.2630, 0.2850],
+    [0.1130, 0.1370, 0.2260, 0.2500, 0.2660],
     [0.96, 1.0, 1.0, 0.99, 0.96]
   );
   const mScale2 = useTransform(
     scrollYProgress,
-    [0.2850, 0.3180, 0.3900, 0.4230, 0.4450],
+    [0.2660, 0.2900, 0.3800, 0.4040, 0.4200],
     [0.96, 1.0, 1.0, 0.99, 0.96]
   );
   const mScale3 = useTransform(
     scrollYProgress,
-    [0.4450, 0.4780, 0.5500, 0.5830, 0.6050],
+    [0.4200, 0.4440, 0.5330, 0.5570, 0.5730],
     [0.96, 1.0, 1.0, 0.99, 0.96]
   );
   const mScale4 = useTransform(
     scrollYProgress,
-    [0.6050, 0.6380, 0.7100, 0.7430, 0.7650],
+    [0.5730, 0.5970, 0.6860, 0.7100, 0.7260],
     [0.96, 1.0, 1.0, 0.99, 0.96]
   );
   const mScale5 = useTransform(
     scrollYProgress,
-    [0.7650, 0.7980, 0.8700, 0.9030, 0.9250],
+    [0.7260, 0.7500, 0.8400, 0.8640, 0.8800],
     [0.96, 1.0, 1.0, 0.99, 0.96]
   );
-  const mScale6 = useTransform(scrollYProgress, [0.9250, 0.9580, 1.00], [0.96, 1.0, 1.0]);
+  const mScale6 = useTransform(scrollYProgress, [0.8800, 0.9040, 1.0000], [0.96, 1.0, 1.0]);
   const modelScaleTransforms = [mScale0, mScale1, mScale2, mScale3, mScale4, mScale5, mScale6];
 
   // 6.5. MOTION BLUR TRANSFORMS (Conceals Asset Replacement at Central Hand-off with Organic Shutter)
-  const mBlur0 = useTransform(scrollYProgress, [0.00, 0.1050, 0.1250], ["blur(0px)", "blur(0px)", "blur(3.5px)"]);
+  const mBlur0 = useTransform(scrollYProgress, [0.0000, 0.0990, 0.1130], ["blur(0px)", "blur(0px)", "blur(3.5px)"]);
   const mBlur1 = useTransform(
     scrollYProgress,
-    [0.1250, 0.1450, 0.2650, 0.2850],
+    [0.1130, 0.1270, 0.2520, 0.2660],
     ["blur(3.5px)", "blur(0px)", "blur(0px)", "blur(3.5px)"]
   );
   const mBlur2 = useTransform(
     scrollYProgress,
-    [0.2850, 0.3050, 0.4250, 0.4450],
+    [0.2660, 0.2800, 0.4060, 0.4200],
     ["blur(3.5px)", "blur(0px)", "blur(0px)", "blur(3.5px)"]
   );
   const mBlur3 = useTransform(
     scrollYProgress,
-    [0.4450, 0.4650, 0.5850, 0.6050],
+    [0.4200, 0.4340, 0.5590, 0.5730],
     ["blur(3.5px)", "blur(0px)", "blur(0px)", "blur(3.5px)"]
   );
   const mBlur4 = useTransform(
     scrollYProgress,
-    [0.6050, 0.6250, 0.7450, 0.7650],
+    [0.5730, 0.5870, 0.7120, 0.7260],
     ["blur(3.5px)", "blur(0px)", "blur(0px)", "blur(3.5px)"]
   );
   const mBlur5 = useTransform(
     scrollYProgress,
-    [0.7650, 0.7850, 0.9050, 0.9250],
+    [0.7260, 0.7400, 0.8660, 0.8800],
     ["blur(3.5px)", "blur(0px)", "blur(0px)", "blur(3.5px)"]
   );
-  const mBlur6 = useTransform(scrollYProgress, [0.9250, 0.9450, 1.00], ["blur(3.5px)", "blur(0px)", "blur(0px)"]);
+  const mBlur6 = useTransform(scrollYProgress, [0.8800, 0.8940, 1.0000], ["blur(3.5px)", "blur(0px)", "blur(0px)"]);
   const modelBlurTransforms = [mBlur0, mBlur1, mBlur2, mBlur3, mBlur4, mBlur5, mBlur6];
 
   // 7. BACKGROUND ENVIRONMENT OPACITIES (Smooth Crossfades at Phase D Central Hand-off)
-  const envOp0 = useTransform(scrollYProgress, [0.00, 0.1050, 0.1450], [1, 1, 0]);
-  const envOp1 = useTransform(scrollYProgress, [0.1050, 0.1450, 0.2650, 0.3050], [0, 1, 1, 0]);
-  const envOp2 = useTransform(scrollYProgress, [0.2650, 0.3050, 0.4250, 0.4650], [0, 1, 1, 0]);
-  const envOp3 = useTransform(scrollYProgress, [0.4250, 0.4650, 0.5850, 0.6250], [0, 1, 1, 0]);
-  const envOp4 = useTransform(scrollYProgress, [0.5850, 0.6250, 0.7450, 0.7850], [0, 1, 1, 0]);
-  const envOp5 = useTransform(scrollYProgress, [0.7450, 0.7850, 0.9050, 0.9450], [0, 1, 1, 0]);
-  const envOp6 = useTransform(scrollYProgress, [0.9050, 0.9450, 1.00], [0, 1, 1]);
+  const envOp0 = useTransform(scrollYProgress, [0.0000, 0.0990, 0.1270], [1, 1, 0]);
+  const envOp1 = useTransform(scrollYProgress, [0.0990, 0.1270, 0.2520, 0.2800], [0, 1, 1, 0]);
+  const envOp2 = useTransform(scrollYProgress, [0.2520, 0.2800, 0.4060, 0.4340], [0, 1, 1, 0]);
+  const envOp3 = useTransform(scrollYProgress, [0.4060, 0.4340, 0.5590, 0.5870], [0, 1, 1, 0]);
+  const envOp4 = useTransform(scrollYProgress, [0.5590, 0.5870, 0.7120, 0.7400], [0, 1, 1, 0]);
+  const envOp5 = useTransform(scrollYProgress, [0.7120, 0.7400, 0.8660, 0.8940], [0, 1, 1, 0]);
+  const envOp6 = useTransform(scrollYProgress, [0.8660, 0.8940, 1.0000], [0, 1, 1]);
   const envOpacities = [envOp0, envOp1, envOp2, envOp3, envOp4, envOp5, envOp6];
 
   // Parallax subtle camera drift for background environments
   const envParallax = useTransform(scrollYProgress, [0, 1], ["0%", "-6%"]);
 
   // Winterwear drifting snow opacity
-  const winterSnowOpacity = useTransform(scrollYProgress, [0.72, 0.77, 0.84, 0.88], [0, 1, 1, 0]);
+  const winterSnowOpacity = useTransform(scrollYProgress, [0.73, 0.76, 0.84, 0.87], [0, 1, 1, 0]);
 
   // Direct Skip To Shopping Action
   const skipToStorefront = () => {
@@ -524,32 +533,31 @@ export function CinematicFashionHero() {
         className="relative w-full bg-neutral-950 border-b border-brand-border overflow-hidden"
       >
         <div className="relative w-full min-h-[680px] flex flex-col justify-between">
-          {/* Active Campaign Content with Realistic Environment Backdrop */}
           <div className="relative flex-1 w-full min-h-[600px] flex items-center overflow-hidden">
             <div className="absolute inset-0 z-0">
               <img
                 src={activeStage.envImage}
                 alt=""
                 role="presentation"
-                className="w-full h-full object-cover object-center filter brightness-[0.75] contrast-[1.05]"
+                className="w-full h-full object-cover object-center filter brightness-[0.78] contrast-[1.03]"
               />
               <div className={`absolute inset-0 ${activeStage.envOverlay}`} />
             </div>
 
             <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
               <div
-                className={`lg:col-span-6 flex justify-center items-end h-[75vh] max-h-[620px] ${
+                className={`lg:col-span-6 flex justify-center items-end h-[75vh] max-h-[640px] ${
                   activeStage.modelPosition === "left"
                     ? "order-1"
                     : "order-2 lg:col-start-7"
                 }`}
               >
                 <div className="relative flex flex-col items-center justify-end h-full">
-                  <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[70%] h-6 bg-black/60 blur-md rounded-[100%] pointer-events-none" />
+                  <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[72%] h-6 bg-black/60 blur-md rounded-[100%] pointer-events-none" />
                   <img
                     src={activeStage.imageSrc}
                     alt={activeStage.imageAlt}
-                    className="relative z-10 h-full w-auto max-h-[600px] object-contain object-bottom drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)]"
+                    className="relative z-10 h-full w-auto max-h-[620px] object-contain object-bottom drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)]"
                     loading="eager"
                   />
                 </div>
@@ -573,7 +581,7 @@ export function CinematicFashionHero() {
                 <h1
                   className={`font-serif text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight ${
                     activeStage.id === "kids-fashion"
-                      ? "text-brand-black"
+                      ? "text-slate-950 font-black"
                       : "text-white"
                   }`}
                 >
@@ -582,7 +590,7 @@ export function CinematicFashionHero() {
                 <p
                   className={`text-xs sm:text-sm font-bold uppercase tracking-wider ${
                     activeStage.id === "kids-fashion"
-                      ? "text-brand-black"
+                      ? "text-[#1E3A8A]"
                       : "text-white/90"
                   }`}
                 >
@@ -591,7 +599,7 @@ export function CinematicFashionHero() {
                 <p
                   className={`text-sm leading-relaxed max-w-lg ${
                     activeStage.id === "kids-fashion"
-                      ? "text-neutral-700"
+                      ? "text-slate-700 font-medium"
                       : "text-neutral-300"
                   }`}
                 >
@@ -600,7 +608,11 @@ export function CinematicFashionHero() {
                 <div className="pt-2 flex items-center gap-4">
                   <Link
                     href={activeStage.ctaHref}
-                    className="min-h-[48px] px-8 py-3.5 bg-brand-pink hover:bg-brand-black text-white text-xs font-bold uppercase tracking-widest transition-all shadow-subtle inline-flex items-center gap-2"
+                    className={`min-h-[48px] px-8 py-3.5 ${
+                      activeStage.id === "kids-fashion"
+                        ? "bg-[#1E3A8A] hover:bg-brand-pink text-white"
+                        : "bg-brand-pink hover:bg-brand-black text-white"
+                    } text-xs font-bold uppercase tracking-widest transition-all shadow-subtle inline-flex items-center gap-2`}
                   >
                     <span>{activeStage.ctaText}</span>
                     <ArrowRight size={15} />
@@ -754,9 +766,9 @@ export function CinematicFashionHero() {
           ))}
 
           {/* ================================================================= */}
-          {/* 2. CHOREOGRAPHED FASHION MODEL TURNTABLE (Safe Frame & Headroom)  */}
+          {/* 2. CHOREOGRAPHED FASHION MODEL TURNTABLE (85-95% Safe Framing)    */}
           {/* ================================================================= */}
-          <div className="absolute inset-x-0 top-20 sm:top-24 bottom-6 sm:bottom-8 flex items-end justify-center pointer-events-none z-20">
+          <div className="absolute inset-x-0 top-[82px] bottom-[50px] flex items-end justify-center pointer-events-none z-20">
             {SEVEN_CAMPAIGNS.map((stage, idx) => {
               const isKids = stage.id === "kids-fashion";
               const isWinter = stage.id === "winterwear";
@@ -776,20 +788,29 @@ export function CinematicFashionHero() {
                   }}
                   className="absolute inset-y-0 flex flex-col items-center justify-end select-none"
                 >
-                  {/* Grounded Floor Contact Shadow */}
-                  <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[72%] max-w-[340px] h-6 bg-black/60 blur-md rounded-[100%] pointer-events-none z-0" />
-                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[46%] max-w-[220px] h-3.5 bg-black/80 blur-[3px] rounded-[100%] pointer-events-none z-0" />
+                  {/* Realistic Ground Contact Shadows */}
+                  {isKids ? (
+                    <>
+                      <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[88%] max-w-[560px] h-8 bg-black/70 blur-lg rounded-[100%] pointer-events-none z-0" />
+                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[70%] max-w-[400px] h-4 bg-black/90 blur-[3px] rounded-[100%] pointer-events-none z-0" />
+                    </>
+                  ) : (
+                    <>
+                      <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[82%] max-w-[440px] h-7 bg-black/65 blur-lg rounded-[100%] pointer-events-none z-0" />
+                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[58%] max-w-[300px] h-3.5 bg-black/85 blur-[2.5px] rounded-[100%] pointer-events-none z-0" />
+                    </>
+                  )}
 
-                  {/* High-Resolution Model Image with Garment-Specific Framing & Guaranteed Headroom */}
+                  {/* High-Resolution Model Image: 85-95% Content Height Prominence with Safe Headroom */}
                   <img
                     src={stage.imageSrc}
                     alt={stage.imageAlt}
                     className={`relative z-10 w-auto object-contain object-bottom drop-shadow-[0_25px_40px_rgba(0,0,0,0.7)] select-none pointer-events-none ${
                       isKids
-                        ? "max-h-[82%] max-w-[44vw] lg:max-w-[40vw]"
+                        ? "h-[88%] sm:h-[91%] lg:h-[94%] max-w-[95vw] sm:max-w-[66vw] lg:max-w-[58vw] xl:max-w-[54vw]"
                         : isWinter
-                        ? "max-h-[88%] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[42vw]"
-                        : "max-h-[93%] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[42vw]"
+                        ? "h-[91%] sm:h-[94%] lg:h-[96%] max-w-[85vw] sm:max-w-[52vw] lg:max-w-[48vw]"
+                        : "h-[91%] sm:h-[94%] lg:h-[96%] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[46vw]"
                     }`}
                     loading="eager"
                   />
@@ -805,6 +826,7 @@ export function CinematicFashionHero() {
             {SEVEN_CAMPAIGNS.map((stage, idx) => {
               const isLeftModel = stage.modelPosition === "left";
               const isCurrent = activeStageIndex === idx;
+              const isKids = stage.id === "kids-fashion";
 
               return (
                 <motion.div
@@ -814,7 +836,11 @@ export function CinematicFashionHero() {
                     y: textYTransforms[idx],
                   }}
                   aria-hidden={!isCurrent}
-                  className={`absolute inset-x-4 sm:inset-x-8 lg:inset-x-auto max-w-md lg:max-w-lg p-6 sm:p-7 rounded-2xl bg-black/45 backdrop-blur-md border border-white/10 shadow-2xl space-y-3.5 ${
+                  className={`absolute inset-x-4 sm:inset-x-8 lg:inset-x-auto max-w-md lg:max-w-lg p-6 sm:p-7 rounded-2xl border shadow-2xl space-y-3.5 ${
+                    isKids
+                      ? "bg-white/94 backdrop-blur-md border-black/15 shadow-2xl"
+                      : "bg-black/50 backdrop-blur-md border-white/10 shadow-2xl"
+                  } ${
                     isCurrent ? "pointer-events-auto" : "pointer-events-none"
                   } ${
                     isLeftModel
@@ -825,7 +851,11 @@ export function CinematicFashionHero() {
                   {/* 1. Collection Label Badge */}
                   <div className="flex items-center gap-2">
                     <div
-                      className={`inline-flex items-center gap-2 px-3 py-1 ${stage.badgeBg} ${stage.badgeText} text-[10px] sm:text-xs font-bold tracking-widest uppercase shadow-subtle`}
+                      className={`inline-flex items-center gap-2 px-3 py-1 ${
+                        isKids
+                          ? "bg-[#1E3A8A] text-[#FFE51A]"
+                          : `${stage.badgeBg} ${stage.badgeText}`
+                      } text-[10px] sm:text-xs font-bold tracking-widest uppercase shadow-subtle`}
                     >
                       <Sparkles size={12} />
                       <span>
@@ -834,13 +864,25 @@ export function CinematicFashionHero() {
                     </div>
                   </div>
 
-                  {/* 2. Main Campaign Headline (Clean & Coherent) */}
-                  <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
+                  {/* 2. Main Campaign Headline (Clean & Coherent - High Contrast Navy/Ink Black for Kids) */}
+                  <h1
+                    className={`font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08] ${
+                      isKids
+                        ? "text-slate-950 font-black drop-shadow-none"
+                        : "text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]"
+                    }`}
+                  >
                     {stage.headline}
                   </h1>
 
                   {/* 3. Short Supporting Statement */}
-                  <p className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-white/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]">
+                  <p
+                    className={`text-xs sm:text-sm font-bold uppercase tracking-wider ${
+                      isKids
+                        ? "text-[#1E3A8A]"
+                        : "text-white/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.8)]"
+                    }`}
+                  >
                     {stage.supportingStatement}
                   </p>
 
@@ -848,7 +890,11 @@ export function CinematicFashionHero() {
                   <div className="pt-2 flex items-center gap-3">
                     <Link
                       href={stage.ctaHref}
-                      className="min-h-[48px] px-8 py-3.5 bg-brand-pink hover:bg-brand-black text-white text-xs font-bold uppercase tracking-widest transition-all shadow-subtle inline-flex items-center gap-3 group focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+                      className={`min-h-[48px] px-8 py-3.5 ${
+                        isKids
+                          ? "bg-[#1E3A8A] hover:bg-brand-pink text-white"
+                          : "bg-brand-pink hover:bg-brand-black text-white"
+                      } text-xs font-bold uppercase tracking-widest transition-all shadow-subtle inline-flex items-center gap-3 group focus-visible:ring-2 focus-visible:ring-brand-pink outline-none`}
                     >
                       <span>{stage.ctaText}</span>
                       <ArrowRight
