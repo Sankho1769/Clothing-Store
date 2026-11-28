@@ -23,7 +23,7 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
 
     // Verify Editorial Campaign Hero is rendered
     await expect(page.getByText("SPRING / SUMMER 2026 COLLECTION").first()).toBeVisible();
-    await expect(page.getByText(/Everyday Elegance|Belted Trench Coat/i).first()).toBeVisible();
+    await expect(page.getByText(/Midnight Glamour|Everyday Elegance|Belted Trench Coat/i).first()).toBeVisible();
 
     // Verify no unexpected console errors occurred during initial render
     expect(consoleErrors.filter((e) => !e.includes("favicon"))).toHaveLength(0);
@@ -36,7 +36,7 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await expect(hero).toBeVisible();
 
     // 1. Verify Campaign headline and shop collection CTA
-    const shopCollectionBtn = hero.getByRole("link", { name: /SHOP BLAZERS|SHOP THE COLLECTION/i }).first();
+    const shopCollectionBtn = hero.getByRole("link", { name: /SHOP PARTYWEAR|SHOP BLAZERS|SHOP THE COLLECTION/i }).first();
     await expect(shopCollectionBtn).toBeVisible();
 
     // 2. Verify direct department CTAs in Hero or runway

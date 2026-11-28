@@ -28,21 +28,29 @@
 
 ---
 
-## ✦ 1. SIGNATURE MULTI-GARMENT CINEMATIC FASHION RUNWAY
+## ✦ 1. SIGNATURE SEVEN-STAGE CINEMATIC FASHION RUNWAY
 
-In strict accordance with the business-owner expansion directive, the homepage hero has been elevated into a **Signature Multi-Garment Cinematic Fashion Runway** representing the breadth of Pink & Lemon across Women, Men, and Kids.
+In strict accordance with the mandatory expansion directive, the homepage hero has been elevated into a **Signature Seven-Stage Cinematic Fashion Runway** representing the full breadth of Pink & Lemon across Women, Men, and Kids.
 
-Rather than rotating a single jacket, the hero now transitions across **5 distinct garment archetypes** in genuine three-dimensional space, backed by an extensible garment registry (`GARMENT_STAGES` in `src/lib/motion/motion-tokens.ts`) designed so future seasonal campaigns can introduce new clothing collections without rebuilding the animation architecture.
+Featuring **all 7 supplied high-resolution fashion models** across 7 individually art-directed, immersive environments with alternating Left/Right compositions, natural browser scroll controls, and seamless cinematic transitions.
 
-### The 5 Runway Campaign Stages
+### The 7 Runway Campaign Stages
 
-| Stage | Garment Archetype | Headline & Art Direction | Material & Physics Specialization | Dedicated Direct CTA | Visual Evidence |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **01** | **Contemporary Designer Blazer** | *Everyday Elegance.* | Matte luxury twill (`roughness: 0.82`), architectural shoulder definition, subtle floor bounce light (`#FFFBE6`). | [Shop Blazers](/shop?category=tailoring&department=women) | [evidence-01-blazer.png](tests/evidence-01-blazer.png) |
-| **02** | **Complete Men's Formal Suit (Jacket & Trousers)** | *Dress to Impress.* | Tailored two-piece suiting with matching pressed trousers, 180° back drape inspection, slate backdrop (`#F1F5F9`). | [Shop Formal Suits](/shop?category=tailoring&department=men) | [evidence-02-formal.png](tests/evidence-02-formal.png) |
-| **03** | **Silk Evening Gown & Party Dress** | *Made for the Occasion.* | Flowing silk luster (`roughness: 0.50`, `metalness: 0.06`), natural hem sway catching runway breeze, Lemon Gold wash (`#FEFCE8`). | [Shop Party Dresses](/shop?category=dresses&department=women) | [evidence-03-party-dress.png](tests/evidence-03-party-dress.png) |
-| **04** | **Coordinated Streetwear Outfit (Hoodie & Denim)** | *Style Without Rules.* | Boxy heavyweight fleece hoodie paired with relaxed straight-leg denim jeans, snappy urban cadence, soft lilac wash (`#FAF5FF`). | [Shop Streetwear](/shop?category=outerwear) | [evidence-04-streetwear.png](tests/evidence-04-streetwear.png) |
-| **05** | **Junior Coordinated Outfit (Tee & Shorts)** | *Style for Everyone.* | Breathable cotton junior tee paired with playwear shorts, joyful buoyant bounce, multi-department finale release. | [Shop Kids](/shop?department=kids) + [Women](/women) + [Men](/men) | [evidence-05-kids.png](tests/evidence-05-kids.png) |
+| Stage | Campaign Name & Category | Model Position | Headline & Art Direction | Immersive Atmosphere & Environment | Dedicated Direct CTA | Visual Evidence |
+| :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| **01** | **The Evening Atelier** (Women's Partywear) | **Left** | *Midnight Glamour. Unmatched Grace.* | Disco & evening theme, warm champagne & gold radial glows, floating disco shimmer bokeh dots. | [Shop Partywear](/shop?category=dresses&department=women) | [campaign-01-partywear.png](assets/screenshots/campaign-01-partywear.png) |
+| **02** | **The Sartorial Lounge** (Men's Formalwear) | **Right** | *Dress to Impress. Tailored Distinction.* | Elegant evening lounge, dark mahogany vertical architectural louvers, warm ambient wall sconce glows. | [Shop Formalwear](/shop?category=tailoring&department=men) | [campaign-02-formalwear.png](assets/screenshots/campaign-02-formalwear.png) |
+| **03** | **The Movement Studio** (Women's Activewear) | **Left** | *Power in Motion. Dynamic Grace.* | Modern fitness studio, architectural glass mullions, energetic neon pink & lemon diagonal motion accents. | [Shop Activewear](/shop?category=outerwear&department=women) | [campaign-03-activewear.png](assets/screenshots/campaign-03-activewear.png) |
+| **04** | **Urban Contemporary** (Men's Streetwear) | **Right** | *Street Sophistication. Style Without Rules.* | Contemporary urban theme, concrete loft grid, architectural shadows with lemon industrial badge accents. | [Shop Streetwear](/shop?category=outerwear&department=men) | [campaign-04-streetwear.png](assets/screenshots/campaign-04-streetwear.png) |
+| **05** | **The Executive Suite** (Women's Formalwear) | **Left** | *Modern Authority. Everyday Elegance.* | Refined architectural office, limestone columns, brushed brass divider lines, luxury executive daylight warmth. | [Shop Blazers](/shop?category=tailoring&department=women) | [campaign-05-womens-formal.png](assets/screenshots/campaign-05-womens-formal.png) |
+| **06** | **The Alpine Edit** (Winterwear) | **Right** | *Winter Warmth. Elevated Resilience.* | Atmospheric winter landscape, soft drifting snowfall particles, frosted blue alpine mist & arctic navy wash. | [Shop Outerwear](/shop?category=outerwear) | [campaign-06-winterwear.png](assets/screenshots/campaign-06-winterwear.png) |
+| **07** | **The Kids Edit** (Kids' Fashion) | **Left** | *Little Explorers. Big Style.* | Playful adventure environment: Lemon Yellow, Navy Blue, Soft Pink, Warm White, playground arches, floating clouds & colorful stepping dots. | [Shop Kids](/kids) | [campaign-07-kids.png](assets/screenshots/campaign-07-kids.png) |
+
+### Stage 7 — The Kids Edit & Transition Choreography
+- **Compositional Integrity:** Both children are preserved together within the original photographic composition, maintaining their exact expressions, styling, and clothing proportions without artificial alterations.
+- **Atmospheric Transformation (Stage 6 → Stage 7):** As the customer scrolls into the finale, the winter model exits smoothly to the right, snowfall layers fade, and the background crossfades from winter navy/burgundy into warm Lemon Yellow (`#FEF9C3`) and Soft Pink (`#FDF2F8`). The children enter on the left with a subtle energetic bounce, while *Little Explorers. Big Style.* and *"Big adventures begin with little moments"* reveal on the right.
+- **Natural Homepage Release:** Following Stage 7, natural scrolling continues past the hero into the commercial storefront (`#storefront-content`, `TextMarquee`, `Shop by Department`, `New Season Arrivals`, `Watch & Shop`, and `Branded Footer`).
+- **Immediate Shopping Bypass:** The in-hero `SKIP TO SHOPPING` shortcut and the dedicated `SkipToShoppingStrip` remain immediately accessible across all 7 stages.
 
 ### Development-Only Verification Environment (`/dev-garments`)
 To ensure complete rendering pipeline transparency and eliminate any possibility of missing garments, an internal verification lab is deployed at `/dev-garments`:

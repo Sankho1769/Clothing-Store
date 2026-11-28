@@ -30,29 +30,35 @@ The digital flagship bridges high-editorial fashion art direction and reference-
 
 ## 2. CORE PRODUCT CAPABILITIES & LIVE EVIDENCE
 
-### 2.1 Signature Multi-Garment Cinematic Fashion Runway & Configurable Motion System
-A continuous, scroll-controlled 3D garment runway experience situated in the main homepage hero:
-- **Multi-Garment Architecture:** Rather than rotating a single piece, the hero seamlessly transitions across 5 distinct clothing archetypes representing Women, Men, and Kids.
-- **Configurable Garment Registry:** Configured in `src/lib/motion/motion-tokens.ts` (`GARMENT_STAGES`), allowing seasonal campaigns to introduce new outfits without modifying core WebGL shaders or animation hooks:
-  1. *Stage 1 (Everyday Elegance)*: Contemporary designer blazer (`clothing_jacket.glb`), subtle anticipation, matte twill drape. Direct CTA: "Shop Blazers" (`/shop?category=tailoring&department=women`).
-  2. *Stage 2 (Dress to Impress)*: Complete men's formal suit with matching tailored suiting trousers (`clothing_formal_suit.glb`), tailored suiting structure, slate background wash (`#F1F5F9`). Direct CTA: "Shop Formal Suits" (`/shop?category=tailoring&department=men`).
-  3. *Stage 3 (Made for the Occasion)*: Flowing silk evening gown & party dress (`clothing_dress.glb`), dynamic hem sway responding to scroll velocity, Lemon Gold background wash (`#FEFCE8`). Direct CTA: "Shop Party Dresses" (`/shop?category=dresses&department=women`).
-  4. *Stage 4 (Style Without Rules)*: Coordinated streetwear outfit with boxy hoodie & relaxed denim jeans (`clothing_streetwear_outfit.glb`), dense loopback fleece, snappy urban cadence, lilac tint wash (`#FAF5FF`). Direct CTA: "Shop Streetwear" (`/shop?category=outerwear`).
-  5. *Stage 5 (Style for Everyone)*: Junior coordinated outfit with tee & playwear shorts (`clothing_kids_outfit.glb`), pastel pink/lemon, joyful buoyant bounce, releasing into full multi-department shopping actions.
-- **Progressive Asset Loading:** Isolates models inside per-mesh Suspense boundaries and employs deferred predictive preloading (`useGLTF.preload` after initial frame settlement) preventing network bottlenecks during initial page load.
-- **Continuous Opacity Crossfade Matrix:** Guaranteed smooth blending ($\sum \alpha = 1.0$) between adjacent garments with continuous rotational continuity, avoiding vertex interpolation artifacts.
+### 2.1 Signature Seven-Stage Cinematic Fashion Runway & Immersive Environments
+A continuous, scroll-controlled 2.5D cinematic fashion runway situated in the main homepage hero:
+- **Seven-Stage Cinematic Sequence:** Transitions across 7 distinct collection campaigns representing Women, Men, and Kids:
+  1. *Stage 1 (Women's Partywear — Left)*: "The Evening Atelier" (*Midnight Glamour. Unmatched Grace.*). Disco and evening theme with golden bokeh and champagne shimmer. CTA: "Shop Partywear" (`/shop?category=dresses&department=women`).
+  2. *Stage 2 (Men's Formalwear — Right)*: "The Sartorial Lounge" (*Dress to Impress. Tailored Distinction.*). Elegant evening lounge with dark mahogany louvers and warm ambient sconces. CTA: "Shop Formalwear" (`/shop?category=tailoring&department=men`).
+  3. *Stage 3 (Women's Activewear — Left)*: "The Movement Studio" (*Power in Motion. Dynamic Grace.*). Modern fitness studio with clean daylight and energizing neon pink and lemon accents. CTA: "Shop Activewear" (`/shop?category=outerwear&department=women`).
+  4. *Stage 4 (Men's Streetwear — Right)*: "Urban Contemporary" (*Street Sophistication. Style Without Rules.*). Contemporary urban loft with architectural shadows and utilitarian details. CTA: "Shop Streetwear" (`/shop?category=outerwear&department=men`).
+  5. *Stage 5 (Women's Formalwear — Left)*: "The Executive Suite" (*Modern Authority. Everyday Elegance.*). Refined architectural office with limestone columns, brass lines, and tailored pantsuit. CTA: "Shop Blazers" (`/shop?category=tailoring&department=women`).
+  6. *Stage 6 (Winterwear — Right)*: "The Alpine Edit" (*Winter Warmth. Elevated Resilience.*). Atmospheric winter landscape with soft snowfall particles and arctic navy mist. CTA: "Shop Outerwear" (`/shop?category=outerwear`).
+  7. *Stage 7 (Kids' Fashion — Left)*: "The Kids Edit" (*Little Explorers. Big Style.*). Playful adventure environment in Lemon Yellow, Navy Blue, Soft Pink, Warm White with playground arches, floating clouds, and colorful stepping dots. Supporting statement: "Big adventures begin with little moments." CTA: "Shop Kids" (`/kids`).
+- **Alternating Staging Hierarchy:** Staggered Left/Right compositions guarantee zero overlap between models and typography across all viewports.
+- **Stage 6 to 7 Winter-to-Kids Transition:** Winter model exits right, snowfall fades, background transforms from arctic navy into warm Lemon and Pink, and children enter on the left with subtle energetic anticipation.
+- **Natural Release to Homepage:** After Stage 7, smooth progression continues directly into `#storefront-content` and the full commercial shopping catalog.
 
-| Stage 01: Contemporary Blazer (*Everyday Elegance*) | Stage 02: Formal Trench Coat (*Dress to Impress*) |
+| Stage 01: Partywear (*Midnight Glamour*) | Stage 02: Men's Formal (*Dress to Impress*) |
 | :---: | :---: |
-| ![Stage 1 Blazer](assets/screenshots/multi-garment-01-blazer.png) | ![Stage 2 Formal](assets/screenshots/multi-garment-02-formal.png) |
+| ![Stage 1 Partywear](assets/screenshots/campaign-01-partywear.png) | ![Stage 2 Formal](assets/screenshots/campaign-02-formalwear.png) |
 
-| Stage 03: Silk Evening Gown (*Made for the Occasion*) | Stage 04: Streetwear Hoodie (*Style Without Rules*) |
+| Stage 03: Activewear (*Power in Motion*) | Stage 04: Streetwear (*Street Sophistication*) |
 | :---: | :---: |
-| ![Stage 3 Party Dress](assets/screenshots/multi-garment-03-party-dress.png) | ![Stage 4 Streetwear](assets/screenshots/multi-garment-04-streetwear.png) |
+| ![Stage 3 Activewear](assets/screenshots/campaign-03-activewear.png) | ![Stage 4 Streetwear](assets/screenshots/campaign-04-streetwear.png) |
 
-| Stage 05: Kids Junior Playwear (*Style for Everyone*) | Dedicated Shopping Store (`/shop` Desktop) |
+| Stage 05: Women's Suiting (*Modern Authority*) | Stage 06: Winterwear (*Winter Warmth*) |
 | :---: | :---: |
-| ![Stage 5 Kids](assets/screenshots/multi-garment-05-kids.png) | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) |
+| ![Stage 5 Formal](assets/screenshots/campaign-05-womens-formal.png) | ![Stage 6 Winterwear](assets/screenshots/campaign-06-winterwear.png) |
+
+| Stage 07: The Kids Edit (*Little Explorers*) | Dedicated Shopping Store (`/shop` Desktop) |
+| :---: | :---: |
+| ![Stage 7 Kids](assets/screenshots/campaign-07-kids.png) | ![Shop Desktop](assets/screenshots/shop-01-desktop.png) |
 
 #### Verified 9-Checkpoint 3D Garment Scroll Trajectory
 

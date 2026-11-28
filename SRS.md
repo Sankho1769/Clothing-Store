@@ -35,17 +35,20 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 
 ## 3. SPECIFIC SYSTEM REQUIREMENTS
 
-### `REQ-HERO-01`: Signature Multi-Garment Cinematic Fashion Runway & Motion Design System
-- **Positioning & Integration:** The refined 3D runway experience is integrated directly into the homepage hero as the signature visual identity of Pink & Lemon across Women, Men, and Kids.
-- **Configurable Multi-Garment Registry:** Configured in `src/lib/motion/motion-tokens.ts` (`GARMENT_STAGES`), enabling seamless addition and modification of seasonal garment collections without rebuilding WebGL animation logic.
-- **5-Stage Runway Campaign Sequence:**
-  1. *Stage 1 (0–20% Progress)*: Contemporary Designer Blazer (`clothing_jacket.glb`), subtle breathing float, front 3/4 baseline. Shopping CTA: "Shop Blazers" (`/shop?category=tailoring&department=women`).
-  2. *Stage 2 (20–40% Progress)*: Complete Men's Formal Suit with Jacket & Trousers (`clothing_formal_suit.glb`), virgin suiting wool, slate backdrop (`#F1F5F9`). Shopping CTA: "Shop Formal Suits" (`/shop?category=tailoring&department=men`).
-  3. *Stage 3 (40–60% Progress)*: Flowing Silk Evening Gown (`clothing_dress.glb`), dynamic hem sway responding to scroll acceleration, Lemon Gold backdrop (`#FEFCE8`). Shopping CTA: "Shop Party Dresses" (`/shop?category=dresses&department=women`).
-  4. *Stage 4 (60–80% Progress)*: Coordinated Streetwear Outfit with Hoodie & Denim Jeans (`clothing_streetwear_outfit.glb`), loopback cotton fleece, snappy urban cadence, soft lilac wash (`#FAF5FF`). Shopping CTA: "Shop Streetwear" (`/shop?category=outerwear`).
-  5. *Stage 5 (80–100% Progress)*: Junior Coordinated Playwear with Tee & Shorts (`clothing_kids_outfit.glb`), pastel pink/lemon, joyful buoyant float, revealing multi-department shopping portals for Women, Men, and Kids.
-- **Clean Static Mesh Topology:** All 5 models are baked as clean static `Mesh` objects with 0 bones, 0 morph targets, centered bounding boxes at origin, and standardized PBR fabric materials — loading in <85ms.
-- **Left-Zone Co-Located Fallback Hierarchy (`REQ-HERO-02`):** High-resolution photographic fallback posters (`STAGE_FALLBACK_IMAGES`) are spatially co-located in the Left Zone (`lg:justify-start lg:pl-[10%] xl:pl-[14%]`) matching the 3D turntable coordinates ($X \approx -1.35$). The poster remains 100% opaque until `FrameRenderNotifier` confirms 3 genuine WebGL frames have rendered. Wrapped in `ThreeErrorBoundary` with `webglcontextlost` listeners, immediately restoring the fallback poster upon any runtime failure.
+### `REQ-HERO-01`: Signature Seven-Stage Cinematic Fashion Runway & Motion Design System
+- **Positioning & Integration:** The refined 2.5D cinematic runway experience is integrated directly into the homepage hero as the signature visual identity of Pink & Lemon across Women, Men, and Kids.
+- **Seven-Stage Cinematic Sequence:** Configured in `SEVEN_CAMPAIGNS` in `src/components/hero/CinematicFashionHero.tsx`:
+  1. *Stage 1 (01 / 07 — Left)*: "The Evening Atelier" (Women's Partywear) — *Midnight Glamour. Unmatched Grace.* Golden bokeh, champagne light. Direct CTA: "Shop Partywear" (`/shop?category=dresses&department=women`).
+  2. *Stage 2 (02 / 07 — Right)*: "The Sartorial Lounge" (Men's Formalwear) — *Dress to Impress. Tailored Distinction.* Mahogany louvers, warm ambient sconces. Direct CTA: "Shop Formalwear" (`/shop?category=tailoring&department=men`).
+  3. *Stage 3 (03 / 07 — Left)*: "The Movement Studio" (Women's Activewear) — *Power in Motion. Dynamic Grace.* Modern studio window frames, neon pink/lemon motion lines. Direct CTA: "Shop Activewear" (`/shop?category=outerwear&department=women`).
+  4. *Stage 4 (04 / 07 — Right)*: "Urban Contemporary" (Men's Streetwear) — *Street Sophistication. Style Without Rules.* Architectural concrete loft, shadows, lemon tags. Direct CTA: "Shop Streetwear" (`/shop?category=outerwear&department=men`).
+  5. *Stage 5 (05 / 07 — Left)*: "The Executive Suite" (Women's Formalwear) — *Modern Authority. Everyday Elegance.* Limestone columns, brass lines, executive warmth. Direct CTA: "Shop Blazers" (`/shop?category=tailoring&department=women`).
+  6. *Stage 6 (06 / 07 — Right)*: "The Alpine Edit" (Winterwear) — *Winter Warmth. Elevated Resilience.* Soft drifting snowflakes, frosted blue alpine mist. Direct CTA: "Shop Outerwear" (`/shop?category=outerwear`).
+  7. *Stage 7 (07 / 07 — Left)*: "The Kids Edit" (Kids' Fashion) — *Little Explorers. Big Style.* Playful adventure environment: Lemon Yellow, Navy Blue, Soft Pink, Warm White, playground arches, floating clouds, and colorful stepping dots. Supporting statement: "Big adventures begin with little moments." Direct CTA: "Shop Kids" (`/kids`).
+- **Alternating Staging Hierarchy:** Staggered Left/Right spatial zoning guarantees zero overlap between models and typography across all screen resolutions.
+- **Winter-to-Kids Transition (Stage 6 → Stage 7):** Winter model exits right, snowfall fades out, background morphs into warm Lemon and Pink, and children enter on the left with subtle energetic anticipation.
+- **Natural Release to Homepage:** After Stage 7, smooth progression continues directly into `#storefront-content` and the full commercial shopping catalog.
+- **Immediate Shopping Bypass (`REQ-HERO-02`):** In-hero shortcut button and the dedicated `SkipToShoppingStrip` immediately beneath the hero guarantee instant one-click bypass directly to `#storefront-content`.
 - **Sticky Track Stacking Context (`REQ-RESP-02`):** Body and parent containers utilize `overflow-x: clip` rather than `overflow-x: hidden`, preventing ancestor scroll container boundaries from canceling `position: sticky`, ensuring the hero stage stays pinned to `top: 0` for the entire 240vh scroll duration across all viewports.
 - **Catalogue Representational Integrity (`REQ-COMMERCE-02`):** Enforces 100% unique primary photography across all 36 luxury products with zero duplication. Alternate gallery angles are generated via deterministic focal-point crops (`fp-x=0.5, fp-y=0.32` and `0.68`) of that *same* garment, verified by unit test assertions.
 

@@ -38,11 +38,13 @@ In strict alignment with the business-owner commercial directives and the design
 
 | Feature Area | Screenshot Description | Evidence Path |
 | :--- | :--- | :--- |
-| **Stage 1 (Everyday Elegance)** | Contemporary Designer Blazer: Matte twill weave, baseline 3/4 front angle, pink branding | [multi-garment-01-blazer.png](assets/screenshots/multi-garment-01-blazer.png) |
-| **Stage 2 (Dress to Impress)** | Complete Men's Formal Suit (Jacket & Trousers): Two-piece tailored suiting with pressed trousers, slate backdrop (`#F1F5F9`) | [multi-garment-02-formal.png](assets/screenshots/multi-garment-02-formal.png) |
-| **Stage 3 (Made for the Occasion)** | Silk Evening Gown & Party Dress: Flowing mulberry silk drape, hem sway, Lemon backdrop | [multi-garment-03-party-dress.png](assets/screenshots/multi-garment-03-party-dress.png) |
-| **Stage 4 (Style Without Rules)** | Coordinated Streetwear Outfit (Hoodie & Denim): Boxy loopback fleece paired with relaxed straight-leg jeans, lilac wash | [multi-garment-04-streetwear.png](assets/screenshots/multi-garment-04-streetwear.png) |
-| **Stage 5 (Style for Everyone)** | Junior Coordinated Outfit (Tee & Shorts): Organic cotton tee paired with active playwear shorts, joyful buoyant bounce | [multi-garment-05-kids.png](assets/screenshots/multi-garment-05-kids.png) |
+| **Campaign 1: Partywear (Left)** | The Evening Atelier (*Midnight Glamour. Unmatched Grace.*): Fluid wine crepe gown, crystal brooch, golden disco bokeh | [campaign-01-partywear.png](assets/screenshots/campaign-01-partywear.png) |
+| **Campaign 2: Men's Formal (Right)** | The Sartorial Lounge (*Dress to Impress. Tailored Distinction.*): Burgundy 3-piece tuxedo, mahogany louvers, ambient sconces | [campaign-02-formalwear.png](assets/screenshots/campaign-02-formalwear.png) |
+| **Campaign 3: Activewear (Left)** | The Movement Studio (*Power in Motion. Dynamic Grace.*): Ergonomic activewear set, studio window daylight, neon piping | [campaign-03-activewear.png](assets/screenshots/campaign-03-activewear.png) |
+| **Campaign 4: Streetwear (Right)** | Urban Contemporary (*Street Sophistication. Style Without Rules.*): Utilitarian cargo outfit, concrete loft grid, lemon accents | [campaign-04-streetwear.png](assets/screenshots/campaign-04-streetwear.png) |
+| **Campaign 5: Women's Suiting (Left)** | The Executive Suite (*Modern Authority. Everyday Elegance.*): Plum tailored blazer pantsuit, limestone office, ivory silk blouse | [campaign-05-womens-formal.png](assets/screenshots/campaign-05-womens-formal.png) |
+| **Campaign 6: Winterwear (Right)** | The Alpine Edit (*Winter Warmth. Elevated Resilience.*): Burgundy expedition parka, drifting snowfall particles, arctic navy mist | [campaign-06-winterwear.png](assets/screenshots/campaign-06-winterwear.png) |
+| **Campaign 7: The Kids Edit (Left)** | The Kids Edit (*Little Explorers. Big Style.*): Two children in navy/yellow outfits, playground curves, floating clouds | [campaign-07-kids.png](assets/screenshots/campaign-07-kids.png) |
 | **Checkpoint 0% (Pink Front 3/4)** | Initial hero state: Signature Pink (`#F43F91`), left offset ($X = -1.35$), front 3/4 angle, zero text collision | [checkpoint-0.png](assets/screenshots/checkpoint-0.png) |
 | **Checkpoint 10% (Anticipation Wind-up)** | Subtle reverse nudge wind-up, Stage 1 typography entrance | [checkpoint-10.png](assets/screenshots/checkpoint-10.png) |
 | **Checkpoint 25% (Kinetic Arc Sweep)** | 3D garment gliding across screen with 90° profile rotation along curved path | [checkpoint-25.png](assets/screenshots/checkpoint-25.png) |
@@ -429,6 +431,21 @@ A comprehensive audit was performed across all customer-facing touchpoints (Hero
 - **Removed Unverified Fabric & Certification Claims:** Stripped unverified technical assertions including "480gsm", "260gsm", "200gsm", "120-thread-count", "140s Egyptian cotton", "Super 130s", "100% Certified Organic Cotton", and "Mongolian cashmere".
 - **Authentic Fashion Language:** Replaced with accurate, professional commercial terminology (e.g., "heavyweight loopback fleece", "structured wool twill suiting", "fluid silk crepe", "cotton poplin").
 - **Navigation Polish:** Applied `whitespace-nowrap` across all global navigation links and search controls, preventing awkward line wrapping (e.g., "NEW IN", "WATCH & SHOP") across all responsive viewports.
+
+#### 9. Seven-Stage Cinematic Fashion Runway & The Kids Edit Addition
+
+In strict adherence to the latest client expansion directive:
+- **Seven Individually Art-Directed Campaigns:**
+  1. *Stage 1 (Partywear — Left)*: The Evening Atelier (*Midnight Glamour. Unmatched Grace.*) — Disco and champagne shimmer ambiance.
+  2. *Stage 2 (Men's Formal — Right)*: The Sartorial Lounge (*Dress to Impress. Tailored Distinction.*) — Dark mahogany architectural louvers and ambient wall sconces.
+  3. *Stage 3 (Activewear — Left)*: The Movement Studio (*Power in Motion. Dynamic Grace.*) — Crisp daylight through studio glass, neon pink and lemon motion accents.
+  4. *Stage 4 (Streetwear — Right)*: Urban Contemporary (*Street Sophistication. Style Without Rules.*) — Concrete loft shadows and minimalist utilitarian details.
+  5. *Stage 5 (Women's Suiting — Left)*: The Executive Suite (*Modern Authority. Everyday Elegance.*) — Limestone columns and brushed brass executive warmth.
+  6. *Stage 6 (Winterwear — Right)*: The Alpine Edit (*Winter Warmth. Elevated Resilience.*) — Frosted alpine mist and soft drifting snowfall particles.
+  7. *Stage 7 (Kids' Fashion — Left)*: The Kids Edit (*Little Explorers. Big Style.*) — Playful adventure environment: Lemon Yellow, Navy Blue, Soft Pink, Warm White, modern playground arches, soft floating clouds, colorful stepping dots, and natural daylight. Supporting statement: "Big adventures begin with little moments."
+- **Winter-to-Kids Transition (Stage 6 → 7):** Coordinated exit of the winter model to the right, fade-out of winter snowfall layers, seamless background morph from arctic navy/burgundy into warm Lemon Yellow and soft Pink, and curved energetic entrance of the children's photograph on the left.
+- **Compositional Integrity:** Both children are preserved together in the supplied original composition without artificial 3D character substitution.
+- **Natural Release into Commercial Storefront:** After Stage 7, smooth progression continues directly into `#storefront-content` and the full commercial shopping catalog. Immediate access to the shopping bypass is maintained throughout the hero track.
 
 ---
 

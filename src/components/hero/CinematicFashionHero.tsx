@@ -3,164 +3,255 @@
 import React, { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform, useMotionValueEvent } from "framer-motion";
-import { ArrowDown, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowRight, Sparkles, Star, Cloud, Heart } from "lucide-react";
 import { useMarketStore } from "@/lib/store/useMarketStore";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 
-interface CampaignStage {
-  act: string;
+export interface CinematicCampaign {
+  id: string;
+  stageNumber: string; // "01" ... "07"
+  categoryLabel: string;
   tabLabel: string;
-  department: string;
-  watermark: string;
-  title: string;
-  titleAccent: string;
-  subtitle: string;
+  name: string;
+  headline: string;
+  italicWord: string;
+  supportingStatement: string;
   description: string;
-  tagline: string;
-  image: string;
-  garmentName: string;
-  garmentFabric: string;
-  garmentPriceCents: number;
-  slug: string;
+  modelPosition: "left" | "right";
+  imageSrc: string;
+  imageAlt: string;
+  ctaText: string;
+  ctaHref: string;
+  theme: string;
+  bgWash: string;
   accentColor: string;
   badgeBg: string;
   badgeText: string;
+  watermark: string;
 }
 
-const CAMPAIGN_STAGES: CampaignStage[] = [
+export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
   {
-    act: "ACT I",
-    tabLabel: "01 WOMEN",
-    department: "WOMEN'S HAUTE COUTURE",
-    watermark: "WOMEN",
-    title: "Architectural Drapery & ",
-    titleAccent: "Pure Form.",
-    subtitle: "PARIS RUNWAY ATELIER",
-    description:
-      "Masterfully tailored with structured raglan sleeves, storm flap detail, and signature lemon interior seam bindings. Demonstration model.",
-    tagline: "SCULPTURAL TAILORING",
-    image: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1600&q=85",
-    garmentName: "Belted Trench Coat",
-    garmentFabric: "Sample Woven Silk-Style Twill • Cupro Blend",
-    garmentPriceCents: 68000,
-    slug: "sculptural-silk-trench-coat",
+    id: "partywear",
+    stageNumber: "01",
+    categoryLabel: "WOMEN'S PARTYWEAR",
+    tabLabel: "Partywear",
+    name: "The Evening Atelier",
+    headline: "Midnight Glamour.",
+    italicWord: "Unmatched Grace.",
+    supportingStatement: "Sculptural draping and opulent luster designed for unforgettable evenings.",
+    description: "Crafted in fluid mulberry wine crepe with cascading asymmetric ruffles, pleated bodice, and hand-set crystal brooch embellishment.",
+    modelPosition: "left",
+    imageSrc: "/campaigns/campaign-01-partywear.webp",
+    imageAlt: "Women's Partywear Mulberry Silk Evening Gown",
+    ctaText: "Shop Partywear",
+    ctaHref: "/shop?category=dresses&department=women",
+    theme: "Disco and evening theme",
+    bgWash: "bg-gradient-to-br from-[#200511] via-[#15030B] to-[#0A0105]",
     accentColor: "#F43F91",
     badgeBg: "bg-brand-pink",
     badgeText: "text-white",
+    watermark: "EVENING",
   },
   {
-    act: "ACT II",
-    tabLabel: "02 MEN",
-    department: "MEN'S SARTORIAL ATELIER",
-    watermark: "MEN",
-    title: "Sartorial Precision & ",
-    titleAccent: "Relaxed Architecture.",
-    subtitle: "THE UNSTRUCTURED BLAZER",
-    description:
-      "Modern menswear tailoring essential. Cut with an unlined relaxed silhouette from sample suiting twill with patch pockets and contrast interior seam details.",
-    tagline: "MODERN SARTORIAL DISCIPLINE",
-    image: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1600&q=85",
-    garmentName: "Relaxed Wool-Style Blazer",
-    garmentFabric: "Sample Suiting Wool-Style Blend",
-    garmentPriceCents: 52000,
-    slug: "architectural-wool-blazer",
+    id: "mens-formal",
+    stageNumber: "02",
+    categoryLabel: "MEN'S FORMALWEAR",
+    tabLabel: "Formalwear",
+    name: "The Sartorial Lounge",
+    headline: "Dress to Impress.",
+    italicWord: "Tailored Distinction.",
+    supportingStatement: "Three-piece formal suiting engineered with bespoke precision.",
+    description: "Rich burgundy tuxedo with contrasting black satin shawl lapels, double-breasted vest, tailored slim trousers, and gold pocket watch chain.",
+    modelPosition: "right",
+    imageSrc: "/campaigns/campaign-02-formalwear.webp",
+    imageAlt: "Men's Formalwear Burgundy Three-Piece Tuxedo",
+    ctaText: "Shop Formalwear",
+    ctaHref: "/shop?category=tailoring&department=men",
+    theme: "Elegant evening lounge",
+    bgWash: "bg-gradient-to-br from-[#0F172A] via-[#090D16] to-[#020617]",
     accentColor: "#FFE51A",
     badgeBg: "bg-brand-lemon",
     badgeText: "text-brand-black",
+    watermark: "SARTORIAL",
   },
   {
-    act: "ACT III",
-    tabLabel: "03 KIDS",
-    department: "KIDS' ATELIER",
-    watermark: "KIDS",
-    title: "Junior Tailoring & ",
-    titleAccent: "Playful Freedom.",
-    subtitle: "KIDS' LIGHTWEIGHT JACKET",
-    description:
-      "A scaled-down expression of our flagship trench. Crafted from lightweight sample cotton gabardine with detachable hood and signature pink buttons.",
-    tagline: "ORGANIC JUNIOR ATELIER",
-    image: "https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?auto=format&fit=crop&w=1600&q=85",
-    garmentName: "Kids' Lightweight Jacket",
-    garmentFabric: "Sample Cotton-Blend Gabardine",
-    garmentPriceCents: 21000,
-    slug: "junior-organic-trench-mini",
-    accentColor: "#FDD9E9",
-    badgeBg: "bg-brand-softPink border border-brand-pink",
-    badgeText: "text-brand-black",
+    id: "activewear",
+    stageNumber: "03",
+    categoryLabel: "WOMEN'S ACTIVEWEAR",
+    tabLabel: "Activewear",
+    name: "The Movement Studio",
+    headline: "Power in Motion.",
+    italicWord: "Dynamic Grace.",
+    supportingStatement: "Engineered compression activewear with ergonomic motion-flex seams.",
+    description: "Performance zip-track jacket paired with high-rise contoured leggings featuring signature neon pink and lemon aerodynamic piping.",
+    modelPosition: "left",
+    imageSrc: "/campaigns/campaign-03-activewear.webp",
+    imageAlt: "Women's Activewear Athletic Set Model",
+    ctaText: "Shop Activewear",
+    ctaHref: "/shop?category=outerwear&department=women",
+    theme: "Modern fitness studio",
+    bgWash: "bg-gradient-to-br from-[#1E293B] via-[#0F172A] to-[#1E1B4B]",
+    accentColor: "#F43F91",
+    badgeBg: "bg-brand-pink",
+    badgeText: "text-white",
+    watermark: "MOVEMENT",
   },
   {
-    act: "ACT IV",
-    tabLabel: "04 ARCHIVE",
-    department: "SPRING / SUMMER 2026 ARCHIVE",
-    watermark: "RUNWAY",
-    title: "WEAR IT YOUR WAY.",
-    titleAccent: "",
-    subtitle: "WOMEN • MEN • KIDS",
-    description:
-      "Explore all 96 architectural pieces across Women, Men, and Kids. Contemporary proportion, verified construction, and deliberate craftsmanship.",
-    tagline: "DISCOVER THE ATELIER",
-    image: "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1600&q=85",
-    garmentName: "Full Capsule Collection",
-    garmentFabric: "Sample Twill • Suiting Blend • Poplin",
-    garmentPriceCents: 68000,
-    slug: "shop",
+    id: "streetwear",
+    stageNumber: "04",
+    categoryLabel: "MEN'S STREETWEAR",
+    tabLabel: "Streetwear",
+    name: "Urban Contemporary",
+    headline: "Street Sophistication.",
+    italicWord: "Style Without Rules.",
+    supportingStatement: "Relaxed urban silhouettes infused with minimalist utilitarian details.",
+    description: "Matte black overshirt with contrast lemon collar insert, relaxed cargo trousers with bellows pockets, and clean court sneakers.",
+    modelPosition: "right",
+    imageSrc: "/campaigns/campaign-04-streetwear.webp",
+    imageAlt: "Men's Streetwear Cargo Outfit Model",
+    ctaText: "Shop Streetwear",
+    ctaHref: "/shop?category=outerwear&department=men",
+    theme: "Contemporary urban theme",
+    bgWash: "bg-gradient-to-br from-[#18181B] via-[#0A0A0C] to-[#18181B]",
     accentColor: "#FFE51A",
     badgeBg: "bg-brand-lemon",
     badgeText: "text-brand-black",
+    watermark: "URBAN",
+  },
+  {
+    id: "womens-formal",
+    stageNumber: "05",
+    categoryLabel: "WOMEN'S FORMALWEAR",
+    tabLabel: "Blazers",
+    name: "The Executive Suite",
+    headline: "Modern Authority.",
+    italicWord: "Everyday Elegance.",
+    supportingStatement: "Sharp tailoring and commanding proportions for the modern atelier wardrobe.",
+    description: "Rich plum tailored pantsuit with gilded emblem buttons, belted high-waist trousers, ivory silk shirt, and structured cream leather tote.",
+    modelPosition: "left",
+    imageSrc: "/campaigns/campaign-05-womens-formal.webp",
+    imageAlt: "Women's Formalwear Plum Blazer Pantsuit Model",
+    ctaText: "Shop Blazers",
+    ctaHref: "/shop?category=tailoring&department=women",
+    theme: "Refined architectural office",
+    bgWash: "bg-gradient-to-br from-[#2E1065] via-[#170E38] to-[#0A0618]",
+    accentColor: "#F43F91",
+    badgeBg: "bg-brand-pink",
+    badgeText: "text-white",
+    watermark: "ATELIER",
+  },
+  {
+    id: "winterwear",
+    stageNumber: "06",
+    categoryLabel: "WINTERWEAR",
+    tabLabel: "Winterwear",
+    name: "The Alpine Edit",
+    headline: "Winter Warmth.",
+    italicWord: "Elevated Resilience.",
+    supportingStatement: "Technical cold-weather protection with sumptuous tactile textures.",
+    description: "Deep burgundy hooded expedition parka with plush faux-fur trim, cable-knit turtleneck, plaid wool scarf, and rugged shearling-lined boots.",
+    modelPosition: "right",
+    imageSrc: "/campaigns/campaign-06-winterwear.webp",
+    imageAlt: "Winterwear Hooded Parka Model",
+    ctaText: "Shop Outerwear",
+    ctaHref: "/shop?category=outerwear",
+    theme: "Atmospheric winter landscape",
+    bgWash: "bg-gradient-to-br from-[#1E293B] via-[#0B1528] to-[#172554]",
+    accentColor: "#38BDF8",
+    badgeBg: "bg-sky-500",
+    badgeText: "text-white",
+    watermark: "EXPEDITION",
+  },
+  {
+    id: "kids-fashion",
+    stageNumber: "07",
+    categoryLabel: "THE KIDS EDIT",
+    tabLabel: "Kids",
+    name: "The Kids Edit",
+    headline: "Little Explorers.",
+    italicWord: "Big Style.",
+    supportingStatement: "Big adventures begin with little moments.",
+    description: "Coordinated winter puffer jackets, playful knit beanies, wool-blend skirts, and durable playwear engineered for warm, joyous freedom.",
+    modelPosition: "left",
+    imageSrc: "/campaigns/campaign-07-kids.webp",
+    imageAlt: "The Kids Edit Coordinated Navy and Yellow Winter Outfits",
+    ctaText: "Shop Kids",
+    ctaHref: "/kids",
+    theme: "Playful adventure environment",
+    bgWash: "bg-gradient-to-br from-[#FEF9C3] via-[#FFFBEB] to-[#FDF2F8]",
+    accentColor: "#FFE51A",
+    badgeBg: "bg-brand-lemon",
+    badgeText: "text-brand-black",
+    watermark: "EXPLORERS",
   },
 ];
 
 export function CinematicFashionHero() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [activeStage, setActiveStage] = useState(0);
+  const [activeStageIndex, setActiveStageIndex] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const { currentRegion } = useMarketStore();
 
-  // Preload all high-res campaign images immediately
+  // Preload all 7 high-res campaign images immediately
   useEffect(() => {
-    CAMPAIGN_STAGES.forEach((stage) => {
+    SEVEN_CAMPAIGNS.forEach((c) => {
       const img = new Image();
-      img.src = stage.image;
+      img.src = c.imageSrc;
     });
   }, []);
 
+  // Listen for reduced motion preference
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mediaQuery.matches);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReducedMotion(mq.matches);
     const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mediaQuery.addEventListener("change", handler);
-    return () => mediaQuery.removeEventListener("change", handler);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
   }, []);
 
+  // Authoritative scroll-controlled progression across 7 campaigns
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end end"],
   });
 
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (latest < 0.26) setActiveStage(0);
-    else if (latest < 0.52) setActiveStage(1);
-    else if (latest < 0.78) setActiveStage(2);
-    else setActiveStage(3);
+    // 7 equal slices: 0.1428 each
+    const idx = Math.min(6, Math.floor(latest * 7));
+    setActiveStageIndex(idx);
   });
 
-  // 4-Stage smooth bounded crossfade
-  const stage1Opacity = useTransform(scrollYProgress, [0, 0.22, 0.28], [1, 1, 0]);
-  const stage1Scale = useTransform(scrollYProgress, [0, 0.28], [1, 1.02]);
+  // Calculate opacity and translation transforms for each of the 7 stages
+  // Stages:
+  // 1: 0.00 - 0.14
+  // 2: 0.14 - 0.28
+  // 3: 0.28 - 0.42
+  // 4: 0.42 - 0.57
+  // 5: 0.57 - 0.71
+  // 6: 0.71 - 0.85
+  // 7: 0.85 - 1.00
+  const op1 = useTransform(scrollYProgress, [0.00, 0.11, 0.15], [1, 1, 0]);
+  const op2 = useTransform(scrollYProgress, [0.11, 0.16, 0.25, 0.29], [0, 1, 1, 0]);
+  const op3 = useTransform(scrollYProgress, [0.25, 0.30, 0.39, 0.43], [0, 1, 1, 0]);
+  const op4 = useTransform(scrollYProgress, [0.39, 0.44, 0.54, 0.58], [0, 1, 1, 0]);
+  const op5 = useTransform(scrollYProgress, [0.54, 0.59, 0.68, 0.72], [0, 1, 1, 0]);
+  const op6 = useTransform(scrollYProgress, [0.68, 0.73, 0.82, 0.86], [0, 1, 1, 0]);
+  const op7 = useTransform(scrollYProgress, [0.82, 0.86, 1.00], [0, 1, 1]);
 
-  const stage2Opacity = useTransform(scrollYProgress, [0.22, 0.28, 0.48, 0.54], [0, 1, 1, 0]);
-  const stage2Scale = useTransform(scrollYProgress, [0.22, 0.54], [0.99, 1.02]);
+  const opacities = [op1, op2, op3, op4, op5, op6, op7];
 
-  const stage3Opacity = useTransform(scrollYProgress, [0.48, 0.54, 0.74, 0.80], [0, 1, 1, 0]);
-  const stage3Scale = useTransform(scrollYProgress, [0.48, 0.80], [0.99, 1.02]);
+  // Kids' lively entry transform (curved path, slight bounce)
+  const kidsX = useTransform(scrollYProgress, [0.82, 0.88], [-36, 0]);
+  const kidsY = useTransform(scrollYProgress, [0.82, 0.86, 0.90], [20, -6, 0]);
+  const kidsScale = useTransform(scrollYProgress, [0.82, 0.88, 1.00], [0.96, 1.01, 1.0]);
 
-  const stage4Opacity = useTransform(scrollYProgress, [0.74, 0.80, 1], [0, 1, 1]);
-  const stage4Scale = useTransform(scrollYProgress, [0.74, 1], [0.99, 1.01]);
+  // Winterwear exit transform
+  const winterX = useTransform(scrollYProgress, [0.80, 0.86], [0, 40]);
+  const winterSnowOpacity = useTransform(scrollYProgress, [0.70, 0.80, 0.85], [1, 1, 0]);
 
-  const progressWidth = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
-
-  const scrollToStage = (stageIdx: number) => {
-    setActiveStage(stageIdx);
+  const jumpToStage = (idx: number) => {
+    setActiveStageIndex(idx);
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const scrollTop = window.scrollY || document.documentElement.scrollTop;
@@ -168,403 +259,475 @@ export function CinematicFashionHero() {
     const containerHeight = containerRef.current.offsetHeight;
     const viewportHeight = window.innerHeight;
     const scrollableDistance = Math.max(0, containerHeight - viewportHeight);
-    
-    // Stage offsets: 0%, 35%, 65%, 92%
-    const progressTargets = [0, 0.35, 0.65, 0.92];
-    const targetScroll = containerTop + (scrollableDistance * progressTargets[stageIdx]);
-    window.scrollTo({ top: targetScroll, behavior: "smooth" });
+
+    // Target positions for 7 stages
+    const targetFractions = [0.02, 0.18, 0.33, 0.48, 0.63, 0.78, 0.94];
+    const targetY = containerTop + (scrollableDistance * targetFractions[idx]);
+    window.scrollTo({ top: targetY, behavior: "auto" });
   };
 
-  const skipHero = () => {
-    const content = document.getElementById("storefront-content");
-    if (content) {
-      content.scrollIntoView({ behavior: "smooth" });
+  const skipToStorefront = () => {
+    if (containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const targetY = window.scrollY + rect.bottom + 120;
+      window.scrollTo({ top: targetY, behavior: "auto" });
+    }
+    const target = document.getElementById("shop-by-department") || document.getElementById("storefront-content");
+    if (target) {
+      target.scrollIntoView({ behavior: "auto", block: "start" });
     }
   };
 
-  // Accessible fallback for users with reduced motion preferences
-  if (prefersReducedMotion) {
-    const current = CAMPAIGN_STAGES[activeStage];
-    return (
-      <section className="relative w-full bg-white text-brand-black min-h-[80vh] flex flex-col justify-between border-b border-brand-border" id="cinematic-fashion-hero">
-        <div className="w-full px-4 sm:px-8 pt-4 pb-3 flex items-center justify-between border-b border-brand-border bg-white/95">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-brand-pink uppercase tracking-widest flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-brand-pink animate-pulse" />
-              <span>ATELIER RUNWAY</span>
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            {CAMPAIGN_STAGES.map((s, idx) => (
-              <button
-                key={s.act}
-                onClick={() => setActiveStage(idx)}
-                className={`px-3 py-1 text-xs font-bold tracking-widest border ${
-                  activeStage === idx ? "bg-brand-black text-white border-brand-black" : "bg-white text-brand-black border-brand-border"
-                }`}
-                aria-label={`Jump to ${s.act}: ${s.department}`}
-              >
-                {s.tabLabel}
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={skipHero}
-            className="px-3 py-1 bg-brand-lemon text-brand-black text-xs font-bold uppercase tracking-widest hover:bg-brand-pink hover:text-white transition-colors"
-          >
-            SKIP TO STORE ↓
-          </button>
-        </div>
+  const activeStage = SEVEN_CAMPAIGNS[activeStageIndex];
 
-        <div className="relative flex-1 w-full min-h-[60vh] flex items-center bg-[#FAFAFA]">
-          <img
-            src={current.image}
-            alt={current.department}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-white/70 backdrop-blur-[2px]" />
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-12">
-            <span className={`inline-block px-3 py-1 ${current.badgeBg} ${current.badgeText} text-xs font-bold tracking-widest uppercase mb-4 shadow-subtle`}>
-              {current.department}
-            </span>
-            <h1 className="font-serif text-3xl sm:text-6xl font-extrabold max-w-2xl mb-4 leading-tight text-brand-black">
-              {current.title} <span className="text-brand-pink italic font-normal">{current.titleAccent}</span>
-            </h1>
-            <p className="text-sm text-brand-muted max-w-lg mb-6 leading-relaxed">
-              {current.description}
-            </p>
-            <Link
-              href={current.slug === "shop" ? "/shop" : `/products/${current.slug}`}
-              className="inline-block px-6 py-3 bg-brand-pink text-white text-xs font-bold uppercase tracking-widest hover:bg-brand-black transition-colors shadow-subtle"
+  // ACCESSIBLE TABBED FALLBACK FOR PREFERS-REDUCED-MOTION
+  if (prefersReducedMotion) {
+    return (
+      <section
+        aria-label="Spring / Summer 2026 Seven-Stage Cinematic Fashion Runway"
+        className="relative w-full bg-white border-b border-brand-border overflow-hidden"
+      >
+        <div className="relative w-full min-h-[640px] flex flex-col justify-between">
+          {/* Top Bar Navigation */}
+          <div className="w-full bg-white/95 border-b border-brand-border px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 z-30">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-brand-pink animate-pulse" />
+              <span className="text-xs font-bold uppercase tracking-widest text-brand-black">
+                SPRING / SUMMER 2026 • 7 ATELIER CAMPAIGNS
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+              {SEVEN_CAMPAIGNS.map((c, idx) => (
+                <button
+                  key={c.id}
+                  onClick={() => setActiveStageIndex(idx)}
+                  className={`min-h-[44px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider border transition-all ${
+                    activeStageIndex === idx
+                      ? "bg-brand-black text-white border-brand-black"
+                      : "bg-white text-neutral-700 hover:text-brand-black border-brand-border"
+                  }`}
+                  aria-label={c.tabLabel}
+                >
+                  {c.tabLabel}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={skipToStorefront}
+              className="min-h-[44px] px-4 py-2 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white text-xs font-bold uppercase tracking-widest transition-colors shadow-subtle"
             >
-              Explore Collection →
-            </Link>
+              SKIP TO SHOPPING ↓
+            </button>
+          </div>
+
+          {/* Active Campaign Content */}
+          <div className={`relative flex-1 w-full min-h-[580px] flex items-center ${activeStage.bgWash}`}>
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className={`lg:col-span-6 flex justify-center ${activeStage.modelPosition === "left" ? "order-1" : "order-2 lg:col-start-7"}`}>
+                <img
+                  src={activeStage.imageSrc}
+                  alt={activeStage.imageAlt}
+                  className="max-h-[520px] w-auto object-contain drop-shadow-2xl"
+                  loading="eager"
+                />
+              </div>
+              <div className={`space-y-4 lg:col-span-6 ${activeStage.modelPosition === "left" ? "order-2 lg:col-start-7" : "order-1"}`}>
+                <div className={`inline-flex items-center gap-2 px-3 py-1 ${activeStage.badgeBg} ${activeStage.badgeText} text-xs font-bold tracking-widest uppercase shadow-subtle`}>
+                  <Sparkles size={12} />
+                  <span>SPRING / SUMMER 2026 COLLECTION • {activeStage.stageNumber} OF 07</span>
+                </div>
+                <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight">
+                  {activeStage.headline}{" "}
+                  <span className="text-brand-pink block italic font-normal">{activeStage.italicWord}</span>
+                </h1>
+                <p className="text-xs sm:text-sm font-bold text-white/90 uppercase tracking-wider">
+                  {activeStage.supportingStatement}
+                </p>
+                <p className="text-sm text-neutral-300 leading-relaxed max-w-lg">
+                  {activeStage.description}
+                </p>
+                <div className="pt-2">
+                  <Link
+                    href={activeStage.ctaHref}
+                    className="min-h-[48px] px-8 py-3.5 bg-brand-pink hover:bg-white hover:text-brand-black text-white text-xs font-bold uppercase tracking-widest transition-all shadow-subtle inline-flex items-center gap-2"
+                  >
+                    <span>{activeStage.ctaText}</span>
+                    <ArrowRight size={15} />
+                  </Link>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
     );
   }
 
+  // STANDARD 7-STAGE CINEMATIC FASHION RUNWAY
   return (
-    <div
+    <section
       ref={containerRef}
-      className="relative w-full h-[140vh] sm:h-[145vh] lg:h-[150vh] bg-white text-brand-black"
+      aria-label="Spring / Summer 2026 Seven-Stage Cinematic Fashion Runway"
+      className="relative w-full h-[320vh] bg-white border-b border-brand-border overflow-x-clip"
       id="cinematic-fashion-hero"
     >
-      {/* 
-        Option D Sticky Viewport Stage:
-        Pins at `top-16 sm:top-20` (directly below the 64px/80px header)
-        Height is precisely `calc(100vh - 4rem)` on mobile, `calc(100vh - 5rem)` on desktop.
-        Vibrant Pink & Lemon identity on pure white and soft neutral canvas. Zero black voids!
-      */}
-      <div className="sticky top-16 sm:top-20 h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] w-full overflow-hidden flex flex-col justify-between bg-white border-b border-brand-border">
+      {/* Sticky Fullscreen Runway Stage */}
+      <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between transition-colors duration-700 ease-out">
         
-        {/* Top Floating Control Bar */}
-        <div className="relative z-30 w-full px-2 sm:px-8 pt-3 pb-2.5 flex items-center justify-between border-b border-brand-border bg-white/95 backdrop-blur-md overflow-x-auto no-scrollbar">
-          {/* Active Campaign Act Indicator */}
-          <div className="hidden md:flex items-center gap-2 sm:gap-4 shrink-0">
-            <span className="text-[10px] sm:text-xs font-bold text-brand-pink uppercase tracking-widest flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-brand-pink animate-pulse" />
-              <span>ATELIER RUNWAY</span>
-            </span>
-            <span className="text-neutral-300 hidden sm:inline">•</span>
-            <span className="text-[10px] sm:text-xs text-brand-muted font-mono tracking-wider hidden sm:inline">
-              SPRING / SUMMER 2026
-            </span>
-          </div>
+        {/* Dynamic Architectural Background Watermark */}
+        <div className="absolute inset-0 flex items-center justify-center select-none pointer-events-none overflow-hidden z-0">
+          <span className="font-serif text-[13vw] font-black tracking-tighter text-neutral-900/[0.035] uppercase whitespace-nowrap">
+            {activeStage.watermark}
+          </span>
+        </div>
 
-          {/* Interactive Act Navigator Pills (Dual-Drive Clickable Tabs) */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            {CAMPAIGN_STAGES.map((s, idx) => (
+        {/* TOP RUNWAY BAR: Accessible 7-Campaign Controls, Stage Telemetry, and Direct Skip Bypass */}
+        <div className="relative z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 w-full flex items-center justify-between gap-3">
+          {/* Consolidated 7-Stage Interactive Runway Controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
+            <span className="hidden xl:inline text-[11px] font-bold text-brand-black uppercase tracking-wider mr-1 shrink-0">
+              CAMPAIGNS:
+            </span>
+            {SEVEN_CAMPAIGNS.map((look, idx) => (
               <button
-                key={s.act}
-                onClick={() => scrollToStage(idx)}
-                className={`px-2 sm:px-3 py-1 text-[10px] sm:text-[11px] font-bold tracking-widest transition-all rounded-none border ${
-                  activeStage === idx
-                    ? "bg-brand-black text-white border-brand-black shadow-subtle scale-105"
-                    : "bg-white text-brand-black border-brand-border hover:border-brand-pink hover:text-brand-pink"
+                key={look.id}
+                onClick={() => jumpToStage(idx)}
+                className={`min-h-[44px] text-[11px] sm:text-xs font-bold tracking-wider px-2.5 sm:px-3.5 py-1.5 sm:py-2 uppercase transition-all border shrink-0 flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
+                  activeStageIndex === idx
+                    ? "bg-brand-black text-white border-brand-black shadow-subtle"
+                    : "bg-white/85 hover:bg-white text-neutral-800 hover:text-brand-black border-brand-border"
                 }`}
-                aria-label={`Jump to ${s.act}: ${s.department}`}
+                title={`Jump to ${look.tabLabel}`}
+                aria-label={look.tabLabel}
               >
-                <span>{s.tabLabel}</span>
+                <span>{look.tabLabel.toUpperCase()}</span>
               </button>
             ))}
           </div>
 
-          {/* Skip Directly to Shopping Action */}
+          {/* Direct Shopping Shortcut Bypass Button with 44px Hit Target */}
           <button
-            onClick={skipHero}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white text-[10px] sm:text-[11px] font-bold tracking-widest uppercase border border-brand-lemon hover:border-brand-pink transition-all hit-slop shadow-subtle shrink-0"
-            aria-label="Skip cinematic hero directly to collection catalogue"
+            onClick={skipToStorefront}
+            className="min-h-[44px] flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white text-[10px] sm:text-[11px] font-bold tracking-widest uppercase border border-brand-lemon hover:border-brand-pink transition-all shadow-subtle shrink-0 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+            aria-label="Skip Multi-Garment animation directly to store"
           >
-            <span>SKIP TO STORE</span>
-            <ArrowDown size={12} />
+            <span>SKIP TO SHOPPING</span>
+            <ArrowDown size={13} />
           </button>
         </div>
 
-        {/* 4 Layered Editorial Acts */}
-        <div className="relative flex-1 w-full overflow-hidden bg-[#FAFAFA]">
-          
-          {/* ===================== ACT I: WOMEN'S HAUTE COUTURE ===================== */}
-          <motion.div
-            style={{ opacity: stage1Opacity, scale: stage1Scale }}
-            className={`absolute inset-0 w-full h-full transition-all duration-300 ${
-              activeStage === 0 ? "pointer-events-auto z-20" : "pointer-events-none z-10"
-            }`}
-          >
-            {/* Background Watermark Behind Model */}
-            <div className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none select-none z-0">
-              <span className="font-serif text-[18vw] font-black tracking-tighter text-brand-pink/[0.05] leading-none uppercase">
-                {CAMPAIGN_STAGES[0].watermark}
-              </span>
-            </div>
+        {/* CINEMATIC STAGE VIEWPORT (Crossfading 7 Art-Directed Photographic Environments) */}
+        <div className="relative flex-1 w-full flex items-center overflow-hidden">
+          {SEVEN_CAMPAIGNS.map((stage, idx) => {
+            const isLeft = stage.modelPosition === "left";
+            const isKids = stage.id === "kids-fashion";
+            const isWinter = stage.id === "winterwear";
+            const isCurrent = activeStageIndex === idx;
 
-            <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/80 md:via-white/50 to-transparent z-10" />
-            <img
-              src={CAMPAIGN_STAGES[0].image}
-              alt="Women's Belted Trench Coat"
-              className="w-full h-full object-cover object-center lg:object-right"
-              loading="eager"
-            />
-
-            {/* Editorial Content Overlay */}
-            <div className="absolute inset-0 z-20 max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-center">
-              <div className="max-w-xl space-y-3 sm:space-y-4">
-                <span className={`inline-block px-3 py-1 ${CAMPAIGN_STAGES[0].badgeBg} ${CAMPAIGN_STAGES[0].badgeText} text-[10px] sm:text-xs font-bold tracking-widest uppercase shadow-subtle`}>
-                  {CAMPAIGN_STAGES[0].department}
-                </span>
-
-                <h1 className="font-serif text-3xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight leading-[1.05] text-balance text-brand-black">
-                  {CAMPAIGN_STAGES[0].title}<span className="text-brand-pink italic font-normal">{CAMPAIGN_STAGES[0].titleAccent}</span>
-                </h1>
-
-                <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal max-w-md">
-                  {CAMPAIGN_STAGES[0].description}
-                </p>
-
-                {/* Garment Tech Card with Live Localized Price */}
-                <div className="p-3 bg-white/95 border border-brand-border shadow-subtle backdrop-blur-md max-w-sm flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-bold text-brand-black block">{CAMPAIGN_STAGES[0].garmentName}</span>
-                    <span className="text-brand-muted text-[11px] block">{CAMPAIGN_STAGES[0].garmentFabric}</span>
-                    <span className="text-brand-pink font-bold tabular-nums mt-0.5 block">
-                      {CommerceService.formatPrice(CAMPAIGN_STAGES[0].garmentPriceCents, currentRegion)}
-                    </span>
+            return (
+              <motion.div
+                key={stage.id}
+                style={{ opacity: opacities[idx] }}
+                className={`absolute inset-0 w-full h-full flex items-center justify-center transition-colors duration-700 ${stage.bgWash} ${
+                  isCurrent ? "pointer-events-auto z-20" : "pointer-events-none z-10"
+                }`}
+              >
+                {/* 1. INDIVIDUAL ART-DIRECTED BACKGROUND ENVIRONMENT LAYERS */}
+                
+                {/* Stage 1: Disco & Evening Bokeh */}
+                {stage.id === "partywear" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-brand-pink/15 blur-3xl" />
+                    <div className="absolute bottom-1/3 right-1/4 w-80 h-80 rounded-full bg-amber-400/10 blur-2xl" />
+                    {/* Subtle disco shimmer bokeh dots */}
+                    <span className="absolute top-20 left-1/3 w-2 h-2 rounded-full bg-amber-200/40 animate-ping" />
+                    <span className="absolute top-40 right-1/3 w-3 h-3 rounded-full bg-brand-pink/30 animate-pulse" />
+                    <span className="absolute bottom-24 left-1/2 w-2.5 h-2.5 rounded-full bg-amber-300/40 animate-pulse" />
                   </div>
-                  <Link
-                    href={`/products/${CAMPAIGN_STAGES[0].slug}`}
-                    className="px-3 py-2 bg-brand-pink text-white text-[10px] font-bold uppercase tracking-widest hover:bg-brand-black transition-colors shrink-0 shadow-subtle"
-                  >
-                    View Piece →
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+                )}
 
-          {/* ===================== ACT II: MEN'S SARTORIAL ATELIER ===================== */}
-          <motion.div
-            style={{ opacity: stage2Opacity, scale: stage2Scale }}
-            className={`absolute inset-0 w-full h-full transition-all duration-300 ${
-              activeStage === 1 ? "pointer-events-auto z-20" : "pointer-events-none z-10"
-            }`}
-          >
-            <div className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none select-none z-0">
-              <span className="font-serif text-[18vw] font-black tracking-tighter text-brand-lemon/[0.15] leading-none uppercase">
-                {CAMPAIGN_STAGES[1].watermark}
-              </span>
-            </div>
-
-            <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/80 md:via-white/50 to-transparent z-10" />
-            <img
-              src={CAMPAIGN_STAGES[1].image}
-              alt="Men's Relaxed Wool-Style Blazer"
-              className="w-full h-full object-cover object-center lg:object-right"
-              loading="eager"
-            />
-
-            <div className="absolute inset-0 z-20 max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-center">
-              <div className="max-w-xl space-y-3 sm:space-y-4">
-                <span className={`inline-block px-3 py-1 ${CAMPAIGN_STAGES[1].badgeBg} ${CAMPAIGN_STAGES[1].badgeText} text-[10px] sm:text-xs font-bold tracking-widest uppercase shadow-subtle`}>
-                  {CAMPAIGN_STAGES[1].department}
-                </span>
-
-                <h2 className="font-serif text-3xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight leading-[1.05] text-balance text-brand-black">
-                  {CAMPAIGN_STAGES[1].title}<span className="text-brand-black italic font-normal underline decoration-brand-lemon decoration-4">{CAMPAIGN_STAGES[1].titleAccent}</span>
-                </h2>
-
-                <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal max-w-md">
-                  {CAMPAIGN_STAGES[1].description}
-                </p>
-
-                <div className="p-3 bg-white/95 border border-brand-border shadow-subtle backdrop-blur-md max-w-sm flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-bold text-brand-black block">{CAMPAIGN_STAGES[1].garmentName}</span>
-                    <span className="text-brand-muted text-[11px] block">{CAMPAIGN_STAGES[1].garmentFabric}</span>
-                    <span className="text-brand-black font-bold tabular-nums mt-0.5 block">
-                      {CommerceService.formatPrice(CAMPAIGN_STAGES[1].garmentPriceCents, currentRegion)}
-                    </span>
+                {/* Stage 2: Sartorial Lounge Warm Sconces & Mahogany Louvers */}
+                {stage.id === "mens-formal" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute top-0 right-0 w-1/3 h-full bg-gradient-to-l from-amber-950/20 to-transparent" />
+                    {/* Vertical Louver Lines */}
+                    <div className="absolute inset-0 opacity-10 bg-[repeating-linear-gradient(90deg,transparent,transparent_40px,#FFE51A_41px,#FFE51A_42px)]" />
+                    <div className="absolute top-1/3 right-1/3 w-72 h-72 rounded-full bg-amber-600/10 blur-3xl" />
                   </div>
-                  <Link
-                    href={`/products/${CAMPAIGN_STAGES[1].slug}`}
-                    className="px-3 py-2 bg-brand-lemon text-brand-black text-[10px] font-bold uppercase tracking-widest hover:bg-brand-black hover:text-white transition-colors shrink-0 shadow-subtle"
-                  >
-                    View Piece →
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+                )}
 
-          {/* ===================== ACT III: KIDS' ATELIER ===================== */}
-          <motion.div
-            style={{ opacity: stage3Opacity, scale: stage3Scale }}
-            className={`absolute inset-0 w-full h-full transition-all duration-300 ${
-              activeStage === 2 ? "pointer-events-auto z-20" : "pointer-events-none z-10"
-            }`}
-          >
-            <div className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none select-none z-0">
-              <span className="font-serif text-[18vw] font-black tracking-tighter text-brand-pink/[0.06] leading-none uppercase">
-                {CAMPAIGN_STAGES[2].watermark}
-              </span>
-            </div>
-
-            <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/80 md:via-white/50 to-transparent z-10" />
-            <img
-              src={CAMPAIGN_STAGES[2].image}
-              alt="Kids' Lightweight Jacket"
-              className="w-full h-full object-cover object-center lg:object-right"
-              loading="eager"
-            />
-
-            <div className="absolute inset-0 z-20 max-w-7xl mx-auto px-4 sm:px-8 flex flex-col justify-center">
-              <div className="max-w-xl space-y-3 sm:space-y-4">
-                <span className={`inline-block px-3 py-1 ${CAMPAIGN_STAGES[2].badgeBg} ${CAMPAIGN_STAGES[2].badgeText} text-[10px] sm:text-xs font-bold tracking-widest uppercase shadow-subtle`}>
-                  {CAMPAIGN_STAGES[2].department}
-                </span>
-
-                <h2 className="font-serif text-3xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight leading-[1.05] text-balance text-brand-black">
-                  {CAMPAIGN_STAGES[2].title}<span className="text-brand-pink italic font-normal">{CAMPAIGN_STAGES[2].titleAccent}</span>
-                </h2>
-
-                <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal max-w-md">
-                  {CAMPAIGN_STAGES[2].description}
-                </p>
-
-                <div className="p-3 bg-white/95 border border-brand-border shadow-subtle backdrop-blur-md max-w-sm flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-bold text-brand-black block">{CAMPAIGN_STAGES[2].garmentName}</span>
-                    <span className="text-brand-muted text-[11px] block">{CAMPAIGN_STAGES[2].garmentFabric}</span>
-                    <span className="text-brand-pink font-bold tabular-nums mt-0.5 block">
-                      {CommerceService.formatPrice(CAMPAIGN_STAGES[2].garmentPriceCents, currentRegion)}
-                    </span>
+                {/* Stage 3: Modern Fitness Studio Daylight & Diagonal Lines */}
+                {stage.id === "activewear" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute inset-0 opacity-15 bg-[radial-gradient(circle_at_30%_30%,#F43F91_0%,transparent_60%)]" />
+                    {/* Modern Studio Window Mullions */}
+                    <div className="absolute top-0 left-0 w-full h-full opacity-5 border-r border-b border-white" style={{ backgroundSize: '120px 120px', backgroundImage: 'linear-gradient(to right, white 1px, transparent 1px), linear-gradient(to bottom, white 1px, transparent 1px)' }} />
                   </div>
-                  <Link
-                    href={`/products/${CAMPAIGN_STAGES[2].slug}`}
-                    className="px-3 py-2 bg-brand-pink text-white text-[10px] font-bold uppercase tracking-widest hover:bg-brand-black transition-colors shrink-0 shadow-subtle"
+                )}
+
+                {/* Stage 4: Contemporary Urban Theme Loft Grid */}
+                {stage.id === "streetwear" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-neutral-900 to-transparent" />
+                    <div className="absolute top-1/4 right-1/4 w-80 h-80 rounded-full bg-brand-lemon/5 blur-3xl" />
+                    {/* Architectural Grid */}
+                    <div className="absolute inset-0 opacity-10 bg-[linear-gradient(45deg,#FFE51A_1px,transparent_1px)] bg-[size:48px_48px]" />
+                  </div>
+                )}
+
+                {/* Stage 5: Refined Architectural Office */}
+                {stage.id === "womens-formal" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute top-0 left-1/4 w-1/2 h-full bg-gradient-to-r from-purple-900/15 via-transparent to-purple-900/15" />
+                    <div className="absolute bottom-1/4 left-1/3 w-96 h-96 rounded-full bg-purple-500/10 blur-3xl" />
+                    {/* Gilded Accent Horizon */}
+                    <div className="absolute top-1/2 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-amber-400/20 to-transparent" />
+                  </div>
+                )}
+
+                {/* Stage 6: Atmospheric Winter Landscape with Snowfall */}
+                {isWinter && (
+                  <motion.div
+                    style={{ opacity: winterSnowOpacity }}
+                    className="absolute inset-0 pointer-events-none overflow-hidden"
                   >
-                    View Piece →
-                  </Link>
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-sky-950/20 to-sky-950/40" />
+                    {/* Floating Snowflakes */}
+                    {[10, 24, 38, 52, 66, 80, 92].map((leftPct, snowIdx) => (
+                      <span
+                        key={snowIdx}
+                        className="absolute w-1.5 h-1.5 bg-white/70 rounded-full blur-[0.5px] animate-pulse"
+                        style={{
+                          left: `${leftPct}%`,
+                          top: `${(snowIdx * 13) % 80}%`,
+                          animationDuration: `${3 + (snowIdx % 3)}s`,
+                        }}
+                      />
+                    ))}
+                    <div className="absolute bottom-10 right-1/4 w-96 h-96 rounded-full bg-sky-400/10 blur-3xl" />
+                  </motion.div>
+                )}
+
+                {/* Stage 7: The Kids Edit Playful Adventure Environment (Prompt Section 3) */}
+                {isKids && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    {/* Warm Lemon Yellow & Soft Pink Ambient Gradients */}
+                    <div className="absolute top-10 left-10 w-96 h-96 rounded-full bg-brand-lemon/35 blur-3xl" />
+                    <div className="absolute bottom-10 right-10 w-96 h-96 rounded-full bg-brand-softPink/60 blur-3xl" />
+
+                    {/* Playful Architectural Curves & Modern Playground Elements */}
+                    <svg
+                      className="absolute bottom-0 left-0 w-full h-48 opacity-25"
+                      viewBox="0 0 1440 240"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      {/* Playful Playground Arches in Navy & Lemon */}
+                      <path
+                        d="M0 240C180 140 320 200 480 160C640 120 760 210 960 170C1160 130 1320 220 1440 180V240H0Z"
+                        fill="#FFE51A"
+                      />
+                      <path
+                        d="M0 240C240 180 420 230 680 190C920 150 1180 220 1440 200V240H0Z"
+                        fill="#1E3A8A"
+                        fillOpacity="0.4"
+                      />
+                    </svg>
+
+                    {/* Soft Floating Stylized Clouds */}
+                    <div className="absolute top-16 left-1/4 flex items-center gap-2 text-white/90 drop-shadow-sm animate-pulse" style={{ animationDuration: '4s' }}>
+                      <Cloud size={38} className="fill-white text-white/80" />
+                    </div>
+                    <div className="absolute top-28 right-1/4 flex items-center gap-2 text-white/85 drop-shadow-sm animate-pulse" style={{ animationDuration: '5s' }}>
+                      <Cloud size={46} className="fill-white text-white/80" />
+                    </div>
+
+                    {/* Playful Colorful Stepping Elements & Sparkles */}
+                    <div className="absolute top-1/3 left-1/3 w-3 h-3 rounded-full bg-brand-pink/50 animate-bounce" style={{ animationDuration: '2.5s' }} />
+                    <div className="absolute bottom-1/3 right-1/3 w-4 h-4 rounded-full bg-brand-lemon border-2 border-white shadow-subtle animate-bounce" style={{ animationDuration: '3s' }} />
+                    <div className="absolute top-1/2 right-1/5 text-brand-pink/60">
+                      <Sparkles size={20} />
+                    </div>
+                    <div className="absolute bottom-28 left-1/5 text-amber-400">
+                      <Star size={18} className="fill-amber-300" />
+                    </div>
+                  </div>
+                )}
+
+                {/* 2. FOREGROUND SPATIAL LAYOUT: Alternating Left and Right Compositions */}
+                <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 w-full flex-1 flex flex-col justify-center">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center min-h-[480px]">
+                    
+                    {/* MODEL CONTAINER: Left Zone (Stages 1, 3, 5, 7) or Right Zone (Stages 2, 4, 6) */}
+                    <div
+                      className={`flex items-center justify-center lg:col-span-6 ${
+                        isLeft ? "lg:order-1 lg:justify-start lg:pl-[6%] xl:pl-[10%]" : "lg:order-2 lg:col-start-7 lg:justify-end lg:pr-[6%] xl:pr-[10%]"
+                      }`}
+                    >
+                      <motion.div
+                        style={{
+                          x: isKids ? kidsX : isWinter ? winterX : 0,
+                          y: isKids ? kidsY : 0,
+                          scale: isKids ? kidsScale : 1.0,
+                        }}
+                        className="relative max-h-[66vh] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[42vw] flex items-center justify-center select-none"
+                      >
+                        <img
+                          src={stage.imageSrc}
+                          alt={stage.imageAlt}
+                          className="max-h-[62vh] w-auto object-contain drop-shadow-2xl select-none"
+                          loading="eager"
+                        />
+                      </motion.div>
+                    </div>
+
+                    {/* EDITORIAL NARRATIVE & SHOPPING ACTIONS: Right Zone (Stages 1, 3, 5, 7) or Left Zone (Stages 2, 4, 6) */}
+                    <div
+                      className={`space-y-4 pt-4 lg:pt-0 lg:col-span-6 ${
+                        isLeft ? "lg:order-2 lg:col-start-7" : "lg:order-1"
+                      }`}
+                    >
+                      {/* Campaign Badge with Official Collection Tag */}
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`inline-flex items-center gap-2 px-3 py-1 ${stage.badgeBg} ${stage.badgeText} text-[10px] sm:text-xs font-bold tracking-widest uppercase shadow-subtle`}
+                        >
+                          <Sparkles size={12} />
+                          <span>SPRING / SUMMER 2026 COLLECTION • {stage.stageNumber} OF 07</span>
+                        </div>
+                        {isKids && (
+                          <span className="text-[10px] font-bold text-brand-black bg-white/90 border border-brand-border px-2 py-0.5 uppercase tracking-wider">
+                            NEW ADDITION
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Main Campaign Headline */}
+                      <h1
+                        className={`font-serif text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] ${
+                          isKids ? "text-brand-black" : "text-white"
+                        }`}
+                      >
+                        {stage.headline}{" "}
+                        <span className="text-brand-pink block italic font-normal">
+                          {stage.italicWord}
+                        </span>
+                      </h1>
+
+                      {/* Supporting Statement */}
+                      <p
+                        className={`text-xs sm:text-sm font-bold uppercase tracking-wider ${
+                          isKids ? "text-brand-black" : "text-white/90"
+                        }`}
+                      >
+                        {stage.supportingStatement}
+                      </p>
+
+                      {/* Storytelling Description */}
+                      <p
+                        className={`text-sm sm:text-base leading-relaxed font-normal max-w-lg ${
+                          isKids ? "text-neutral-700 font-medium" : "text-neutral-300"
+                        }`}
+                      >
+                        {stage.description}
+                      </p>
+
+                      {/* Primary Direct Shopping Action Button with 48px Hit Target */}
+                      <div className="pt-2 flex flex-wrap items-center gap-3">
+                        <Link
+                          href={stage.ctaHref}
+                          className="min-h-[48px] px-8 py-3.5 bg-brand-pink hover:bg-brand-black text-white text-xs font-bold uppercase tracking-widest transition-all shadow-subtle inline-flex items-center gap-3 group focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+                        >
+                          <span>{stage.ctaText}</span>
+                          <ArrowRight size={15} className="group-hover:translate-x-1.5 transition-transform" />
+                        </Link>
+
+                        {/* Quick Direct Department Link */}
+                        {isKids ? (
+                          <Link
+                            href="/shop?department=kids"
+                            className="min-h-[48px] px-5 py-3.5 bg-white hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle inline-flex items-center"
+                          >
+                            <span>EXPLORE ALL KIDS</span>
+                          </Link>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <Link
+                              href="/women"
+                              className="px-3 sm:px-4 py-2.5 sm:py-3 bg-white/90 hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-[11px] sm:text-xs font-bold uppercase tracking-widest transition-all shadow-subtle"
+                            >
+                              <span>WOMEN</span>
+                            </Link>
+                            <Link
+                              href="/men"
+                              className="px-3 sm:px-4 py-2.5 sm:py-3 bg-white/90 hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-[11px] sm:text-xs font-bold uppercase tracking-widest transition-all shadow-subtle"
+                            >
+                              <span>MEN</span>
+                            </Link>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Compact 7-Stage Progress Indicator */}
+                      <div className="pt-3 flex items-center gap-3">
+                        <div className="flex items-center gap-1.5" aria-hidden="true">
+                          {[0, 1, 2, 3, 4, 5, 6].map((stepIdx) => (
+                            <button
+                              key={stepIdx}
+                              onClick={() => jumpToStage(stepIdx)}
+                              className={`h-1.5 rounded-full transition-all duration-300 ${
+                                stepIdx === activeStageIndex
+                                  ? "w-8 bg-brand-pink"
+                                  : isKids
+                                  ? "w-2 bg-neutral-400 hover:bg-neutral-600"
+                                  : "w-2 bg-white/40 hover:bg-white"
+                              }`}
+                              title={`Jump to Campaign 0${stepIdx + 1}`}
+                              aria-label={`Jump to Campaign 0${stepIdx + 1}`}
+                            />
+                          ))}
+                        </div>
+                        <span
+                          className={`text-[11px] font-bold tracking-wider uppercase tabular-nums ${
+                            isKids ? "text-brand-black" : "text-white/90"
+                          }`}
+                        >
+                          CAMPAIGN 0{activeStageIndex + 1} / 07
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* ===================== ACT IV: GRAND RUNWAY ARCHIVE FINALE ===================== */}
-          <motion.div
-            style={{ opacity: stage4Opacity, scale: stage4Scale }}
-            className={`absolute inset-0 w-full h-full transition-all duration-300 ${
-              activeStage === 3 ? "pointer-events-auto z-20" : "pointer-events-none z-10"
-            }`}
-          >
-            <div className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none select-none z-0">
-              <span className="font-serif text-[18vw] font-black tracking-tighter text-brand-lemon/[0.2] leading-none uppercase">
-                {CAMPAIGN_STAGES[3].watermark}
-              </span>
-            </div>
-
-            <div className="absolute inset-0 bg-white/85 backdrop-blur-[1px] z-10" />
-            <img
-              src={CAMPAIGN_STAGES[3].image}
-              alt="Spring Summer 2026 Grand Runway Collection"
-              className="w-full h-full object-cover object-center filter grayscale-[15%]"
-              loading="eager"
-            />
-
-            <div className="absolute inset-0 z-20 max-w-4xl mx-auto px-4 sm:px-8 flex flex-col items-center justify-center text-center">
-              <span className="text-xs sm:text-sm font-bold tracking-widest text-brand-pink uppercase mb-2 sm:mb-3">
-                SPRING / SUMMER 2026 RUNWAY ARCHIVE
-              </span>
-
-              <h2 className="font-serif text-3xl sm:text-6xl lg:text-8xl font-black tracking-tight leading-[1] mb-4 sm:mb-6 text-brand-black">
-                WEAR IT YOUR WAY.
-              </h2>
-
-              <p className="text-xs sm:text-base text-brand-muted max-w-xl mx-auto leading-relaxed mb-6 sm:mb-8 font-normal">
-                All 96 architectural pieces available across Women, Men, and Kids.
-                Contemporary proportion, verified construction, and deliberate craftsmanship.
-              </p>
-
-              {/* Department Portals Action Grid */}
-              <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 w-full">
-                <Link
-                  href="/women"
-                  className="px-5 sm:px-8 py-3 sm:py-3.5 bg-brand-pink text-white text-[11px] sm:text-xs font-bold uppercase tracking-widest hover:bg-brand-black transition-all shadow-subtle flex items-center gap-2 group"
-                >
-                  <span>SHOP WOMEN (36)</span>
-                  <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                </Link>
-
-                <Link
-                  href="/men"
-                  className="px-5 sm:px-8 py-3 sm:py-3.5 bg-brand-lemon text-brand-black text-[11px] sm:text-xs font-bold uppercase tracking-widest hover:bg-brand-black hover:text-white transition-all shadow-subtle flex items-center gap-2 group"
-                >
-                  <span>SHOP MEN (36)</span>
-                  <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                </Link>
-
-                <Link
-                  href="/kids"
-                  className="px-5 sm:px-8 py-3 sm:py-3.5 bg-brand-softPink border border-brand-pink text-brand-black text-[11px] sm:text-xs font-bold uppercase tracking-widest hover:bg-brand-pink hover:text-white transition-all shadow-subtle flex items-center gap-2 group"
-                >
-                  <span>SHOP KIDS (24)</span>
-                  <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                </Link>
-
-                <Link
-                  href="/shop"
-                  className="px-5 sm:px-8 py-3 sm:py-3.5 bg-white border border-brand-border text-brand-black text-[11px] sm:text-xs font-bold uppercase tracking-widest hover:bg-brand-black hover:text-white transition-all flex items-center gap-2 shadow-subtle"
-                >
-                  <span>VIEW FULL ARCHIVE (96)</span>
-                </Link>
-              </div>
-            </div>
-          </motion.div>
+              </motion.div>
+            );
+          })}
         </div>
 
-        {/* Bottom Scroll Progress Bar & Cue */}
-        <div className="relative z-30 w-full px-4 sm:px-8 py-2.5 sm:py-3 bg-white/95 backdrop-blur-md border-t border-brand-border flex items-center justify-between">
-          <div className="flex items-center gap-3 text-[11px] text-brand-muted">
-            <span className="font-bold text-brand-black tracking-widest uppercase">
-              {CAMPAIGN_STAGES[activeStage].act}: {CAMPAIGN_STAGES[activeStage].department}
+        {/* BOTTOM BAR: Natural Scroll Guidance & Brand Atelier Tag */}
+        <div className="relative z-40 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 sm:pb-6 w-full flex items-center justify-between text-[11px] border-t border-white/20 pt-3">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-brand-pink animate-pulse" />
+            <span className="font-semibold text-brand-black uppercase tracking-wider text-[10px] sm:text-[11px] bg-white/80 px-2 py-0.5 border border-brand-border">
+              {activeStageIndex === 6 ? "Scroll down to enter full commercial store" : "Scroll to explore all 7 signature campaigns in motion"}
             </span>
           </div>
 
-          {/* Timeline Progress Bar */}
-          <div className="hidden sm:block flex-1 max-w-xs mx-6 h-1 bg-neutral-200 overflow-hidden rounded-full">
-            <motion.div
-              style={{ width: progressWidth }}
-              className="h-full bg-brand-pink transition-all"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 text-[10px] text-brand-muted tracking-wider">
-            <span>SCROLL TO ADVANCE RUNWAY</span>
-            <ArrowDown size={11} className="animate-bounce text-brand-pink" />
+          <div className="flex items-center gap-3">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-brand-black bg-white/80 px-2 py-0.5 border border-brand-border">
+              PINK &amp; LEMON ATELIER • 7 CAMPAIGNS
+            </span>
+            <button
+              onClick={skipToStorefront}
+              className="text-[10px] font-bold text-brand-pink hover:text-black uppercase tracking-wider underline underline-offset-2"
+            >
+              Skip to Store ↓
+            </button>
           </div>
         </div>
-
       </div>
-    </div>
+    </section>
   );
 }
+
+// Re-export as Signature3DFashionHero for drop-in compatibility across the entire platform
+export { CinematicFashionHero as Signature3DFashionHero };
