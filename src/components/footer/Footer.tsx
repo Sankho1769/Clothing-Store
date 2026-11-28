@@ -129,11 +129,18 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Oversized Signature Brand Wordmark Finishing Element */}
-        <div className="pt-8 pb-4 select-none pointer-events-none text-center overflow-hidden w-full">
-          <span className="font-serif text-[clamp(2.5rem,10.5vw,7.8rem)] font-black tracking-tight leading-tight text-neutral-700 uppercase block whitespace-nowrap px-2">
-            PINK &amp; LEMON
-          </span>
+        {/* Oversized Signature Brand Wordmark Finishing Element on High-Contrast Brand Surface */}
+        <div className="mt-10 pt-8 pb-6 select-none pointer-events-none text-center overflow-hidden w-full border-t border-neutral-800">
+          <div className="py-6 px-4 bg-gradient-to-r from-neutral-900 via-neutral-950 to-neutral-900 border border-neutral-800/80 shadow-2xl relative">
+            <span className="font-serif text-[clamp(2.2rem,9.8vw,8rem)] font-black tracking-widest leading-none uppercase block whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-brand-pink via-white to-brand-lemon drop-shadow-md">
+              PINK &amp; LEMON
+            </span>
+            <div className="mt-3 flex items-center justify-center gap-3 text-[10px] sm:text-xs font-bold tracking-[0.25em] text-neutral-400 uppercase">
+              <span className="w-8 h-[1px] bg-brand-pink/60" />
+              <span>International Luxury Fashion Flagship</span>
+              <span className="w-8 h-[1px] bg-brand-lemon/60" />
+            </div>
+          </div>
         </div>
 
       </div>

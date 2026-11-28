@@ -1,7 +1,7 @@
 # SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
 ## PINK & LEMON — INTERNATIONAL FASHION E-COMMERCE PLATFORM
-### Document ID: `SRS-PKLM-2026-V4.0`
-### Compliant with IEEE Std 830-1998 • Status: Reference-Driven Commercial Hierarchy, Dedicated Store (`/shop`) & Full Verification Complete
+### Document ID: `SRS-PKLM-2026-V4.2`
+### Compliant with IEEE Std 830-1998 • Status: Reference-Driven Commercial Hierarchy, Dedicated Store (`/shop`), 20 Principles & Full Verification Complete
 
 ---
 
@@ -45,14 +45,16 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
   4. *Stage 4 (60–80% Progress)*: Coordinated Streetwear Outfit with Hoodie & Denim Jeans (`clothing_streetwear_outfit.glb`), loopback cotton fleece, snappy urban cadence, soft lilac wash (`#FAF5FF`). Shopping CTA: "Shop Streetwear" (`/shop?category=outerwear`).
   5. *Stage 5 (80–100% Progress)*: Junior Coordinated Playwear with Tee & Shorts (`clothing_kids_outfit.glb`), pastel pink/lemon, joyful buoyant float, revealing multi-department shopping portals for Women, Men, and Kids.
 - **Clean Static Mesh Topology:** All 5 models are baked as clean static `Mesh` objects with 0 bones, 0 morph targets, centered bounding boxes at origin, and standardized PBR fabric materials — loading in <85ms.
-- **Zero-Empty-Hero Crossfading Guarantee:** High-resolution photographic fallback posters (`STAGE_FALLBACK_IMAGES`) remain 100% opaque until the 3D model geometry has mounted and rendered its initial frame.
+- **Left-Zone Co-Located Fallback Hierarchy (`REQ-HERO-02`):** High-resolution photographic fallback posters (`STAGE_FALLBACK_IMAGES`) are spatially co-located in the Left Zone (`lg:justify-start lg:pl-[10%] xl:pl-[14%]`) matching the 3D turntable coordinates ($X \approx -1.35$). The poster remains 100% opaque until `FrameRenderNotifier` confirms 3 genuine WebGL frames have rendered. Wrapped in `ThreeErrorBoundary` with `webglcontextlost` listeners, immediately restoring the fallback poster upon any runtime failure.
+- **Sticky Track Stacking Context (`REQ-RESP-02`):** Body and parent containers utilize `overflow-x: clip` rather than `overflow-x: hidden`, preventing ancestor scroll container boundaries from canceling `position: sticky`, ensuring the hero stage stays pinned to `top: 0` for the entire 240vh scroll duration across all viewports.
+- **Catalogue Representational Integrity (`REQ-COMMERCE-02`):** Enforces 100% unique primary photography across all 36 luxury products with zero duplication. Alternate gallery angles are generated via deterministic focal-point crops (`fp-x=0.5, fp-y=0.32` and `0.68`) of that *same* garment, verified by unit test assertions.
 
 ### `REQ-3D-DEV-01`: Development-Only 3D Garment Verification Lab (`/dev-garments`)
 - Standalone client inspection tool allowing independent verification of each 3D garment archetype before runtime stage composition.
 - Supports 5 fixed angle inspection checkpoints: Front (0°), 3/4 (45°), Side (90°), Back (180°), Side (270°).
 - Interactive material testing: Live colorway swatches, roughness/metalness sliders, and wireframe toggle.
 - Diagnostic telemetry: Real-time display of vertex count, triangle count, physical bounding box dimensions (W×H×D in meters), and asset load latency.
-- **Progressive Asset Loading:** Isolates models inside per-mesh `<React.Suspense>` boundaries and utilizes predictive delayed preloading (`useGLTF.preload` after initial frame settlement) preventing network bottlenecks during initial page load.
+- **Permanent Scene Graph Architecture:** All 5 models are preloaded at module startup and kept mounted in the scene graph with visibility culling (`useFrame`), eliminating `<React.Suspense>` unmounting stalls during continuous scrolling.
 - **Continuous Opacity Crossfade Matrix:** Rotation-matched continuous opacity crossfading ($\sum \alpha = 1.0$) between adjacent models with zero vertex interpolation distortion.
 - **The 20 Professional Design & Usability Principles:** Defined in `src/lib/motion/motion-tokens.ts`:
   1. *Squash & Stretch (A01)*: Physical volume preservation ($\text{scale}_{XZ} = \frac{1}{\sqrt{\text{scale}_Y}}$).
@@ -205,6 +207,9 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 | Req ID | Requirement Summary | Verification Method | Status |
 | :--- | :--- | :--- | :---: |
 | `REQ-HERO-01` | Signature 3D Fashion Hero & The 20 Principles (Animation & Commercial UX/UI) | Playwright E2E (`storefront.spec.ts:32-72`) | **VERIFIED (100%)** |
+| `REQ-HERO-02` | Left-Zone Co-located Fallback Hierarchy & Context Loss Recovery | FrameRenderNotifier + ThreeErrorBoundary | **VERIFIED (100%)** |
+| `REQ-RESP-02` | Sticky Track Stacking Context (`overflow-x: clip`) | Responsive Viewport Audit (`tests/responsive-audit.mjs`) | **VERIFIED (100%)** |
+| `REQ-COMMERCE-02` | Catalogue Photography Representational Integrity (0 Duplicates) | Vitest (`tests/commerce-service.test.ts`) | **VERIFIED (100%)** |
 | `REQ-3D-DEV-01` | Development 3D Garment Verification Lab (`/dev-garments`) | Playwright Verification (`tests/verify-all-dev-garments.mjs`) | **VERIFIED (100%)** |
 | `REQ-VID-01` | Watch & Shop Video Carousel | Playwright E2E (`storefront.spec.ts:207`) | **VERIFIED (100%)** |
 | `REQ-SPLIT-01` | Alternating Split Collection Campaigns | Automated Visual Capture (`split-campaign-one/two.png`) | **VERIFIED (100%)** |

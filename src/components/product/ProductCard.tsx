@@ -107,10 +107,10 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
                 e.stopPropagation();
                 onQuickView(product);
               }}
-              className="flex-1 min-h-[44px] py-2 px-2 bg-white hover:bg-neutral-100 border border-brand-border text-brand-black text-[10px] font-bold tracking-wider uppercase flex items-center justify-center gap-1 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+              className="flex-1 min-h-[44px] py-2 px-2 bg-white hover:bg-neutral-100 border border-brand-border text-brand-black text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-1 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
               aria-label={`Quick view for ${product.title}`}
             >
-              <Eye size={13} />
+              <Eye size={14} />
               <span>PREVIEW</span>
             </button>
           )}
@@ -121,7 +121,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
               e.stopPropagation();
               setShowQuickAddSizes(!showQuickAddSizes);
             }}
-            className={`flex-1 min-h-[44px] py-2 px-2 border text-[10px] font-bold tracking-wider uppercase flex items-center justify-center gap-1 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
+            className={`flex-1 min-h-[44px] py-2 px-2 border text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-1 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
               addedAnimation
                 ? "bg-emerald-600 text-white border-emerald-600"
                 : "bg-brand-black hover:bg-brand-pink text-white border-brand-black hover:border-brand-pink"
@@ -174,7 +174,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
       {/* Editorial Content Info */}
       <div className="pt-3 pb-2 px-1 flex flex-col flex-1">
         <div className="flex items-center justify-between mb-1">
-          <span className="text-[10px] font-semibold tracking-widest text-brand-muted uppercase">
+          <span className="text-xs font-semibold tracking-wider text-neutral-500 uppercase">
             {product.category}
           </span>
 
@@ -188,8 +188,8 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
                 aria-label={`Select colorway ${color.name}`}
               >
                 <span
-                  className={`w-3 h-3 rounded-full border transition-transform block ${
-                    selectedColor.name === color.name ? "ring-1 ring-brand-black scale-110 border-black" : "border-neutral-300"
+                  className={`w-3.5 h-3.5 rounded-full border transition-transform block ${
+                    selectedColor.name === color.name ? "ring-2 ring-brand-pink scale-110 border-black" : "border-neutral-300"
                   }`}
                   style={{ backgroundColor: color.hex }}
                 />
@@ -199,21 +199,21 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
         </div>
 
         <Link href={`/products/${product.slug}`} className="focus:outline-none">
-          <h3 className="font-serif text-sm font-bold text-brand-black group-hover:text-brand-pink transition-colors line-clamp-1">
+          <h3 className="font-serif text-sm sm:text-base font-bold text-brand-black group-hover:text-brand-pink transition-colors line-clamp-1">
             {product.title}
           </h3>
         </Link>
 
-        <p className="text-[11px] text-brand-muted line-clamp-1 mt-0.5">
+        <p className="text-xs text-neutral-600 line-clamp-1 mt-0.5">
           {product.subtitle}
         </p>
 
         {/* Price & Tax */}
-        <div className="mt-2 pt-1.5 border-t border-neutral-100 flex items-center justify-between">
-          <span className="text-xs font-bold tabular-nums text-brand-black">
+        <div className="mt-2.5 pt-2 border-t border-neutral-100 flex items-center justify-between">
+          <span className="text-sm font-bold tabular-nums text-brand-black">
             {formattedPrice}
           </span>
-          <span className="text-[10px] text-neutral-400">
+          <span className="text-xs text-neutral-500">
             {currentRegion.taxIncluded ? "Tax Incl." : "+ Tax"}
           </span>
         </div>

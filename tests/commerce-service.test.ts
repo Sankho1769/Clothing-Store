@@ -3,9 +3,9 @@ import { CommerceService } from "../src/lib/commerce/commerce-service";
 import { REGIONS } from "../src/lib/commerce/regions-data";
 
 describe("CommerceService Unit & Integration Tests", () => {
-  it("should load the comprehensive 96 product catalog", () => {
+  it("should load the authentic 36 product catalog", () => {
     const products = CommerceService.getProducts();
-    expect(products.length).toBe(96);
+    expect(products.length).toBe(36);
   });
 
   it("should filter products accurately by department", () => {
@@ -13,9 +13,16 @@ describe("CommerceService Unit & Integration Tests", () => {
     const men = CommerceService.getProductsByDepartment("men");
     const kids = CommerceService.getProductsByDepartment("kids");
 
-    expect(women.length).toBe(36);
-    expect(men.length).toBe(36);
-    expect(kids.length).toBe(24);
+    expect(women.length).toBe(16);
+    expect(men.length).toBe(14);
+    expect(kids.length).toBe(6);
+  });
+
+  it("should enforce 100% unique primary photographs across all products with zero duplication", () => {
+    const products = CommerceService.getProducts();
+    const primaryPhotos = products.map((p) => p.images[0].split("?")[0]);
+    const uniquePhotos = new Set(primaryPhotos);
+    expect(uniquePhotos.size).toBe(products.length);
   });
 
   it("should retrieve flagship product by slug with complete variant matrix", () => {

@@ -22,6 +22,29 @@ const StyleInMotionCanvas = dynamic(
   }
 );
 
+class ThreeErrorBoundary extends React.Component<
+  { children: React.ReactNode; onError?: () => void; fallback?: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: any) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  componentDidCatch(error: any) {
+    console.warn("Three.js Canvas Render Error caught by boundary:", error);
+    if (this.props.onError) this.props.onError();
+  }
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback || null;
+    }
+    return this.props.children;
+  }
+}
+
 // Fallback campaign images matching each stage (100% verified apparel, zero shoes)
 const STAGE_FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=1200&q=85", // Tailored Women's Blazer Outfit
@@ -41,6 +64,7 @@ export function Signature3DFashionHero() {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [webglSupported, setWebglSupported] = useState(true);
   const [canvasReady, setCanvasReady] = useState(false);
+  const [canvasFailed, setCanvasFailed] = useState(false);
 
   // Check WebGL availability & reduced motion preference
   useEffect(() => {
@@ -245,7 +269,7 @@ export function Signature3DFashionHero() {
     <section
       ref={containerRef}
       aria-label="Spring / Summer 2026 Multi-Garment Cinematic Fashion Runway"
-      className="relative w-full h-[220vh] sm:h-[240vh] bg-white border-b border-brand-border overflow-hidden"
+      className="relative w-full h-[220vh] sm:h-[240vh] bg-white border-b border-brand-border overflow-x-clip"
     >
       {/* Sticky Fullscreen Runway Stage Beneath Navigation Header */}
       <div
@@ -266,10 +290,10 @@ export function Signature3DFashionHero() {
               <button
                 key={st.id}
                 onClick={() => jumpToStage(idx)}
-                className={`min-h-[44px] text-[10px] sm:text-[11px] font-bold tracking-widest px-3 py-2 uppercase transition-all border flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
+                className={`min-h-[44px] text-xs font-bold tracking-wider px-3.5 py-2 uppercase transition-all border flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
                   currentStageIndex === idx
                     ? "bg-brand-black text-white border-brand-black shadow-subtle"
-                    : "hidden sm:inline-flex bg-white/80 hover:bg-white text-brand-muted hover:text-brand-black border-brand-border"
+                    : "hidden sm:inline-flex bg-white/85 hover:bg-white text-neutral-700 hover:text-brand-black border-brand-border"
                 }`}
                 title={`Jump to ${st.subheadline}`}
                 aria-label={`Jump to ${st.stageNumber} ${st.headline}`}
@@ -290,28 +314,48 @@ export function Signature3DFashionHero() {
           </button>
         </div>
 
-        {/* Center: Persistent 3D WebGL Canvas Layer with Matched Photographic Fallback */}
+        {/* Center/Left: Persistent 3D WebGL Canvas Layer with Matched Photographic Fallback */}
         <div className="absolute inset-0 z-10 pointer-events-none">
-          {/* Photographic Fallback Poster (Fades gracefully once WebGL canvas is ready) */}
+          {/* Photographic Fallback Poster (Co-located with 3D turntable; always present until 3D frames render) */}
           <div
-            className={`absolute inset-0 flex items-center justify-center transition-opacity duration-700 pointer-events-none ${
-              canvasReady ? "opacity-0" : "opacity-100"
+            className={`absolute inset-0 flex items-center justify-center lg:justify-start lg:pl-[10%] xl:pl-[14%] transition-opacity duration-700 pointer-events-none ${
+              canvasReady && !canvasFailed ? "opacity-0" : "opacity-100"
             }`}
           >
-            <img
-              src={STAGE_FALLBACK_IMAGES[currentStageIndex]}
-              alt={activeStage.subheadline}
-              className="max-h-[60vh] max-w-[45vw] object-contain drop-shadow-subtle"
-            />
+            <div className="relative max-h-[62vh] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[40vw] flex items-center justify-center">
+              <img
+                key={activeStage.id}
+                src={STAGE_FALLBACK_IMAGES[currentStageIndex]}
+                alt={activeStage.subheadline}
+                className="max-h-[58vh] w-auto object-contain drop-shadow-2xl select-none"
+                loading="eager"
+              />
+            </div>
           </div>
 
-          <StyleInMotionCanvas
-            progress={scrollProgress}
-            activeColorHex={activeStage.baseColorHex}
-            isMobile={isMobile}
-            isTablet={isTablet}
-            onLoaded={() => setCanvasReady(true)}
-          />
+          {!canvasFailed && (
+            <ThreeErrorBoundary
+              onError={() => {
+                setCanvasFailed(true);
+                setCanvasReady(false);
+              }}
+            >
+              <StyleInMotionCanvas
+                progress={scrollProgress}
+                activeColorHex={activeStage.baseColorHex}
+                isMobile={isMobile}
+                isTablet={isTablet}
+                onLoaded={() => {
+                  setCanvasReady(true);
+                  setCanvasFailed(false);
+                }}
+                onError={() => {
+                  setCanvasFailed(true);
+                  setCanvasReady(false);
+                }}
+              />
+            </ThreeErrorBoundary>
+          )}
         </div>
 
         {/* Foreground Synchronized Editorial Content & Direct Shopping Actions */}
@@ -334,10 +378,10 @@ export function Signature3DFashionHero() {
               </h1>
 
               {/* Subheadline and Storytelling Copy */}
-              <p className="text-xs sm:text-sm font-semibold text-brand-black uppercase tracking-wider">
+              <p className="text-xs sm:text-sm font-bold text-brand-black uppercase tracking-wider">
                 {activeStage.subheadline}
               </p>
-              <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal max-w-md">
+              <p className="text-sm sm:text-base text-neutral-600 leading-relaxed font-normal max-w-lg">
                 {activeStage.description}
               </p>
 

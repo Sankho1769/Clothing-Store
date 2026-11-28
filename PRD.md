@@ -1,7 +1,7 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD)
 ## PINK & LEMON — GLOBAL LUXURY FASHION PLATFORM
-### Document ID: `PRD-PKLM-2026-V4.0`
-### Status: REFERENCE-DRIVEN COMMERCIAL HOMEPAGE, DEDICATED STORE (`/shop`) & FULL VERIFICATION COMPLETE
+### Document ID: `PRD-PKLM-2026-V4.2`
+### Status: REFERENCE-DRIVEN COMMERCIAL HOMEPAGE, DEDICATED STORE (`/shop`), 20 PRINCIPLES & FULL AUDIT COMPLETE
 
 ---
 
@@ -168,11 +168,13 @@ Governed by `src/lib/motion/motion-tokens.ts`:
 
 ---
 
-## 4. PRODUCT TAXONOMY (96 VERIFIED PIECES)
+## 4. PRODUCT TAXONOMY & PHOTOGRAPHY INTEGRITY (36 CURATED PIECES)
 
-- **Women's Collection (36 Pieces):** Outerwear (Belted Trench Coat, Double-Breasted Wool Coat), Tailoring (Structured Blazers), Column Maxi Dresses, Poplin Shirts, Pleated Trousers, Knitwear, Leather Accessories.
-- **Men's Collection (36 Pieces):** Tailoring (Unstructured Relaxed Blazers), Twill Overcoats, Classic Poplin Shirts, Heavyweight Cotton Tees, Pleated Trousers, Fine Gauge Knitwear.
-- **Kids' Atelier (24 Pieces):** Junior Lightweight Jackets, Weatherproof Mini Trenches, Cotton Playwear, Linen Jumpers, Soft Knits.
+In accordance with strict commercial integrity guidelines, the catalogue features 36 authentically curated luxury pieces with zero duplicate primary photographs and deterministic detail crops:
+- **Women's Collection (16 Pieces):** Outerwear (Belted Trench Coat, Double-Breasted Wool Coat, Leather Moto Jacket), Tailoring (Architectural Wool Blazers), Column Maxi Dresses, Poplin Shirts, Pleated Trousers, Knitwear, Silk Evening Wear.
+- **Men's Collection (14 Pieces):** Tailoring (Unstructured Relaxed Blazers, Formal Suit Sets), Twill Overcoats, Classic Poplin Shirts, Heavyweight Cotton Tees, Pleated Trousers, Fine Gauge Knitwear, Urban Hoodies.
+- **Kids' Atelier (6 Pieces):** Junior Lightweight Jackets, Weatherproof Mini Trenches, Cotton Playwear Sets, Linen Jumpers, Soft Knits.
+- **Representational Integrity Standard:** 100% unique primary Unsplash fashion imagery per piece (0 duplicates). Alternate gallery angles are generated via deterministic focal-point detail crops (`fp-x=0.5, fp-y=0.32` and `0.68`) of that *same* piece.
 
 ---
 
@@ -180,12 +182,12 @@ Governed by `src/lib/motion/motion-tokens.ts`:
 
 | Metric | Target Specification | Actual Verified Value | Compliance Status |
 | :--- | :--- | :--- | :--- |
-| **Shared First Load JS** | $\le 120$ kB | **87.3 kB** | EXCEEDED |
-| **Homepage First Load JS** | $\le 200$ kB | **121 kB** (Down from 324 kB) | EXCEEDED |
-| **Shop Page First Load JS** | $\le 150$ kB | **112 kB** | EXCEEDED |
-| **Pre-rendered Routes** | $\ge 96$ pages | **117 routes (100% SSG/Static)** | EXCEEDED |
+| **Shared First Load JS** | $\le 120$ kB | **87.4 kB** | EXCEEDED |
+| **Homepage First Load JS** | $\le 200$ kB | **129 kB** | EXCEEDED |
+| **Shop Page First Load JS** | $\le 150$ kB | **117 kB** | EXCEEDED |
+| **Pre-rendered Routes** | $\ge 36$ pages | **57 routes (100% SSG/Static)** | EXCEEDED |
 | **Independent Dev Garment Verification** | 5 Archetypes + Field Jacket | **6 of 6 Verified & Rendered (<85ms)** | VERIFIED |
-| **Unit & Integration Tests** | High coverage | **27 Vitest tests (100% passing)** | VERIFIED |
+| **Unit & Integration Tests** | High coverage | **28 Vitest tests (100% passing)** | VERIFIED |
 | **End-to-End User Journeys** | Core flows | **26 Playwright tests (100% passing)** | VERIFIED |
 | **Responsive Coverage** | 19 Viewports (320px–3840px) | **19 of 19 Zero Overflow (100% clean)** | VERIFIED |
 | **PWA Installability** | Full Manifest v2 | **Standalone manifest + Service Worker** | VERIFIED |

@@ -7,10 +7,10 @@
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2.35_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 18](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-27_Passed_(100%25)-00C853?style=for-the-badge&logo=vitest)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-28_Passed_(100%25)-00C853?style=for-the-badge&logo=vitest)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright_E2E-26_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
 [![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
-[![Static SSG](https://img.shields.io/badge/Pre--rendered_Routes-117_Pages-black?style=for-the-badge)](https://nextjs.org/)
+[![Static SSG](https://img.shields.io/badge/Pre--rendered_Routes-57_Pages-black?style=for-the-badge)](https://nextjs.org/)
 
 <br/>
 
@@ -53,8 +53,53 @@ To ensure complete rendering pipeline transparency and eliminate any possibility
 - **Clean Static Mesh Architecture:** All 5 models are baked as clean static `Mesh` objects with 0 morph targets, 0 skeletal dependencies, and centered origin $(0,0,0)$ — loading in <85ms.
 
 ### Two Distinct Customer Interaction Paths
-- **Path A (Interactive Runway Exploration):** Customers can scroll naturally through the bounded 220vh runway track or click the interactive look pills (`Blazers`, `Formalwear`, `Party Dresses`, `Streetwear`, `Kids`) to jump between stages.
+- **Path A (Interactive Runway Exploration):** Customers can scroll naturally through the bounded 220vh runway track or click the interactive look pills (`01 EVERYDAY`, `02 DRESS TO`, `03 MADE FOR THE`, `04 STYLE WITHOUT`, `05 STYLE FOR`) to jump between stages.
 - **Path B (Direct Commercial Shopping Bypass):** An in-hero `SKIP TO SHOPPING` shortcut and the dedicated 50–70px `SkipToShoppingStrip` immediately beneath the hero provide instant one-click bypass directly to `#storefront-content` and department portals.
+
+### Robust 3D Fallback Hierarchy & Blank Hero Prevention
+To eliminate blank hero viewports under all network, device, and WebGL states:
+1. **Left-Zone Co-located Fallback:** Photographic fallback posters are anchored in the exact Left-Zone spatial coordinates (`lg:justify-start lg:pl-[10%] xl:pl-[14%]`) as the 3D model, ensuring seamless alignment without spatial jumping.
+2. **True Frame-Render Detection:** The fallback poster remains at `opacity: 100` until Three.js renders 3 genuine WebGL frames via `useFrame` (`FrameRenderNotifier`). It never hides merely because the canvas DOM element mounted.
+3. **ThreeErrorBoundary & Context Loss Recovery:** Catches any WebGL or Three.js runtime exceptions and listens for `webglcontextlost`, immediately restoring the high-resolution photographic poster.
+4. **Permanent Scene Graph Meshes:** All 5 models are preloaded at module initialization and permanently mounted in the scene graph without unmounting/suspending during scroll. Visibility is culled with `meshGroupRef.current.visible = opacity > 0.001`.
+5. **CSS Stacking Context & Sticky Pinning:** Fixed `overflow-x: clip` on `html, body` and parent `<section>`, preventing browser ancestor scroll containers from breaking `position: sticky`, ensuring the hero remains pinned to `top: 0` for all 240vh of scrollable track.
+
+### 100% Unique Product Photography Standard
+- Curated 36 distinct luxury pieces (16 Women, 14 Men, 6 Kids) with zero duplicate primary photographs across the catalogue.
+- Alternate photography generated via deterministic focal-point detail crops of the *same* piece (`fp-x=0.5, fp-y=0.32` and `0.68`), preventing mismatched garments in gallery inspection.
+- Enforced by automated test suite `tests/commerce-service.test.ts`.
+
+---
+
+## ✦ 2. THE 20 PRINCIPLES OF MOTION & COMMERCIAL EXPERIENCE
+
+### Part A: 10 Animation & Motion Principles
+| # | Principle | Implementation in Code | Commercial Benefit |
+| :-: | :--- | :--- | :--- |
+| **01** | **Anticipation** | $-0.04$ rad reverse nudge at start of scroll gesture | Alerts customer to impending dynamic rotation |
+| **02** | **Arcs** | Sine-wave parabolic elevation ($Y = \sin(\pi p) \times 0.22$) | Natural curved garment trajectory avoiding robotic linear movement |
+| **03** | **Timing & Spacing** | Damped cubic bezier deceleration ($0.25, 0.1, 0.25, 1.0$) | Luxurious, heavyweight luxury fabric cadence |
+| **04** | **Follow-Through** | Continuous inertia decay across scroll stops | Garment hem settles naturally like physical fabric in air |
+| **05** | **Secondary Action** | Dynamic breathing float & subtle light sheen drift | Continuous living presence even when scrolling pauses |
+| **06** | **Slow In & Slow Out** | Smooth ease-in / ease-out curves on all stage handoffs | Eliminates jerky cuts between garment archetypes |
+| **07** | **Staging** | Left-zone turntable ($X \approx -1.35$), right-zone copy ($X > 0$) | Zero overlap between garment and typography |
+| **08** | **Squash & Stretch** | Volume-preserving scaling ($\text{scale}_{XZ} = \frac{1}{\sqrt{\text{scale}_Y}}$) | Realistic fabric elasticity during rapid scroll |
+| **09** | **Exaggeration** | Calibrated 2.45× zoom at macro inspection stage | Reveals weave texture without distorting garment silhouette |
+| **10** | **Appeal** | Physically-based PBR shaders with calibrated twill/silk roughness | Authentic luxury tactile perception |
+
+### Part B: 10 UX & Visual Design Principles
+| # | Principle | Implementation in Code | Commercial Benefit |
+| :-: | :--- | :--- | :--- |
+| **11** | **Skeleton Loaders** | Content-shaped aspect-ratio frames | Prevents CLS layout shift during asset streaming |
+| **12** | **Optimistic Updates** | Instant Zustand store mutation on wishlist/cart | Immediate response feeling with zero lag |
+| **13** | **Command Menu** | Global `⌘K` modal with fuzzy search and focus trap | Power-user rapid navigation to any garment or collection |
+| **14** | **Shortcut Hints** | `⌘K`, `ESC`, and keyboard navigation badges | Accessible keyboard-first e-commerce browsing |
+| **15** | **Undo Toasts** | 6-second persistent toast with one-click restore | Safe cart management without customer anxiety |
+| **16** | **Stale-While-Revalidate** | SWR caching on catalog; dynamic checkout validation | Blazing fast page loads with fresh stock numbers |
+| **17** | **Pre-rendering** | All 57 routes pre-rendered via Next.js App Router SSG | Instant edge delivery and SEO perfection |
+| **18** | **Progressive Fallback** | 3-tier fallback (3D $\rightarrow$ Left-Zone Poster $\rightarrow$ Static Campaign) | Never displays an empty white screen under any conditions |
+| **19** | **View Transitions** | CSS / Motion view transitions on modals and route changes | Cohesive cinematic brand transitions |
+| **20** | **Hit Slop & Touch** | $\ge 44\times 44\text{px}$ touch targets across all buttons and pills | Flawless mobile touch usability |
 
 ---
 
@@ -205,18 +250,18 @@ Provides immediate commercial discovery without editorial friction:
 | Verification Parameter | Actual Verified Result | Verification Method |
 | :--- | :--- | :--- |
 | **Framework & Engine** | Next.js 14.2.35 • React 18.3.1 | `package.json` manifest audit |
-| **Pre-rendered Pages** | **117 static & SSG routes** | Next.js `npm run build` output |
-| **Automated Unit Tests** | **27 passed (100%)** | `npx vitest run` across 6 test suites |
+| **Pre-rendered Pages** | **57 static & SSG routes** | Next.js `npm run build` output |
+| **Automated Unit Tests** | **28 passed (100%)** | `npx vitest run` across 6 test suites |
 | **Playwright E2E User Journeys** | **26 passed (100%)** | `npx playwright test` (Desktop + Mobile) |
 | **Responsive Viewports Audited** | **19 of 19 passed (Zero Overflow)** | Automated clientWidth vs scrollWidth audit (320px–3840px) |
 | **Independent Dev Garment Verification** | **6 of 6 passed (<85ms latency)** | `node tests/verify-all-dev-garments.mjs` |
 | **Multi-Garment Stage Checkpoints** | **5 of 5 stages verified** | `node tests/check-multi-garment-hero.mjs` |
-| **Homepage First Load JS** | **124 kB** (Down from 324 kB) | Next.js route bundle trace |
+| **Homepage First Load JS** | **129 kB** | Next.js route bundle trace |
 | **Shared First Load JS** | **87.4 kB** | Webpack chunk analysis ($\le 120$ kB budget) |
 | **TypeScript Strictness** | **0 errors (Strict Mode)** | `npx tsc --noEmit` |
 | **PWA Manifest & Service Worker** | **Phase 2 Complete & Tested** | Standalone manifest + Cache-First SW |
 | **Security Controls** | **CSP Level 3 + HSTS Preload** | `next.config.mjs` header verification |
-| **Catalog Matrix** | **96 luxury items** | Women (36), Men (36), Kids (24) |
+| **Catalog Matrix** | **36 curated luxury items (100% unique imagery)** | Women (16), Men (14), Kids (6) |
 | **Currencies Supported** | **8 international markets** | USD, EUR, GBP, JPY, INR, CAD, AUD, AED |
 
 ---

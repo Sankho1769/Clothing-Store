@@ -43,8 +43,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${inter.variable} overflow-x-hidden`}>
-      <body className="min-h-screen bg-white text-brand-black antialiased font-sans flex flex-col selection:bg-brand-softPink selection:text-brand-black overflow-x-hidden">
+    <html lang="en" className={`${playfair.variable} ${inter.variable} overflow-x-clip`}>
+      <body className="min-h-screen bg-white text-brand-black antialiased font-sans flex flex-col selection:bg-brand-softPink selection:text-brand-black overflow-x-clip">
         <PwaRegister />
         <AnnouncementBar />
         <NavbarWrapper />

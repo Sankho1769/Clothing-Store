@@ -15,21 +15,14 @@ interface SingleGarmentProps {
   config: GarmentStageConfig;
   opacity: number;
   activeColorHex: string;
-  onLoaded?: () => void;
 }
 
 /**
  * Individual Garment Mesh Renderer with garment-specific PBR materials and physics dynamics
  */
-function SingleGarmentMesh({ config, opacity, activeColorHex, onLoaded }: SingleGarmentProps) {
+function SingleGarmentMesh({ config, opacity, activeColorHex }: SingleGarmentProps) {
   const meshGroupRef = useRef<THREE.Group>(null);
   const gltf = useGLTF(config.modelFile);
-
-  useEffect(() => {
-    if (onLoaded) {
-      onLoaded();
-    }
-  }, [onLoaded]);
 
   // Clone scene with unique material instances for PBR fabric appearance
   const clonedScene = useMemo(() => {
@@ -223,30 +216,47 @@ function MultiGarmentScene({
     return 4;
   }, [progress]);
 
+/**
+ * Helper component that monitors active WebGL frame rendering
+ * Guarantees onLoaded is only dispatched after real frames render to the canvas
+ */
+function FrameRenderNotifier({ onLoaded }: { onLoaded?: () => void }) {
+  const frameCount = useRef(0);
+  const notified = useRef(false);
+
+  useFrame(() => {
+    if (!notified.current) {
+      frameCount.current++;
+      if (frameCount.current >= 3) {
+        notified.current = true;
+        if (onLoaded) {
+          onLoaded();
+        }
+      }
+    }
+  });
+
+  return null;
+}
+
   return (
     <group ref={globalGroupRef}>
+      <FrameRenderNotifier onLoaded={onLoaded} />
       <Float
         speed={1.0}
         rotationIntensity={0.06}
         floatIntensity={0.12}
         floatingRange={[-0.04, 0.04]}
       >
-        {GARMENT_STAGES.map((config, idx) => {
-          // Principle 09: Progressive Loading — only mount if visible or adjacent to active stage
-          const isNear = Math.abs(activeStageIdx - idx) <= 1 || opacities[idx] > 0.001;
-          if (!isNear) return null;
-
-          return (
-            <React.Suspense key={config.id} fallback={null}>
-              <SingleGarmentMesh
-                config={config}
-                opacity={opacities[idx]}
-                activeColorHex={activeColorHex}
-                onLoaded={idx === 0 ? onLoaded : undefined}
-              />
-            </React.Suspense>
-          );
-        })}
+        {GARMENT_STAGES.map((config, idx) => (
+          <React.Suspense key={config.id} fallback={null}>
+            <SingleGarmentMesh
+              config={config}
+              opacity={opacities[idx]}
+              activeColorHex={activeColorHex}
+            />
+          </React.Suspense>
+        ))}
       </Float>
     </group>
   );
@@ -258,6 +268,7 @@ export interface StyleInMotionCanvasProps {
   isMobile: boolean;
   isTablet: boolean;
   onLoaded?: () => void;
+  onError?: () => void;
 }
 
 export function StyleInMotionCanvas({
@@ -266,23 +277,30 @@ export function StyleInMotionCanvas({
   isMobile,
   isTablet,
   onLoaded,
+  onError,
 }: StyleInMotionCanvasProps) {
-  // Predictive preloading of upcoming garments after initial canvas mount
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const preloadTimer = setTimeout(() => {
-      useGLTF.preload("/models/clothing_formal_suit.glb");
-      useGLTF.preload("/models/clothing_dress.glb");
-      useGLTF.preload("/models/clothing_streetwear_outfit.glb");
-      useGLTF.preload("/models/clothing_kids_outfit.glb");
-    }, 1200);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
-    return () => clearTimeout(preloadTimer);
-  }, []);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      console.warn("WebGL Context Lost in StyleInMotionCanvas — restoring fallback poster");
+      if (onError) onError();
+    };
+
+    canvas.addEventListener("webglcontextlost", handleContextLost);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+    };
+  }, [onError]);
 
   return (
     <div className="w-full h-full relative pointer-events-none">
       <Canvas
+        ref={canvasRef}
         camera={{ position: [0, 0, 5.2], fov: 42 }}
         gl={{
           antialias: true,
@@ -292,6 +310,12 @@ export function StyleInMotionCanvas({
           toneMappingExposure: 1.05,
         }}
         dpr={[1, 2]}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+            if (onError) onError();
+          });
+        }}
       >
         {/* Diffused Studio Daylight Lighting Environment */}
         <ambientLight intensity={0.9} />
@@ -337,5 +361,9 @@ export function StyleInMotionCanvas({
   );
 }
 
-// Initial hero garment preloaded synchronously
+// Preload ALL 5 multi-garment models immediately at module top-level
 useGLTF.preload("/models/clothing_jacket.glb");
+useGLTF.preload("/models/clothing_formal_suit.glb");
+useGLTF.preload("/models/clothing_dress.glb");
+useGLTF.preload("/models/clothing_streetwear_outfit.glb");
+useGLTF.preload("/models/clothing_kids_outfit.glb");

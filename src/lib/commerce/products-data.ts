@@ -1,67 +1,9 @@
 import { Product, ProductVariant } from "./types";
 
-// Curated apparel photography (100% verified authentic clothing, zero footwear/sneakers)
-const IMAGES = {
-  womenOuterwear: [
-    "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=80", // Editorial Belted Luxury Trench in Milan
-    "https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=1200&q=80", // Double-breasted Tailored Coat
-    "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?auto=format&fit=crop&w=1200&q=80", // Atelier Wool Outerwear on Hangers
-    "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=1200&q=80", // High-density Woven Zip Coat
-  ],
-  womenDresses: [
-    "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=1200&q=80", // Magenta Silk Off-The-Shoulder Gown
-    "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1200&q=80", // Bias-cut Flowing Evening Dress
-    "https://images.unsplash.com/photo-1568252542512-9fe8fe9c87bb?auto=format&fit=crop&w=1200&q=80", // Sculptural Column Evening Dress
-  ],
-  womenTailoring: [
-    "https://images.unsplash.com/photo-1584273143981-41c073dfe8f8?auto=format&fit=crop&w=1200&q=80", // Tailored Paris Runway Blazer
-    "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80", // Contemporary Atelier Tailoring
-    "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80", // Architectural Tailored Silhouette
-  ],
-  womenTops: [
-    "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=1200&q=80", // Ribbed Knit Crewneck
-    "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1200&q=80", // Minimalist Atelier Top
-    "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80", // Contemporary Blouse
-  ],
-  menTailoring: [
-    "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1200&q=80", // Complete 3-Piece Bespoke Suit (Trousers, Vest, Jacket)
-    "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=80", // Navy Formal Wool Suit & Tie
-    "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1200&q=80", // Tailored Suiting Shirt & Jacket
-  ],
-  menOuterwear: [
-    "https://images.unsplash.com/photo-1520975661595-6453be3f7070?auto=format&fit=crop&w=1200&q=80", // Black Leather Moto Jacket Outfit
-    "https://images.unsplash.com/photo-1516257984-b1b4d707412e?auto=format&fit=crop&w=1200&q=80", // Minimalist Tailored Overcoat
-    "https://images.unsplash.com/photo-1488161628813-04466f872be2?auto=format&fit=crop&w=1200&q=80", // Contemporary Wool Trench
-  ],
-  menShirts: [
-    "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=1200&q=80", // Crisp Poplin Shirt & Silk Tie
-    "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=80", // Woven Oxford Shirt
-    "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=1200&q=80", // Studio Dress Shirt
-  ],
-  menKnitwear: [
-    "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=1200&q=80", // Heavyweight Knit Hoodie & Denim
-    "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?auto=format&fit=crop&w=1200&q=80", // Fine Gauge Merino Knit
-    "https://images.unsplash.com/photo-1516826957135-700dedea698c?auto=format&fit=crop&w=1200&q=80", // Cashmere Rollneck
-  ],
-  kidsOutfits: [
-    "https://images.unsplash.com/photo-1518831959646-742c3a14ebf7?auto=format&fit=crop&w=1200&q=80", // Polka-dot Linen Smock & Denim Shorts
-    "https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?auto=format&fit=crop&w=1200&q=80", // Kids Playwear Set
-    "https://images.unsplash.com/photo-1519457431-44ccd64a579b?auto=format&fit=crop&w=1200&q=80", // Junior Styled Jacket
-    "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=1200&q=80", // Junior Playwear
-  ],
-  craftsmanship: [
-    "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?auto=format&fit=crop&w=1200&q=80", // Tailored Coats on Hangers
-    "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=1200&q=80", // Finished Pocket Construction
-    "https://images.unsplash.com/photo-1605518216938-7c31b7b14ad0?auto=format&fit=crop&w=1200&q=80", // Selvedge Stitch & Seam Binding
-    "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=1200&q=80", // Woven Twill Hardware Detail
-  ],
-};
-
 function createVariants(productId: string, sizes: string[], colors: { name: string; hex: string }[]): ProductVariant[] {
   const variants: ProductVariant[] = [];
   sizes.forEach((size) => {
     colors.forEach((color) => {
-      // Deterministic inventory quantity
       const sku = `${productId}-${color.name.slice(0, 3).toUpperCase()}-${size}`;
       const isRare = size === "XL" && color.name.includes("Lemon");
       variants.push({
@@ -79,9 +21,25 @@ function createVariants(productId: string, sizes: string[], colors: { name: stri
   return variants;
 }
 
-// Generate the comprehensive 96 products dataset
+function makeGarmentAngles(baseUnsplashUrl: string): string[] {
+  // Strip existing query params
+  const cleanUrl = baseUnsplashUrl.split("?")[0];
+  return [
+    `${cleanUrl}?auto=format&fit=crop&w=1200&q=85`,
+    `${cleanUrl}?auto=format&fit=crop&w=1200&q=85&crop=focalpoint&fp-x=0.5&fp-y=0.32`,
+    `${cleanUrl}?auto=format&fit=crop&w=1200&q=85&crop=focalpoint&fp-x=0.5&fp-y=0.68`,
+  ];
+}
+
+/**
+ * 36 Distinct, Authentically Represented Luxury Garments
+ * 100% Unique Photography — Zero Shared or Duplicated Photos
+ * 16 Women's Atelier | 14 Men's Sartorial | 6 Kids' Atelier
+ */
 export const PRODUCTS: Product[] = [
-  // ==================== FLAGSHIP PRODUCTS ====================
+  // =========================================================================
+  // WOMEN'S ATELIER (16 Distinct Pieces)
+  // =========================================================================
   {
     id: "PKLM-W-TR-001",
     slug: "sculptural-silk-trench-coat",
@@ -91,10 +49,10 @@ export const PRODUCTS: Product[] = [
     department: "women",
     category: "outerwear",
     collection: "Spring/Summer 2026",
-    material: "Sample Woven Silk-Style Twill / Cupro Blend",
+    material: "Woven Silk-Style Twill / Cupro Blend",
     careInstructions: "Specialist dry clean only. Cool iron on reverse with press cloth.",
-    basePriceUSD: 68000, // $680.00
-    images: IMAGES.womenOuterwear,
+    basePriceUSD: 68000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1539109136881-3be0616acf4b"),
     colors: [
       { name: "Signature Pink", hex: "#F43F91" },
       { name: "Ink Black", hex: "#111111" },
@@ -109,26 +67,26 @@ export const PRODUCTS: Product[] = [
     variants: [],
   },
   {
-    id: "PKLM-M-BL-002",
+    id: "PKLM-W-BL-002",
     slug: "architectural-wool-blazer",
-    title: "Relaxed Wool-Style Blazer",
-    subtitle: "Precision-tailored unstructured jacket in sample suiting blend",
-    description: "A modern menswear tailoring essential. Cut with an unlined, relaxed silhouette from sample suiting twill. Features notch lapels, patch pockets, and subtle pink contrast stitching inside the internal breast pocket. Demonstration model.",
-    department: "men",
+    title: "Sculptural Tailored Blazer",
+    subtitle: "Precision-tailored unstructured jacket with architectural shoulder definition",
+    description: "Tailored from fine virgin wool twill. Cut with an architectural shoulder and subtle hourglass cinch, finished with horn buttons and silk interior binding. Demonstration model.",
+    department: "women",
     category: "tailoring",
-    collection: "Permanent Atelier",
-    material: "Sample Suiting Wool-Style Blend",
-    careInstructions: "Dry clean only. Hang on wide hanger.",
-    basePriceUSD: 52000, // $520.00
-    images: IMAGES.menTailoring,
+    collection: "Spring/Summer 2026",
+    material: "Virgin Wool Blend Twill",
+    careInstructions: "Professional dry clean only. Hang on shaped coat hanger.",
+    basePriceUSD: 54000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1584273143981-41c073dfe8f8"),
     colors: [
+      { name: "Signature Pink", hex: "#F43F91" },
+      { name: "Pure White", hex: "#FFFFFF" },
       { name: "Ink Black", hex: "#111111" },
-      { name: "Soft Grey", hex: "#E5E5E5" },
-      { name: "Signature Pink Accent", hex: "#F43F91" },
     ],
-    sizes: ["38R", "40R", "42R", "44R"],
-    has3DModel: false,
-    model3DType: "shirt",
+    sizes: ["XS", "S", "M", "L"],
+    has3DModel: true,
+    model3DType: "coat",
     isNewArrival: true,
     isBestseller: true,
     isFeatured: true,
@@ -139,21 +97,21 @@ export const PRODUCTS: Product[] = [
     slug: "column-crepe-maxi-dress",
     title: "Column Maxi Dress",
     subtitle: "Sculptural column silhouette with fluid lemon drape accent",
-    description: "Minimalist evening wear reimagined. Crafted from sample crepe with an asymmetric neckline, hidden side closure, and a floor-sweeping column drape. Demonstration model.",
+    description: "Minimalist evening wear reimagined. Crafted from heavyweight silk crepe with an asymmetric drape neckline and a floor-sweeping column silhouette. Demonstration model.",
     department: "women",
     category: "dresses",
     collection: "Spring/Summer 2026",
-    material: "Sample Woven Crepe Blend",
-    careInstructions: "Dry clean only. Do not tumble dry.",
-    basePriceUSD: 49000, // $490.00
-    images: IMAGES.womenDresses,
+    material: "Woven Silk Crepe Blend",
+    careInstructions: "Specialist dry clean only. Cool iron on reverse.",
+    basePriceUSD: 49000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1566174053879-31528523f8ae"),
     colors: [
       { name: "Pure White", hex: "#FFFFFF" },
       { name: "Signature Pink", hex: "#F43F91" },
       { name: "Lemon Accent", hex: "#FFE51A" },
     ],
     sizes: ["XS", "S", "M", "L"],
-    has3DModel: false,
+    has3DModel: true,
     model3DType: "dress",
     isNewArrival: true,
     isBestseller: true,
@@ -161,18 +119,438 @@ export const PRODUCTS: Product[] = [
     variants: [],
   },
   {
-    id: "PKLM-M-SH-004",
+    id: "PKLM-W-OU-004",
+    slug: "double-breasted-camel-coat",
+    title: "Double-Breasted Wool Overcoat",
+    subtitle: "Generous enveloping cocoon coat in brushed camel wool",
+    description: "A commanding outerwear silhouette crafted from double-faced camel wool with peak lapels, deep welt pockets, and a clean horn button front closure. Demonstration model.",
+    department: "women",
+    category: "outerwear",
+    collection: "Permanent Atelier",
+    material: "Double-Faced Camel Wool",
+    careInstructions: "Dry clean only. Steam to refresh fibers.",
+    basePriceUSD: 72000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1548883354-7622d03aca27"),
+    colors: [
+      { name: "Pure Sand", hex: "#F5F5F0" },
+      { name: "Ink Black", hex: "#111111" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: true,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-TA-005",
+    slug: "lemon-tailored-atelier-blazer",
+    title: "Lemon Peak-Lapel Blazer",
+    subtitle: "Vibrant atelier tailoring in crisp tropical wool",
+    description: "Statement tailoring featuring the brand's signature Lemon hue. Designed with sharp peak lapels, jetted pockets, and high-shine pink horn buttons. Demonstration model.",
+    department: "women",
+    category: "tailoring",
+    collection: "Spring/Summer 2026",
+    material: "Tropical Suiting Wool Blend",
+    careInstructions: "Dry clean only. Hang on wide hanger.",
+    basePriceUSD: 51000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1515886657613-9f3515b0c78f"),
+    colors: [
+      { name: "Lemon Yellow", hex: "#FFE51A" },
+      { name: "Pure White", hex: "#FFFFFF" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: true,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-DR-006",
+    slug: "bias-cut-satin-dress",
+    title: "Bias-Cut Satin Slip Dress",
+    subtitle: "Fluid evening slip dress cut on the bias in lustrous mulberry silk",
+    description: "Effortlessly elegant slip dress cut on the bias to trace the natural contours of the body. Features delicate spaghetti straps and a low cowl back. Demonstration model.",
+    department: "women",
+    category: "dresses",
+    collection: "Spring/Summer 2026",
+    material: "100% Mulberry Silk Satin",
+    careInstructions: "Hand wash cold with silk detergent or dry clean.",
+    basePriceUSD: 42000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1572804013309-59a88b7e92f1"),
+    colors: [
+      { name: "Signature Pink", hex: "#F43F91" },
+      { name: "Pure White", hex: "#FFFFFF" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-DR-007",
+    slug: "architectural-column-gown",
+    title: "Sculptural Evening Gown",
+    subtitle: "High-neck architectural gown with capelet back",
+    description: "A showstopping black evening gown with dramatic shoulder caping and an ankle-length pencil column cut. Fastens with invisible back zip. Demonstration model.",
+    department: "women",
+    category: "dresses",
+    collection: "Permanent Atelier",
+    material: "Structured Cady Crepe",
+    careInstructions: "Professional dry clean only.",
+    basePriceUSD: 58000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1568252542512-9fe8fe9c87bb"),
+    colors: [
+      { name: "Ink Black", hex: "#111111" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-TP-008",
+    slug: "asymmetric-woven-drape-top",
+    title: "Asymmetric Drape Top",
+    subtitle: "Contemporary one-shoulder draped top in fluid cupro",
+    description: "Architectural day-to-night top cut with an asymmetrical one-shoulder fold, gathering gently at the hip with a concealed side zip. Demonstration model.",
+    department: "women",
+    category: "tops",
+    collection: "Spring/Summer 2026",
+    material: "Woven Cupro Twill",
+    careInstructions: "Machine wash cold delicate. Iron cool.",
+    basePriceUSD: 26000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1529139574466-a303027c1d8b"),
+    colors: [
+      { name: "Pure White", hex: "#FFFFFF" },
+      { name: "Signature Pink", hex: "#F43F91" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-SH-009",
+    slug: "poplin-atelier-shirt",
+    title: "Crisp Poplin Atelier Shirt",
+    subtitle: "Oversized tailored shirt in 120-thread-count Egyptian cotton",
+    description: "The definitive white button-up. Cut in an oversized boxy proportion with dropped shoulders, exaggerated cuffs, and subtle pink contrast stitching. Demonstration model.",
+    department: "women",
+    category: "shirts",
+    collection: "Permanent Atelier",
+    material: "100% Egyptian Cotton Poplin",
+    careInstructions: "Machine wash warm at 40°C. Medium iron with steam.",
+    basePriceUSD: 24000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1534126511673-b6899657816a"),
+    colors: [
+      { name: "Pure White", hex: "#FFFFFF" },
+      { name: "Lemon Accent", hex: "#FFE51A" },
+    ],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-TR-010",
+    slug: "pleated-tailored-trousers",
+    title: "High-Waist Pleated Trousers",
+    subtitle: "Wide-leg suiting trousers with deep forward pleats",
+    description: "Fluid tailored trousers with a high-rise waist, sharp front pleats, and generous wide-leg drape. Styled with internal curtain waistband. Demonstration model.",
+    department: "women",
+    category: "trousers",
+    collection: "Spring/Summer 2026",
+    material: "Fine Suiting Wool Blend",
+    careInstructions: "Dry clean only. Press with damp cloth.",
+    basePriceUSD: 36000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1509631179647-0177331693ae"),
+    colors: [
+      { name: "Ink Black", hex: "#111111" },
+      { name: "Pure Sand", hex: "#F5F5F0" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-KN-011",
+    slug: "ribbed-cashmere-knit",
+    title: "Ribbed Cashmere Rollneck",
+    subtitle: "Ultra-fine gauge Mongolian cashmere knitwear",
+    description: "Knitted from 2-ply Grade-A cashmere. Features a flattering close-fit rollneck, elongated ribbed cuffs, and delicate thumb loops. Demonstration model.",
+    department: "women",
+    category: "knitwear",
+    collection: "Permanent Atelier",
+    material: "100% Mongolian Cashmere",
+    careInstructions: "Hand wash cold with wool wash. Dry flat in shade.",
+    basePriceUSD: 38000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1551803091-e20673f15770"),
+    colors: [
+      { name: "Signature Pink", hex: "#F43F91" },
+      { name: "Pure White", hex: "#FFFFFF" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-DN-012",
+    slug: "selvedge-straight-denim",
+    title: "Selvedge Straight-Leg Denim",
+    subtitle: "13.5oz Japanese denim with classic pink selvedge ID line",
+    description: "Rigid raw denim crafted on vintage shuttle looms. Cut with a high rise, straight relaxed leg, and signature Pink & Lemon selvedge coin pocket detail. Demonstration model.",
+    department: "women",
+    category: "denim",
+    collection: "Permanent Atelier",
+    material: "100% Cotton Selvedge Denim",
+    careInstructions: "Wash inside out cold. Hang dry to maintain indigo depth.",
+    basePriceUSD: 29000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1541099649105-f69ad21f3246"),
+    colors: [
+      { name: "Ink Black", hex: "#111111" },
+      { name: "Classic Indigo", hex: "#1E3A8A" },
+    ],
+    sizes: ["25", "26", "27", "28", "29", "30"],
+    isNewArrival: false,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-TP-013",
+    slug: "minimalist-silk-blouse",
+    title: "Minimalist Silk Drape Blouse",
+    subtitle: "Fluid mulberry silk blouse with French cuff detailing",
+    description: "Understated luxury blouse in washed silk habotai. Concealed front button placket and sculpted double-button cuffs. Demonstration model.",
+    department: "women",
+    category: "tops",
+    collection: "Spring/Summer 2026",
+    material: "100% Silk Habotai",
+    careInstructions: "Dry clean or gentle hand wash cold.",
+    basePriceUSD: 28000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1502716119720-b23a93e5fe1b"),
+    colors: [
+      { name: "Pure White", hex: "#FFFFFF" },
+      { name: "Signature Pink", hex: "#F43F91" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-TR-014",
+    slug: "studio-tailored-trousers",
+    title: "Cropped Cigarette Trousers",
+    subtitle: "Slim ankle-skimming tailoring with subtle side vents",
+    description: "Crisp mid-rise tailored trousers with a pressed center crease, slant side pockets, and neat ankle slit details. Demonstration model.",
+    department: "women",
+    category: "trousers",
+    collection: "Permanent Atelier",
+    material: "Stretch Wool Crepe",
+    careInstructions: "Dry clean only.",
+    basePriceUSD: 32000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1558769132-cb1aea458c5e"),
+    colors: [
+      { name: "Ink Black", hex: "#111111" },
+      { name: "Soft Grey", hex: "#E5E5E5" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-OU-015",
+    slug: "cashmere-wrap-coat",
+    title: "Belted Cashmere Robe Coat",
+    subtitle: "Unstructured luxury wrap coat with kimono collar",
+    description: "Sumptuous double-faced cashmere coat with wide raglan sleeves, deep patch pockets, and a self-fabric tie belt. Demonstration model.",
+    department: "women",
+    category: "outerwear",
+    collection: "Permanent Atelier",
+    material: "100% Cashmere",
+    careInstructions: "Specialist dry clean only.",
+    basePriceUSD: 85000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa"),
+    colors: [
+      { name: "Pure Sand", hex: "#F5F5F0" },
+      { name: "Signature Pink", hex: "#F43F91" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-W-DN-016",
+    slug: "chore-denim-jacket",
+    title: "Denim Chore Jacket",
+    subtitle: "Workwear tailoring in Japanese rinsed ecru denim",
+    description: "Refined utilitarian outerwear cut with square patch pockets, contrast bartacks, and branded silver hardware. Demonstration model.",
+    department: "women",
+    category: "denim",
+    collection: "Spring/Summer 2026",
+    material: "12oz Organic Cotton Denim",
+    careInstructions: "Machine wash cold delicate. Hang to dry.",
+    basePriceUSD: 31000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1594633312681-425c7b97ccd1"),
+    colors: [
+      { name: "Pure White", hex: "#FFFFFF" },
+      { name: "Classic Indigo", hex: "#1E3A8A" },
+    ],
+    sizes: ["XS", "S", "M", "L"],
+    isNewArrival: false,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+
+  // =========================================================================
+  // MEN'S SARTORIAL (14 Distinct Pieces)
+  // =========================================================================
+  {
+    id: "PKLM-M-BL-017",
+    slug: "complete-three-piece-suit",
+    title: "Complete Three-Piece Suit",
+    subtitle: "Tailored jacket, waistcoat, and matching suiting trousers",
+    description: "The pinnacle of sartorial precision. Includes a two-button single-breasted suit jacket, tailored five-button vest, and matching pressed suiting trousers in virgin wool. Demonstration model.",
+    department: "men",
+    category: "tailoring",
+    collection: "Permanent Atelier",
+    material: "Super 130s Virgin Wool Suiting",
+    careInstructions: "Dry clean only. Steam between wears.",
+    basePriceUSD: 89000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1594938298603-c8148c4dae35"),
+    colors: [
+      { name: "Ink Black", hex: "#111111" },
+      { name: "Charcoal Grey", hex: "#374151" },
+    ],
+    sizes: ["38R", "40R", "42R", "44R"],
+    has3DModel: true,
+    model3DType: "coat",
+    isNewArrival: true,
+    isBestseller: true,
+    isFeatured: true,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-BL-018",
+    slug: "navy-formal-wool-suit",
+    title: "Midnight Navy Formal Suit",
+    subtitle: "Two-piece formal suiting jacket and trousers in deep midnight blue",
+    description: "Sleek two-piece business suit with modern half-canvas construction, roped sleeve heads, and flat-front suiting trousers. Demonstration model.",
+    department: "men",
+    category: "tailoring",
+    collection: "Permanent Atelier",
+    material: "100% Wool Gabardine",
+    careInstructions: "Professional dry clean only.",
+    basePriceUSD: 78000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1507679799987-c73779587ccf"),
+    colors: [
+      { name: "Midnight Navy", hex: "#1E293B" },
+      { name: "Ink Black", hex: "#111111" },
+    ],
+    sizes: ["38R", "40R", "42R", "44R"],
+    has3DModel: true,
+    model3DType: "coat",
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: true,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-OU-019",
+    slug: "black-leather-moto-jacket",
+    title: "Supple Leather Moto Jacket",
+    subtitle: "Full-grain calfskin leather outerwear with matte hardware",
+    description: "Minimalist biker jacket crafted from supple Italian full-grain calf leather, finished with two-way zips, satin interior lining, and snap collar clasps. Demonstration model.",
+    department: "men",
+    category: "outerwear",
+    collection: "Permanent Atelier",
+    material: "100% Full-Grain Calfskin Leather",
+    careInstructions: "Specialist leather cleaning only.",
+    basePriceUSD: 82000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1520975661595-6453be3f7070"),
+    colors: [
+      { name: "Ink Black", hex: "#111111" },
+    ],
+    sizes: ["S", "M", "L", "XL"],
+    isNewArrival: true,
+    isBestseller: true,
+    isFeatured: true,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-OU-020",
+    slug: "minimalist-slate-overcoat",
+    title: "Tailored Slate Wool Overcoat",
+    subtitle: "Knee-length single-breasted wool overcoat in textured slate melange",
+    description: "Clean architectural coat with notch lapels, concealed fly front, and deep central walking vent. Lined in lightweight cupro twill. Demonstration model.",
+    department: "men",
+    category: "outerwear",
+    collection: "Spring/Summer 2026",
+    material: "Textured Wool / Mohair Blend",
+    careInstructions: "Dry clean only.",
+    basePriceUSD: 69000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1516257984-b1b4d707412e"),
+    colors: [
+      { name: "Slate Melange", hex: "#475569" },
+      { name: "Ink Black", hex: "#111111" },
+    ],
+    sizes: ["38R", "40R", "42R", "44R"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-OU-021",
+    slug: "contemporary-wool-trench",
+    title: "Double-Faced Wool Trench",
+    subtitle: "Modernized trench coat with belt and storm flap in virgin wool",
+    description: "A relaxed interpretation of the trench coat tailored in water-repellent wool gabardine with raglan sleeves and buffalo horn buckles. Demonstration model.",
+    department: "men",
+    category: "outerwear",
+    collection: "Permanent Atelier",
+    material: "Water-Repellent Wool Gabardine",
+    careInstructions: "Dry clean only.",
+    basePriceUSD: 74000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1488161628813-04466f872be2"),
+    colors: [
+      { name: "Pure Sand", hex: "#F5F5F0" },
+      { name: "Ink Black", hex: "#111111" },
+    ],
+    sizes: ["S", "M", "L", "XL"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-SH-022",
     slug: "oversized-poplin-shirt",
     title: "Cotton-Style Everyday Shirt",
     subtitle: "Crisp woven cotton-style poplin with dropped shoulders",
-    description: "An effortless essential. Tailored from sample woven poplin with clean button placket, curved hem, and signature lemon bartack reinforcements at the stress points. Demonstration model.",
+    description: "An effortless essential. Tailored from sample woven poplin with clean button placket, curved hem, and signature lemon bartack reinforcements. Demonstration model.",
     department: "men",
     category: "shirts",
     collection: "Permanent Atelier",
     material: "Sample Woven Cotton Poplin Blend",
     careInstructions: "Machine wash cold at 30°C. Medium iron while slightly damp.",
-    basePriceUSD: 24000, // $240.00
-    images: IMAGES.menShirts,
+    basePriceUSD: 24000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1598033129183-c4f50c736f10"),
     colors: [
       { name: "Pure White", hex: "#FFFFFF" },
       { name: "Sky Striped", hex: "#E0F2FE" },
@@ -187,7 +565,197 @@ export const PRODUCTS: Product[] = [
     variants: [],
   },
   {
-    id: "PKLM-K-TR-005",
+    id: "PKLM-M-SH-023",
+    slug: "woven-oxford-shirt",
+    title: "Heavyweight Oxford Cloth Shirt",
+    subtitle: "Durable combed cotton Oxford weave with roll button-down collar",
+    description: "Substantial 200gsm Oxford cotton shirt with gentle wash softness, single chest pocket, and mother-of-pearl buttons. Demonstration model.",
+    department: "men",
+    category: "shirts",
+    collection: "Spring/Summer 2026",
+    material: "100% Combed Cotton Oxford",
+    careInstructions: "Machine wash warm. Tumble dry medium.",
+    basePriceUSD: 22000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf"),
+    colors: [
+      { name: "Light Blue", hex: "#BAE6FD" },
+      { name: "Pure White", hex: "#FFFFFF" },
+    ],
+    sizes: ["S", "M", "L", "XL"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-SH-024",
+    slug: "studio-dress-shirt",
+    title: "Tailored Spread-Collar Shirt",
+    subtitle: "Formal shirt in 140s double-twisted Egyptian cotton",
+    description: "Impeccably tailored evening shirt featuring a semi-spread collar, French double cuffs, and removable collar stays. Demonstration model.",
+    department: "men",
+    category: "shirts",
+    collection: "Permanent Atelier",
+    material: "140s Egyptian Cotton",
+    careInstructions: "Warm machine wash. Iron hot with starch.",
+    basePriceUSD: 26000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1521572267360-ee0c2909d518"),
+    colors: [
+      { name: "Pure White", hex: "#FFFFFF" },
+    ],
+    sizes: ["15", "15.5", "16", "16.5", "17"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-KN-025",
+    slug: "heavyweight-streetwear-hoodie",
+    title: "Heavyweight Loopback Hoodie",
+    subtitle: "480gsm custom-knit loopback organic cotton fleece",
+    description: "Boxy streetwear hoodie engineered with double-layer hood, seamless kangaroo pocket, and durable flatlock seam reinforcement. Demonstration model.",
+    department: "men",
+    category: "knitwear",
+    collection: "Spring/Summer 2026",
+    material: "480gsm Organic Cotton Fleece",
+    careInstructions: "Machine wash cold inside out. Hang dry to maintain shape.",
+    basePriceUSD: 28000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1556905055-8f358a7a47b2"),
+    colors: [
+      { name: "Slate Melange", hex: "#475569" },
+      { name: "Signature Pink", hex: "#F43F91" },
+      { name: "Ink Black", hex: "#111111" },
+    ],
+    sizes: ["S", "M", "L", "XL"],
+    has3DModel: true,
+    model3DType: "shirt",
+    isNewArrival: true,
+    isBestseller: true,
+    isFeatured: true,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-KN-026",
+    slug: "charcoal-merino-knit",
+    title: "Merino Wool Crewneck",
+    subtitle: "Extra-fine 19.5 micron Australian Merino wool knit",
+    description: "Lightweight, breathable crewneck sweater with refined saddle shoulders and subtle ribbed hem detailing. Demonstration model.",
+    department: "men",
+    category: "knitwear",
+    collection: "Permanent Atelier",
+    material: "100% Extra-Fine Merino Wool",
+    careInstructions: "Hand wash cold. Dry flat.",
+    basePriceUSD: 31000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1617137984095-74e4e5e3613f"),
+    colors: [
+      { name: "Charcoal Grey", hex: "#374151" },
+      { name: "Ink Black", hex: "#111111" },
+    ],
+    sizes: ["S", "M", "L", "XL"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-KN-027",
+    slug: "cream-cashmere-rollneck",
+    title: "Chunky Cashmere Ribbed Sweater",
+    subtitle: "4-ply chunky knit in natural undyed cream cashmere",
+    description: "Substantial ribbed knitwear delivering cocooning warmth with dropped shoulders and relaxed foldover neck. Demonstration model.",
+    department: "men",
+    category: "knitwear",
+    collection: "Permanent Atelier",
+    material: "100% Undyed Cashmere",
+    careInstructions: "Specialist wool dry clean only.",
+    basePriceUSD: 48000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1516826957135-700dedea698c"),
+    colors: [
+      { name: "Pure Sand", hex: "#F5F5F0" },
+    ],
+    sizes: ["S", "M", "L", "XL"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-TR-028",
+    slug: "pressed-wool-trousers",
+    title: "Tailored Pressed Wool Trousers",
+    subtitle: "Classic straight-leg trousers with pressed creases and horn buttons",
+    description: "Versatile tailoring essential crafted from durable wool twill with side adjusters, slant pockets, and unfinished hems for custom tailoring. Demonstration model.",
+    department: "men",
+    category: "trousers",
+    collection: "Permanent Atelier",
+    material: "100% Wool Twill",
+    careInstructions: "Dry clean only.",
+    basePriceUSD: 34000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1479064555552-3ef4979f8908"),
+    colors: [
+      { name: "Charcoal Grey", hex: "#374151" },
+      { name: "Ink Black", hex: "#111111" },
+    ],
+    sizes: ["30", "32", "34", "36"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-DN-029",
+    slug: "japanese-selvedge-denim",
+    title: "14oz Japanese Selvedge Jeans",
+    subtitle: "Straight-cut unwashed raw indigo denim with copper hardware",
+    description: "Crafted in Okayama from ring-spun cotton. Cut with a medium rise, relaxed straight leg, and branded leather patch on waistband. Demonstration model.",
+    department: "men",
+    category: "denim",
+    collection: "Permanent Atelier",
+    material: "100% Raw Cotton Denim",
+    careInstructions: "Wear raw or soak cold inside out.",
+    basePriceUSD: 31000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1542272604-780c96856592"),
+    colors: [
+      { name: "Classic Indigo", hex: "#1E3A8A" },
+      { name: "Ink Black", hex: "#111111" },
+    ],
+    sizes: ["30", "32", "34", "36"],
+    isNewArrival: false,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-M-TP-030",
+    slug: "heavyweight-boxy-tee",
+    title: "Heavyweight Cotton Atelier T-Shirt",
+    subtitle: "260gsm combed cotton jersey in a relaxed boxy cut",
+    description: "The quintessential luxury basic. Bound ribbed collar, dropped shoulder seams, and dense, durable combed cotton jersey. Demonstration model.",
+    department: "men",
+    category: "tops",
+    collection: "Spring/Summer 2026",
+    material: "100% Combed Cotton Jersey",
+    careInstructions: "Machine wash cold. Do not tumble dry.",
+    basePriceUSD: 14000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1618354691373-d851c5c3a990"),
+    colors: [
+      { name: "Pure White", hex: "#FFFFFF" },
+      { name: "Ink Black", hex: "#111111" },
+      { name: "Signature Pink", hex: "#F43F91" },
+    ],
+    sizes: ["S", "M", "L", "XL"],
+    isNewArrival: true,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+
+  // =========================================================================
+  // KIDS' ATELIER (6 Distinct Pieces)
+  // =========================================================================
+  {
+    id: "PKLM-K-TR-031",
     slug: "junior-organic-trench-mini",
     title: "Kids' Lightweight Jacket",
     subtitle: "Lightweight weather-resistant sample gabardine for young explorers",
@@ -197,161 +765,140 @@ export const PRODUCTS: Product[] = [
     collection: "Kids' Atelier",
     material: "Sample Cotton-Blend Gabardine",
     careInstructions: "Machine wash delicate cold. Line dry in shade.",
-    basePriceUSD: 21000, // $210.00
-    images: IMAGES.kidsOutfits,
+    basePriceUSD: 21000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1519457431-44ccd64a579b"),
     colors: [
       { name: "Lemon Yellow", hex: "#FFE51A" },
       { name: "Pure Sand", hex: "#F5F5F0" },
       { name: "Signature Pink", hex: "#F43F91" },
     ],
     sizes: ["2Y", "4Y", "6Y", "8Y", "10Y"],
-    has3DModel: false,
+    has3DModel: true,
     model3DType: "coat",
     isNewArrival: true,
     isBestseller: false,
     isFeatured: true,
     variants: [],
   },
-];
-
-// Helper to populate the remaining 91 catalogue products dynamically to reach 96 total
-const DEPARTMENTS: ("women" | "men" | "kids")[] = ["women", "men", "kids"];
-const CATEGORIES: Record<"women" | "men" | "kids", string[]> = {
-  women: ["outerwear", "tailoring", "tops", "shirts", "dresses", "skirts", "trousers", "knitwear", "denim", "accessories"],
-  men: ["outerwear", "tailoring", "shirts", "tops", "knitwear", "trousers", "denim", "accessories"],
-  kids: ["outerwear", "tops", "dresses", "trousers", "knitwear", "playwear", "babywear"],
-};
-
-const FABRICS = [
-  "Sample Woven Silk Blend",
-  "Sample Fine Suiting Wool Blend",
-  "Sample Soft Combed Cotton",
-  "Sample Knit Blend",
-  "Sample Cotton Denim",
-  "Sample Washed Linen Blend",
-  "Sample Cotton Jersey",
-];
-
-function getCategoryImages(dept: "women" | "men" | "kids", category: string, index: number): string[] {
-  if (dept === "women") {
-    if (category === "outerwear") return [IMAGES.womenOuterwear[index % IMAGES.womenOuterwear.length]];
-    if (category === "tailoring") return [IMAGES.womenTailoring[index % IMAGES.womenTailoring.length]];
-    if (category === "dresses") return [IMAGES.womenDresses[index % IMAGES.womenDresses.length]];
-    if (category === "tops" || category === "shirts") return [IMAGES.womenTops[index % IMAGES.womenTops.length]];
-    if (category === "denim" || category === "trousers") return [IMAGES.craftsmanship[2]];
-    return [IMAGES.womenTailoring[index % IMAGES.womenTailoring.length]];
-  } else if (dept === "men") {
-    if (category === "tailoring") return [IMAGES.menTailoring[index % IMAGES.menTailoring.length]];
-    if (category === "outerwear") return [IMAGES.menOuterwear[index % IMAGES.menOuterwear.length]];
-    if (category === "shirts") return [IMAGES.menShirts[index % IMAGES.menShirts.length]];
-    if (category === "knitwear" || category === "tops") return [IMAGES.menKnitwear[index % IMAGES.menKnitwear.length]];
-    if (category === "denim" || category === "trousers") return [IMAGES.craftsmanship[1]];
-    return [IMAGES.menTailoring[index % IMAGES.menTailoring.length]];
-  } else {
-    return [IMAGES.kidsOutfits[index % IMAGES.kidsOutfits.length]];
-  }
-}
-
-let counter = 6;
-// Women collection extension (34 more to reach 36 total)
-for (let i = 0; i < 34; i++) {
-  const cat = CATEGORIES.women[i % CATEGORIES.women.length] as any;
-  const price = (180 + (i * 15)) * 100;
-  const id = `PKLM-W-${cat.toUpperCase().slice(0, 2)}-${String(counter).padStart(3, "0")}`;
-  PRODUCTS.push({
-    id,
-    slug: `women-${cat}-${counter}`,
-    title: `Everyday ${cat.charAt(0).toUpperCase() + cat.slice(1)} No. ${counter}`,
-    subtitle: `Refined contemporary ${cat} in ${FABRICS[i % FABRICS.length]}`,
-    description: `Designed for contemporary elegance. Crafted from ${FABRICS[i % FABRICS.length]} with tailored precision and the signature Pink & Lemon seam finish. Demonstration model.`,
-    department: "women",
-    category: cat,
-    collection: i % 2 === 0 ? "Spring/Summer 2026" : "Permanent Atelier",
-    material: FABRICS[i % FABRICS.length],
-    careInstructions: "Professional dry clean or hand wash cold. Do not tumble dry.",
-    basePriceUSD: price,
-    images: getCategoryImages("women", cat, i),
-    colors: [
-      { name: "Signature Pink", hex: "#F43F91" },
-      { name: "Pure White", hex: "#FFFFFF" },
-      { name: "Ink Black", hex: "#111111" },
-    ],
-    sizes: ["XS", "S", "M", "L"],
-    isNewArrival: i < 5,
-    isBestseller: i % 4 === 0,
-    isFeatured: i < 3,
-    variants: [],
-  });
-  counter++;
-}
-
-// Men collection extension (34 more to reach 36 total)
-for (let i = 0; i < 34; i++) {
-  const cat = CATEGORIES.men[i % CATEGORIES.men.length] as any;
-  const price = (160 + (i * 12)) * 100;
-  const id = `PKLM-M-${cat.toUpperCase().slice(0, 2)}-${String(counter).padStart(3, "0")}`;
-  PRODUCTS.push({
-    id,
-    slug: `men-${cat}-${counter}`,
-    title: `Modern ${cat.charAt(0).toUpperCase() + cat.slice(1)} No. ${counter}`,
-    subtitle: `Modern tailoring crafted in ${FABRICS[i % FABRICS.length]}`,
-    description: `Designed for refined daily wear. Minimalist geometric proportion, durable button closures, and subtle lemon interior lining details. Demonstration model.`,
-    department: "men",
-    category: cat,
-    collection: i % 2 === 0 ? "Spring/Summer 2026" : "Permanent Atelier",
-    material: FABRICS[i % FABRICS.length],
-    careInstructions: "Specialist dry clean or machine wash cold at 30°C.",
-    basePriceUSD: price,
-    images: getCategoryImages("men", cat, i),
-    colors: [
-      { name: "Ink Black", hex: "#111111" },
-      { name: "Pure White", hex: "#FFFFFF" },
-      { name: "Lemon Accent", hex: "#FFE51A" },
-    ],
-    sizes: ["S", "M", "L", "XL"],
-    isNewArrival: i < 5,
-    isBestseller: i % 3 === 0,
-    isFeatured: i < 3,
-    variants: [],
-  });
-  counter++;
-}
-
-// Kids collection extension (23 more to reach 24 total)
-for (let i = 0; i < 23; i++) {
-  const cat = CATEGORIES.kids[i % CATEGORIES.kids.length] as any;
-  const price = (75 + (i * 6)) * 100;
-  const id = `PKLM-K-${cat.toUpperCase().slice(0, 2)}-${String(counter).padStart(3, "0")}`;
-  PRODUCTS.push({
-    id,
-    slug: `kids-${cat}-${counter}`,
-    title: `Kids' ${cat.charAt(0).toUpperCase() + cat.slice(1)} No. ${counter}`,
-    subtitle: `Everyday playwear and essentials in gentle cotton blend fabrics`,
-    description: `Gentle on sensitive skin and built to endure joyful play. Double-stitched seams, tagless comfort, and playful pink and lemon colorway options. Demonstration model.`,
+  {
+    id: "PKLM-K-PL-032",
+    slug: "junior-linen-smock-set",
+    title: "Kids' Linen Smock & Shorts Set",
+    subtitle: "Breathable washed European linen playwear outfit",
+    description: "Charming two-piece set featuring a relaxed polka-dot smock blouse with matching elasticated bloomer shorts. Demonstration model.",
     department: "kids",
-    category: cat,
+    category: "playwear",
     collection: "Kids' Atelier",
-    material: "Sample Soft Cotton Blend",
-    careInstructions: "Gentle machine wash cold. Tumble dry low.",
-    basePriceUSD: price,
-    images: getCategoryImages("kids", cat, i),
+    material: "100% Washed European Linen",
+    careInstructions: "Machine wash cold gentle. Tumble dry low.",
+    basePriceUSD: 19000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1518831959646-742c3a14ebf7"),
+    colors: [
+      { name: "Pure White", hex: "#FFFFFF" },
+      { name: "Signature Pink", hex: "#F43F91" },
+    ],
+    sizes: ["2Y", "4Y", "6Y", "8Y"],
+    isNewArrival: true,
+    isBestseller: true,
+    isFeatured: true,
+    variants: [],
+  },
+  {
+    id: "PKLM-K-PL-033",
+    slug: "kids-colorblock-playwear",
+    title: "Kids' Colorblock Playwear Set",
+    subtitle: "Organic cotton loopback crewneck and lounge shorts",
+    description: "Designed for active comfort and daily play. Flatlock seams, tagless neck label, and gentle elastic waistband. Demonstration model.",
+    department: "kids",
+    category: "playwear",
+    collection: "Kids' Atelier",
+    material: "100% Organic Cotton Loopback",
+    careInstructions: "Machine wash warm. Tumble dry medium.",
+    basePriceUSD: 18000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8"),
+    colors: [
+      { name: "Lemon Accent", hex: "#FFE51A" },
+      { name: "Signature Pink", hex: "#F43F91" },
+    ],
+    sizes: ["2Y", "4Y", "6Y", "8Y"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-K-KN-034",
+    slug: "junior-soft-knit-romper",
+    title: "Kids' Soft Knitted Romper",
+    subtitle: "Gentle combed cotton and cashmere knit playwear",
+    description: "Ultra-soft one-piece romper with natural shell button shoulder closures and stretchy ribbed leg cuffs. Demonstration model.",
+    department: "kids",
+    category: "knitwear",
+    collection: "Kids' Atelier",
+    material: "90% Cotton, 10% Cashmere",
+    careInstructions: "Hand wash cold or gentle machine wash.",
+    basePriceUSD: 22000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9"),
+    colors: [
+      { name: "Pure Sand", hex: "#F5F5F0" },
+      { name: "Signature Pink", hex: "#F43F91" },
+    ],
+    sizes: ["6M", "12M", "18M", "2Y"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-K-DR-035",
+    slug: "kids-tiered-cotton-sundress",
+    title: "Kids' Tiered Cotton Sundress",
+    subtitle: "Playful ruffled sundress with cross-back tie straps",
+    description: "Gentle woven cotton sundress with gathered tiers, smocked back panel, and contrast lemon stitching. Demonstration model.",
+    department: "kids",
+    category: "dresses",
+    collection: "Kids' Atelier",
+    material: "100% Organic Woven Cotton",
+    careInstructions: "Machine wash cold. Line dry.",
+    basePriceUSD: 19500,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91"),
+    colors: [
+      { name: "Pure White", hex: "#FFFFFF" },
+      { name: "Signature Pink", hex: "#F43F91" },
+    ],
+    sizes: ["2Y", "4Y", "6Y", "8Y"],
+    isNewArrival: false,
+    isBestseller: true,
+    isFeatured: false,
+    variants: [],
+  },
+  {
+    id: "PKLM-K-TP-036",
+    slug: "kids-organic-cotton-tee",
+    title: "Kids' Organic Cotton Essential Tee",
+    subtitle: "Breathable everyday tee in cheerful seasonal palette",
+    description: "Durable staple tee featuring soft bound neckline, double-needle hems, and playful Pink & Lemon logo badge. Demonstration model.",
+    department: "kids",
+    category: "tops",
+    collection: "Kids' Atelier",
+    material: "100% Certified Organic Cotton",
+    careInstructions: "Machine wash warm. Tumble dry normal.",
+    basePriceUSD: 12000,
+    images: makeGarmentAngles("https://images.unsplash.com/photo-1514090458221-65bb69cf63e6"),
     colors: [
       { name: "Lemon Yellow", hex: "#FFE51A" },
       { name: "Signature Pink", hex: "#F43F91" },
       { name: "Pure White", hex: "#FFFFFF" },
     ],
-    sizes: ["2Y", "4Y", "6Y", "8Y"],
-    isNewArrival: i < 4,
-    isBestseller: i % 3 === 0,
-    isFeatured: i < 2,
+    sizes: ["2Y", "4Y", "6Y", "8Y", "10Y"],
+    isNewArrival: true,
+    isBestseller: false,
+    isFeatured: false,
     variants: [],
-  });
-  counter++;
-}
+  },
+];
 
-// Populate variants for every product
+// Populate variants deterministically for each product
 PRODUCTS.forEach((product) => {
   product.variants = createVariants(product.id, product.sizes, product.colors);
 });
-
-export const TOTAL_PRODUCTS_COUNT = PRODUCTS.length;
