@@ -9,6 +9,7 @@ import { useMarketStore } from "@/lib/store/useMarketStore";
 export interface CinematicCampaign {
   id: string;
   stageNumber: string; // "01" ... "07"
+  collectionBadge: string; // "THE EVENING EDIT • 01 OF 07", etc.
   categoryLabel: string;
   tabLabel: string;
   name: string;
@@ -32,12 +33,13 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
   {
     id: "partywear",
     stageNumber: "01",
+    collectionBadge: "THE EVENING EDIT • 01 OF 07",
     categoryLabel: "WOMEN'S PARTYWEAR",
     tabLabel: "Partywear",
     name: "The Evening Atelier",
     headline: "Own the Night.",
-    supportingStatement: "Midnight Glamour. Sculptural draping and opulent luster designed for unforgettable evenings.",
-    description: "Crafted in fluid mulberry wine crepe with cascading asymmetric ruffles, pleated bodice, and hand-set crystal brooch embellishment.",
+    supportingStatement: "Sculptural draping and opulent luster designed for unforgettable evenings.",
+    description: "Mulberry wine crepe with fluid cascading ruffles, pleated bodice, and hand-set crystal brooch embellishment.",
     modelPosition: "left",
     imageSrc: "/campaigns/campaign-01-partywear.webp",
     imageAlt: "Women's Partywear Mulberry Silk Evening Gown",
@@ -53,11 +55,12 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
   {
     id: "mens-formal",
     stageNumber: "02",
+    collectionBadge: "MEN'S TAILORING • 02 OF 07",
     categoryLabel: "MEN'S FORMALWEAR",
     tabLabel: "Formalwear",
     name: "The Sartorial Lounge",
     headline: "Dress to Impress.",
-    supportingStatement: "Three-piece formal suiting engineered with bespoke precision.",
+    supportingStatement: "Three-piece formal suiting crafted with bespoke proportions.",
     description: "Rich burgundy tuxedo with contrasting black satin shawl lapels, double-breasted vest, tailored slim trousers, and gold pocket watch chain.",
     modelPosition: "right",
     imageSrc: "/campaigns/campaign-02-formalwear.webp",
@@ -74,12 +77,13 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
   {
     id: "activewear",
     stageNumber: "03",
+    collectionBadge: "THE ACTIVE EDIT • 03 OF 07",
     categoryLabel: "WOMEN'S ACTIVEWEAR",
     tabLabel: "Activewear",
     name: "The Movement Studio",
     headline: "Move Your Way.",
-    supportingStatement: "Engineered compression activewear with ergonomic motion-flex seams.",
-    description: "Performance zip-track jacket paired with high-rise contoured leggings featuring signature neon pink and lemon aerodynamic piping.",
+    supportingStatement: "Streamlined activewear silhouettes for dynamic everyday movement.",
+    description: "Contoured track jacket and high-rise athletic leggings with signature neon pink and lemon aerodynamic piping.",
     modelPosition: "left",
     imageSrc: "/campaigns/campaign-03-activewear.webp",
     imageAlt: "Women's Activewear Athletic Set Model",
@@ -95,6 +99,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
   {
     id: "streetwear",
     stageNumber: "04",
+    collectionBadge: "THE STREETWEAR EDIT • 04 OF 07",
     categoryLabel: "MEN'S STREETWEAR",
     tabLabel: "Streetwear",
     name: "Urban Contemporary",
@@ -116,12 +121,13 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
   {
     id: "womens-formal",
     stageNumber: "05",
+    collectionBadge: "WOMEN'S TAILORING • 05 OF 07",
     categoryLabel: "WOMEN'S FORMALWEAR",
     tabLabel: "Blazers",
     name: "The Executive Suite",
     headline: "Confidence in Style.",
-    supportingStatement: "Sharp tailoring and commanding proportions for the modern atelier wardrobe.",
-    description: "Rich plum tailored pantsuit with gilded emblem buttons, belted high-waist trousers, ivory silk shirt, and structured cream leather tote.",
+    supportingStatement: "Sharp atelier tailoring and commanding proportions for contemporary wardrobes.",
+    description: "Rich plum tailored blazer and belted high-waist trousers, paired with an ivory silk shirt and structured tote.",
     modelPosition: "left",
     imageSrc: "/campaigns/campaign-05-womens-formal.webp",
     imageAlt: "Women's Formalwear Plum Blazer Pantsuit Model",
@@ -137,12 +143,13 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
   {
     id: "winterwear",
     stageNumber: "06",
+    collectionBadge: "THE WINTER EDIT • 06 OF 07",
     categoryLabel: "WINTERWEAR",
     tabLabel: "Winterwear",
     name: "The Alpine Edit",
     headline: "Embrace the Season.",
-    supportingStatement: "Technical cold-weather protection with sumptuous tactile textures.",
-    description: "Deep burgundy hooded expedition parka with plush faux-fur trim, cable-knit turtleneck, plaid wool scarf, and rugged shearling-lined boots.",
+    supportingStatement: "Cold-weather layering with tactile warmth and sumptuous textures.",
+    description: "Deep burgundy hooded parka with plush faux-fur trim, cable-knit turtleneck, plaid wool scarf, and rugged boots.",
     modelPosition: "right",
     imageSrc: "/campaigns/campaign-06-winterwear.webp",
     imageAlt: "Winterwear Hooded Parka Model",
@@ -158,12 +165,13 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
   {
     id: "kids-fashion",
     stageNumber: "07",
+    collectionBadge: "THE KIDS EDIT • 07 OF 07",
     categoryLabel: "THE KIDS EDIT",
     tabLabel: "Kids",
     name: "The Kids Edit",
     headline: "Little Explorers. Big Style.",
     supportingStatement: "Big adventures begin with little moments.",
-    description: "Coordinated winter puffer jackets, playful knit beanies, wool-blend skirts, and durable playwear engineered for warm, joyous freedom.",
+    description: "Coordinated winter puffer jackets, playful knit beanies, and wool-blend skirts for everyday freedom.",
     modelPosition: "left",
     imageSrc: "/campaigns/campaign-07-kids.webp",
     imageAlt: "The Kids Edit Coordinated Navy and Yellow Winter Outfits",
@@ -460,64 +468,65 @@ export function CinematicFashionHero() {
   const mScale6 = useTransform(scrollYProgress, [0.8800, 0.9040, 1.0000], [0.96, 1.0, 1.0]);
   const modelScaleTransforms = [mScale0, mScale1, mScale2, mScale3, mScale4, mScale5, mScale6];
 
-  // 6.5. MOTION BLUR TRANSFORMS (Conceals Asset Replacement at Central Hand-off with Organic Shutter)
-  const mBlur0 = useTransform(scrollYProgress, [0.0000, 0.0990, 0.1130], ["blur(0px)", "blur(0px)", "blur(3.5px)"]);
+  // 6.5. REFINED SUBTLE TRANSITIONAL SHUTTER (Crisp 1px Shutter - Eliminates Excessive Blur)
+  const mBlur0 = useTransform(scrollYProgress, [0.0000, 0.1030, 0.1130], ["blur(0px)", "blur(0px)", "blur(1px)"]);
   const mBlur1 = useTransform(
     scrollYProgress,
-    [0.1130, 0.1270, 0.2520, 0.2660],
-    ["blur(3.5px)", "blur(0px)", "blur(0px)", "blur(3.5px)"]
+    [0.1130, 0.1230, 0.2560, 0.2660],
+    ["blur(1px)", "blur(0px)", "blur(0px)", "blur(1px)"]
   );
   const mBlur2 = useTransform(
     scrollYProgress,
-    [0.2660, 0.2800, 0.4060, 0.4200],
-    ["blur(3.5px)", "blur(0px)", "blur(0px)", "blur(3.5px)"]
+    [0.2660, 0.2760, 0.4100, 0.4200],
+    ["blur(1px)", "blur(0px)", "blur(0px)", "blur(1px)"]
   );
   const mBlur3 = useTransform(
     scrollYProgress,
-    [0.4200, 0.4340, 0.5590, 0.5730],
-    ["blur(3.5px)", "blur(0px)", "blur(0px)", "blur(3.5px)"]
+    [0.4200, 0.4300, 0.5630, 0.5730],
+    ["blur(1px)", "blur(0px)", "blur(0px)", "blur(1px)"]
   );
   const mBlur4 = useTransform(
     scrollYProgress,
-    [0.5730, 0.5870, 0.7120, 0.7260],
-    ["blur(3.5px)", "blur(0px)", "blur(0px)", "blur(3.5px)"]
+    [0.5730, 0.5830, 0.7160, 0.7260],
+    ["blur(1px)", "blur(0px)", "blur(0px)", "blur(1px)"]
   );
   const mBlur5 = useTransform(
     scrollYProgress,
-    [0.7260, 0.7400, 0.8660, 0.8800],
-    ["blur(3.5px)", "blur(0px)", "blur(0px)", "blur(3.5px)"]
+    [0.7260, 0.7360, 0.8700, 0.8800],
+    ["blur(1px)", "blur(0px)", "blur(0px)", "blur(1px)"]
   );
-  const mBlur6 = useTransform(scrollYProgress, [0.8800, 0.8940, 1.0000], ["blur(3.5px)", "blur(0px)", "blur(0px)"]);
+  const mBlur6 = useTransform(scrollYProgress, [0.8800, 0.8900, 1.0000], ["blur(1px)", "blur(0px)", "blur(0px)"]);
   const modelBlurTransforms = [mBlur0, mBlur1, mBlur2, mBlur3, mBlur4, mBlur5, mBlur6];
 
-  // 7. BACKGROUND ENVIRONMENT OPACITIES (Smooth Crossfades at Phase D Central Hand-off)
-  const envOp0 = useTransform(scrollYProgress, [0.0000, 0.0990, 0.1270], [1, 1, 0]);
-  const envOp1 = useTransform(scrollYProgress, [0.0990, 0.1270, 0.2520, 0.2800], [0, 1, 1, 0]);
-  const envOp2 = useTransform(scrollYProgress, [0.2520, 0.2800, 0.4060, 0.4340], [0, 1, 1, 0]);
-  const envOp3 = useTransform(scrollYProgress, [0.4060, 0.4340, 0.5590, 0.5870], [0, 1, 1, 0]);
-  const envOp4 = useTransform(scrollYProgress, [0.5590, 0.5870, 0.7120, 0.7400], [0, 1, 1, 0]);
-  const envOp5 = useTransform(scrollYProgress, [0.7120, 0.7400, 0.8660, 0.8940], [0, 1, 1, 0]);
-  const envOp6 = useTransform(scrollYProgress, [0.8660, 0.8940, 1.0000], [0, 1, 1]);
+  // 7. BACKGROUND ENVIRONMENT OPACITIES (Synchronized Crossfades at Phase D Central Hand-off)
+  const envOp0 = useTransform(scrollYProgress, [0.0000, 0.1030, 0.1230], [1, 1, 0]);
+  const envOp1 = useTransform(scrollYProgress, [0.1030, 0.1230, 0.2560, 0.2760], [0, 1, 1, 0]);
+  const envOp2 = useTransform(scrollYProgress, [0.2560, 0.2760, 0.4100, 0.4300], [0, 1, 1, 0]);
+  const envOp3 = useTransform(scrollYProgress, [0.4100, 0.4300, 0.5630, 0.5830], [0, 1, 1, 0]);
+  const envOp4 = useTransform(scrollYProgress, [0.5630, 0.5830, 0.7160, 0.7360], [0, 1, 1, 0]);
+  const envOp5 = useTransform(scrollYProgress, [0.7160, 0.7360, 0.8700, 0.8900], [0, 1, 1, 0]);
+  const envOp6 = useTransform(scrollYProgress, [0.8700, 0.8900, 1.0000], [0, 1, 1]);
   const envOpacities = [envOp0, envOp1, envOp2, envOp3, envOp4, envOp5, envOp6];
 
   // Parallax subtle camera drift for background environments
   const envParallax = useTransform(scrollYProgress, [0, 1], ["0%", "-6%"]);
 
   // Winterwear drifting snow opacity
-  const winterSnowOpacity = useTransform(scrollYProgress, [0.73, 0.76, 0.84, 0.87], [0, 1, 1, 0]);
+  const winterSnowOpacity = useTransform(scrollYProgress, [0.74, 0.77, 0.83, 0.86], [0, 1, 1, 0]);
 
-  // Direct Skip To Shopping Action
+  // Consolidate Shopping Bypass Control (Accounts for Sticky Header Height)
   const skipToStorefront = () => {
-    if (containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      const targetY = window.scrollY + rect.bottom + 120;
-      window.scrollTo({ top: targetY, behavior: "auto" });
-    }
     const target =
       document.getElementById("shop-by-department") ||
       document.getElementById("storefront-content");
     if (target) {
-      target.scrollIntoView({ behavior: "auto", block: "start" });
+      const headerOffset = 80;
+      const elementPosition = target.getBoundingClientRect().top;
+      const offsetPosition = elementPosition + window.scrollY - headerOffset;
+      window.scrollTo({
+        top: offsetPosition,
+        behavior: "auto",
+      });
     }
   };
 
@@ -546,7 +555,7 @@ export function CinematicFashionHero() {
 
             <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
               <div
-                className={`lg:col-span-6 flex justify-center items-end h-[75vh] max-h-[640px] ${
+                className={`lg:col-span-6 flex justify-center items-end h-[75vh] max-h-[660px] ${
                   activeStage.modelPosition === "left"
                     ? "order-1"
                     : "order-2 lg:col-start-7"
@@ -557,7 +566,7 @@ export function CinematicFashionHero() {
                   <img
                     src={activeStage.imageSrc}
                     alt={activeStage.imageAlt}
-                    className="relative z-10 h-full w-auto max-h-[620px] object-contain object-bottom drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)]"
+                    className="relative z-10 h-full w-auto max-h-[640px] object-contain object-bottom drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)]"
                     loading="eager"
                   />
                 </div>
@@ -574,9 +583,7 @@ export function CinematicFashionHero() {
                   className={`inline-flex items-center gap-2 px-3 py-1 ${activeStage.badgeBg} ${activeStage.badgeText} text-xs font-bold tracking-widest uppercase shadow-subtle`}
                 >
                   <Sparkles size={12} />
-                  <span>
-                    SPRING / SUMMER 2026 COLLECTION • {activeStage.stageNumber} OF 07
-                  </span>
+                  <span>{activeStage.collectionBadge}</span>
                 </div>
                 <h1
                   className={`font-serif text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight ${
@@ -836,10 +843,10 @@ export function CinematicFashionHero() {
                     y: textYTransforms[idx],
                   }}
                   aria-hidden={!isCurrent}
-                  className={`absolute inset-x-4 sm:inset-x-8 lg:inset-x-auto max-w-md lg:max-w-lg p-6 sm:p-7 rounded-2xl border shadow-2xl space-y-3.5 ${
+                  className={`absolute inset-x-4 sm:inset-x-8 lg:inset-x-auto max-w-md lg:max-w-lg p-5 sm:p-6 rounded-xl space-y-3 ${
                     isKids
-                      ? "bg-white/94 backdrop-blur-md border-black/15 shadow-2xl"
-                      : "bg-black/50 backdrop-blur-md border-white/10 shadow-2xl"
+                      ? "bg-gradient-to-t from-white/90 via-white/70 to-white/40 backdrop-blur-[2px] shadow-lg border border-black/5"
+                      : "bg-gradient-to-t from-black/65 via-black/35 to-transparent backdrop-blur-[2px] shadow-lg border border-white/5"
                   } ${
                     isCurrent ? "pointer-events-auto" : "pointer-events-none"
                   } ${
@@ -848,7 +855,7 @@ export function CinematicFashionHero() {
                       : "lg:left-8 xl:left-16 text-left"
                   }`}
                 >
-                  {/* 1. Collection Label Badge */}
+                  {/* 1. Collection Label Badge (Specific Collection Names) */}
                   <div className="flex items-center gap-2">
                     <div
                       className={`inline-flex items-center gap-2 px-3 py-1 ${
@@ -858,9 +865,7 @@ export function CinematicFashionHero() {
                       } text-[10px] sm:text-xs font-bold tracking-widest uppercase shadow-subtle`}
                     >
                       <Sparkles size={12} />
-                      <span>
-                        SPRING / SUMMER 2026 COLLECTION • {stage.stageNumber} OF 07
-                      </span>
+                      <span>{stage.collectionBadge}</span>
                     </div>
                   </div>
 
@@ -927,7 +932,7 @@ export function CinematicFashionHero() {
               {SEVEN_CAMPAIGNS[activeStageIndex].stageNumber} / 07
             </span>
 
-            {/* Immediately accessible Skip to Store Shortcut */}
+            {/* Immediately accessible Skip to Store Shortcut (Consolidated Bypass) */}
             <button
               onClick={skipToStorefront}
               className="min-h-[40px] px-3 py-1.5 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white text-[10px] sm:text-[11px] font-bold tracking-widest uppercase transition-all shadow-subtle flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"

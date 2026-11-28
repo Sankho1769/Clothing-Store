@@ -22,8 +22,8 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await expect(page.locator("main a[href='/men']").first()).toBeVisible();
 
     // Verify Editorial Campaign Hero is rendered
-    await expect(page.getByText("SPRING / SUMMER 2026 COLLECTION").first()).toBeVisible();
-    await expect(page.getByText(/Midnight Glamour|Everyday Elegance|Belted Trench Coat/i).first()).toBeVisible();
+    await expect(page.getByText(/THE EVENING EDIT|SPRING \/ SUMMER 2026 COLLECTION/i).first()).toBeVisible();
+    await expect(page.getByText(/Own the Night|Midnight Glamour|Everyday Elegance|Belted Trench Coat/i).first()).toBeVisible();
 
     // Verify no unexpected console errors occurred during initial render
     expect(consoleErrors.filter((e) => !e.includes("favicon"))).toHaveLength(0);

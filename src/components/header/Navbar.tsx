@@ -3,7 +3,22 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, Heart, ShoppingBag, Menu, X, User, ChevronDown, Sparkles, ArrowRight } from "lucide-react";
+import {
+  Search,
+  Heart,
+  ShoppingBag,
+  Menu,
+  X,
+  User,
+  ChevronDown,
+  Sparkles,
+  ArrowRight,
+  Compass,
+  Film,
+  BookOpen,
+  Layers,
+  Globe,
+} from "lucide-react";
 import { useCartStore } from "@/lib/store/useCartStore";
 import { useWishlistStore } from "@/lib/store/useWishlistStore";
 import { useMarketStore } from "@/lib/store/useMarketStore";
@@ -16,9 +31,10 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeMegaMenu, setActiveMegaMenu] = useState<string | null>(null);
+  const [exploreOpen, setExploreOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const megaMenuTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const exploreTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const exploreDropdownRef = useRef<HTMLDivElement>(null);
 
   const totalItems = useCartStore((s) => s.getTotalItemsCount());
   const toggleBag = useCartStore((s) => s.toggleBag);
@@ -31,261 +47,310 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      setIsScrolled(window.scrollY > 15);
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Close menus on route change
   useEffect(() => {
     setMobileMenuOpen(false);
-    setActiveMegaMenu(null);
+    setExploreOpen(false);
   }, [pathname]);
 
-  const handleMouseEnter = (menu: string) => {
-    if (megaMenuTimeoutRef.current) clearTimeout(megaMenuTimeoutRef.current);
-    setActiveMegaMenu(menu);
+  // Handle outside click & Escape key for Explore dropdown
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setExploreOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        exploreDropdownRef.current &&
+        !exploreDropdownRef.current.contains(e.target as Node)
+      ) {
+        setExploreOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  const handleExploreEnter = () => {
+    if (exploreTimeoutRef.current) clearTimeout(exploreTimeoutRef.current);
+    setExploreOpen(true);
   };
 
-  const handleMouseLeave = () => {
-    megaMenuTimeoutRef.current = setTimeout(() => {
-      setActiveMegaMenu(null);
+  const handleExploreLeave = () => {
+    exploreTimeoutRef.current = setTimeout(() => {
+      setExploreOpen(false);
     }, 200);
   };
 
-  const navLinks = [
-    { label: "SHOP", href: "/shop", hasMega: true, isHighlight: true },
+  // Primary Shopping Departments (Immediate Desktop Accessibility)
+  const primaryNav = [
+    { label: "SHOP", href: "/shop", isHighlight: true },
     { label: "WOMEN", href: "/women" },
     { label: "MEN", href: "/men" },
     { label: "KIDS", href: "/kids" },
     { label: "NEW IN", href: "/shop?sort=newest" },
-    { label: "COLLECTIONS", href: "/collections" },
-    { label: "WATCH & SHOP", href: "/#watch-and-shop", hideOnLg: true },
-    { label: "LOOKBOOK", href: "/lookbook", hideOnLg: true },
+  ];
+
+  // Secondary Editorial Destinations (Grouped into Explore Dropdown)
+  const exploreDestinations = [
+    {
+      title: "Collections",
+      description: "Seasonal capsules, limited ateliers & curated edits",
+      href: "/collections",
+      icon: Layers,
+    },
+    {
+      title: "Watch & Shop",
+      description: "Shoppable runway and portrait video showcase",
+      href: "/#watch-and-shop",
+      icon: Film,
+    },
+    {
+      title: "Lookbook",
+      description: "Interactive visual editorial & styling inspirations",
+      href: "/lookbook",
+      icon: BookOpen,
+    },
   ];
 
   return (
-    <header className={`sticky top-0 z-40 bg-white transition-shadow duration-300 overflow-hidden ${isScrolled ? "shadow-subtle border-b border-brand-border" : "border-b border-brand-border"}`}>
-      <nav aria-label="Main Navigation" className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-1 sm:gap-2">
-        
-        {/* Mobile Menu Button with 44px Hit Area */}
-        <div className="flex items-center lg:hidden flex-shrink-0">
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="min-h-[44px] min-w-[44px] p-2 text-brand-black hover:text-brand-pink transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          >
-            {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
-          </button>
-        </div>
+    <header
+      className={`sticky top-0 z-40 bg-white transition-all duration-200 border-b border-brand-border ${
+        isScrolled ? "shadow-subtle" : ""
+      }`}
+    >
+      <nav
+        aria-label="Main Navigation"
+        className="w-full max-w-[1920px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-10 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4"
+      >
+        {/* ================================================================= */}
+        {/* LEFT ZONE: Mobile Menu Button & Brand Wordmark                   */}
+        {/* ================================================================= */}
+        <div className="flex items-center gap-1 sm:gap-3 flex-shrink-0">
+          {/* Mobile Menu Hamburger Button (44px Touch Target) */}
+          <div className="flex items-center lg:hidden">
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="min-h-[44px] min-w-[40px] sm:min-w-[44px] p-1.5 sm:p-2 text-brand-black hover:text-brand-pink transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
 
-        {/* Brand Logo - Links to Homepage */}
-        <div className="flex-shrink-0">
-          <Link href="/" className="inline-block group focus:outline-none">
-            <span className="font-serif text-base sm:text-2xl md:text-3xl font-extrabold tracking-tight text-brand-black group-hover:text-brand-pink transition-colors whitespace-nowrap">
+          {/* Brand Logo Wordmark */}
+          <Link
+            href="/"
+            className="group focus-visible:ring-2 focus-visible:ring-brand-pink outline-none py-1"
+            aria-label="Pink & Lemon Home"
+          >
+            <span className="font-serif text-base sm:text-xl lg:text-2xl font-black tracking-tight text-brand-black group-hover:text-brand-pink transition-colors whitespace-nowrap block">
               PINK &amp; LEMON
             </span>
           </Link>
         </div>
 
-        {/* Desktop Editorial Navigation Links */}
-        <div className="hidden lg:flex items-center space-x-3 xl:space-x-5 2xl:space-x-7 h-full">
-          {navLinks.map((link) => {
-            const isActive = pathname === link.href || (link.href !== "/" && pathname.startsWith(link.href));
-            
+        {/* ================================================================= */}
+        {/* CENTER ZONE: Reorganized Primary Navigation & Explore Dropdown    */}
+        {/* ================================================================= */}
+        <div className="hidden lg:flex items-center space-x-1 xl:space-x-3 2xl:space-x-5 h-full">
+          {primaryNav.map((item) => {
+            const isActive =
+              pathname === item.href ||
+              (item.href !== "/" &&
+                item.href !== "/shop" &&
+                pathname.startsWith(item.href));
+
             return (
-              <div
-                key={link.href}
-                className={`relative h-full items-center ${link.hideOnLg ? "hidden xl:flex" : "flex"}`}
-                onMouseEnter={() => link.hasMega && handleMouseEnter(link.label)}
-                onMouseLeave={handleMouseLeave}
-              >
+              <div key={item.href} className="relative h-full flex items-center">
                 <Link
-                  href={link.href}
-                  className={`text-[12px] font-bold tracking-widest whitespace-nowrap transition-colors py-2 flex items-center gap-1 ${
-                    link.isHighlight
-                      ? "text-brand-black px-2.5 py-1 bg-brand-lemon border border-brand-lemon hover:bg-brand-pink hover:text-white hover:border-brand-pink transition-all shadow-subtle"
+                  href={item.href}
+                  className={`text-[11px] xl:text-[13px] font-bold tracking-wider transition-all whitespace-nowrap px-2 xl:px-2.5 py-1.5 flex items-center ${
+                    item.isHighlight
+                      ? "bg-brand-lemon text-brand-black hover:bg-brand-pink hover:text-white border border-brand-lemon hover:border-brand-pink shadow-subtle"
                       : isActive
-                      ? "text-brand-pink"
+                      ? "text-brand-pink font-extrabold"
                       : "text-brand-black hover:text-brand-pink"
                   }`}
                 >
-                  <span className="whitespace-nowrap">{link.label}</span>
-                  {link.hasMega && <ChevronDown size={12} className="opacity-70" />}
+                  <span>{item.label}</span>
                 </Link>
 
-                {isActive && !link.isHighlight && (
-                  <span className="absolute bottom-0 left-0 w-full h-[2px] bg-brand-pink animate-in fade-in" />
+                {isActive && !item.isHighlight && (
+                  <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-brand-pink animate-in fade-in" />
                 )}
               </div>
             );
           })}
+
+          {/* EXPLORE DROPDOWN (Consolidating Collections, Watch & Shop, Lookbook) */}
+          <div
+            ref={exploreDropdownRef}
+            className="relative h-full flex items-center"
+            onMouseEnter={handleExploreEnter}
+            onMouseLeave={handleExploreLeave}
+          >
+            <button
+              onClick={() => setExploreOpen(!exploreOpen)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setExploreOpen(!exploreOpen);
+                }
+              }}
+              aria-haspopup="true"
+              aria-expanded={exploreOpen}
+              className={`text-[11px] xl:text-[13px] font-bold tracking-wider transition-colors px-2 xl:px-2.5 py-1.5 flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
+                exploreOpen
+                  ? "text-brand-pink"
+                  : "text-brand-black hover:text-brand-pink"
+              }`}
+            >
+              <span>EXPLORE</span>
+              <ChevronDown
+                size={13}
+                className={`transition-transform duration-200 ${
+                  exploreOpen ? "rotate-180 text-brand-pink" : "opacity-70"
+                }`}
+              />
+            </button>
+
+            {/* Accessible Explore Dropdown Menu */}
+            {exploreOpen && (
+              <div
+                role="menu"
+                aria-label="Explore Destinations"
+                className="absolute top-full left-0 w-72 bg-white border border-brand-border shadow-elevated p-3 space-y-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150"
+              >
+                <div className="px-3 py-1.5 border-b border-brand-border/60 mb-1">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-brand-muted">
+                    Curated Destinations
+                  </span>
+                </div>
+
+                {exploreDestinations.map((dest) => {
+                  const Icon = dest.icon;
+                  return (
+                    <Link
+                      key={dest.href}
+                      href={dest.href}
+                      role="menuitem"
+                      onClick={() => setExploreOpen(false)}
+                      className="group flex items-start gap-3 p-2.5 hover:bg-neutral-50 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none rounded-none"
+                    >
+                      <div className="p-1.5 bg-neutral-100 group-hover:bg-brand-softLemon group-hover:text-brand-black text-neutral-600 transition-colors mt-0.5">
+                        <Icon size={16} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-brand-black group-hover:text-brand-pink transition-colors">
+                            {dest.title}
+                          </span>
+                          <ArrowRight
+                            size={12}
+                            className="text-neutral-400 group-hover:text-brand-pink group-hover:translate-x-1 transition-all"
+                          />
+                        </div>
+                        <p className="text-[11px] text-neutral-500 line-clamp-1 mt-0.5">
+                          {dest.description}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Right Utility Icons & Actions with 44px+ Hit Areas */}
-        <div className="flex items-center space-x-1 sm:space-x-2 xl:space-x-3 flex-shrink-0">
-          {/* Quick Search Button (Cmd+K trigger) */}
+        {/* ================================================================= */}
+        {/* RIGHT ZONE: Compact, Recognizable Utilities (Bag NEVER Clipped)   */}
+        {/* ================================================================= */}
+        <div className="flex items-center space-x-1 sm:space-x-1.5 xl:space-x-2.5 flex-shrink-0">
+          {/* Quick Search Button (Triggers Command Menu / Search) */}
           <button
             onClick={onOpenSearch}
-            className="min-h-[44px] flex items-center gap-1 sm:gap-2 text-xs font-semibold text-brand-black px-2 sm:px-3 bg-neutral-100 hover:bg-brand-softLemon transition-colors border border-transparent hover:border-brand-lemon focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+            className="min-h-[44px] min-w-[38px] sm:min-w-[44px] px-1.5 sm:px-2.5 flex items-center justify-center gap-1.5 text-brand-black hover:text-brand-pink hover:bg-neutral-50 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label="Search catalogue (Ctrl+K or Cmd+K)"
           >
-            <Search size={15} className="text-brand-black" />
-            <span className="hidden md:inline text-[11px] uppercase tracking-wider whitespace-nowrap">Search</span>
-            <kbd className="hidden md:inline text-[9px] text-brand-muted border border-neutral-300 rounded px-1 bg-white font-mono">⌘K</kbd>
+            <Search size={18} />
+            <span className="hidden 2xl:inline text-xs font-semibold uppercase tracking-wider">
+              Search
+            </span>
+            <kbd className="hidden 2xl:inline text-[9px] text-brand-muted border border-neutral-300 rounded px-1 bg-white font-mono">
+              ⌘K
+            </kbd>
           </button>
 
-          {/* Customer Account */}
+          {/* Customer Account Button (Visible from xl) */}
           <Link
             href="/account"
-            className="hidden sm:inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-brand-black hover:text-brand-pink transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+            className="hidden xl:inline-flex min-h-[44px] min-w-[40px] items-center justify-center text-brand-black hover:text-brand-pink hover:bg-neutral-50 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label="Customer Account"
           >
             <User size={18} />
           </Link>
 
-          {/* Currency / Market Switcher */}
+          {/* Compact Currency & Market Selector (Visible from xl) */}
           <button
             onClick={openModal}
-            className="hidden md:flex min-h-[44px] items-center gap-1 text-[11px] font-bold text-brand-black hover:text-brand-pink transition-colors px-2.5 border border-brand-border focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+            className="hidden xl:inline-flex min-h-[44px] items-center gap-1 text-[11px] font-bold text-brand-black hover:text-brand-pink hover:bg-neutral-50 transition-colors px-2 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label="Select country and currency"
           >
-            <span>{currentRegion.code} ({currentRegion.symbol})</span>
-            <span className="text-[9px]">▾</span>
+            <Globe size={13} className="opacity-75" />
+            <span>
+              {currentRegion.code} ({currentRegion.symbol})
+            </span>
+            <span className="text-[9px] opacity-60">▾</span>
           </button>
 
-          {/* Wishlist Link */}
+          {/* Wishlist Icon Button with Counter */}
           <Link
             href="/wishlist"
-            className="hidden sm:inline-flex relative min-h-[44px] min-w-[44px] items-center justify-center text-brand-black hover:text-brand-pink transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+            className="hidden sm:inline-flex relative min-h-[44px] min-w-[40px] items-center justify-center text-brand-black hover:text-brand-pink hover:bg-neutral-50 transition-colors focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label={`Wishlist with ${mounted ? wishlistCount : 0} items`}
           >
             <Heart size={18} />
             {mounted && wishlistCount > 0 && (
-              <span className="absolute top-1 right-1 bg-brand-pink text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+              <span className="absolute top-1.5 right-1.5 bg-brand-pink text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
                 {wishlistCount}
               </span>
             )}
           </Link>
 
-          {/* Dedicated SHOP Direct Button (Mobile Viewport) */}
-          <Link
-            href="/shop"
-            className="hidden min-[380px]:inline-flex min-h-[44px] items-center lg:hidden text-[11px] font-bold bg-brand-lemon text-brand-black px-3 uppercase tracking-wider border border-brand-lemon focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
-          >
-            SHOP
-          </Link>
-
-          {/* Bag Drawer Trigger with 44px Hit Area */}
+          {/* SHOPPING BAG TRIGGER (Guaranteed Unclipped Across All Screen Widths) */}
           <button
             onClick={toggleBag}
-            className="min-h-[44px] flex items-center gap-1 sm:gap-1.5 bg-brand-black text-white px-2.5 sm:px-4 text-[10px] sm:text-[11px] font-bold tracking-wider rounded-none hover:bg-brand-pink active:scale-95 transition-all whitespace-nowrap shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+            className="min-h-[44px] px-2.5 sm:px-3.5 bg-brand-black hover:bg-brand-pink text-white flex items-center justify-center gap-1.5 text-xs font-bold tracking-wider transition-all shadow-subtle active:scale-95 flex-shrink-0 focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label={`Shopping bag with ${mounted ? totalItems : 0} items`}
           >
-            <ShoppingBag size={15} />
-            <span>BAG ({mounted ? totalItems : 0})</span>
+            <ShoppingBag size={16} />
+            <span className="hidden min-[360px]:inline whitespace-nowrap">
+              BAG ({mounted ? totalItems : 0})
+            </span>
+            <span className="min-[360px]:hidden whitespace-nowrap">
+              ({mounted ? totalItems : 0})
+            </span>
           </button>
         </div>
-
       </nav>
 
-      {/* DESKTOP MEGA MENU FOR SHOP */}
-      {activeMegaMenu === "SHOP" && (
-        <div
-          className="absolute top-full inset-x-0 bg-white border-b border-brand-border shadow-elevated z-50 animate-in fade-in duration-150"
-          onMouseEnter={() => handleMouseEnter("SHOP")}
-          onMouseLeave={handleMouseLeave}
-        >
-          <div className="max-w-7xl mx-auto px-8 py-8 grid grid-cols-5 gap-8">
-            
-            {/* Col 1: Shop All Direct */}
-            <div className="space-y-3">
-              <span className="text-xs font-bold tracking-widest text-brand-pink uppercase block border-b border-brand-border pb-2">
-                DISCOVER ALL
-              </span>
-              <ul className="space-y-2 text-xs font-semibold text-brand-black">
-                <li>
-                  <Link href="/shop" className="hover:text-brand-pink flex items-center gap-1 text-sm font-bold">
-                    <span>Shop All Pieces (96)</span>
-                    <ArrowRight size={13} className="text-brand-pink" />
-                  </Link>
-                </li>
-                <li><Link href="/shop?sort=newest" className="hover:text-brand-pink">New Season Arrivals</Link></li>
-                <li><Link href="/shop?pill=bestseller" className="hover:text-brand-pink">Curated Bestsellers</Link></li>
-                <li><Link href="/collections" className="hover:text-brand-pink">Capsule Collections</Link></li>
-                <li><Link href="/lookbook" className="hover:text-brand-pink">Digital Lookbook</Link></li>
-              </ul>
-            </div>
-
-            {/* Col 2: Women */}
-            <div className="space-y-3">
-              <span className="text-xs font-bold tracking-widest text-brand-black uppercase block border-b border-brand-border pb-2">
-                WOMEN&apos;S ATELIER (36)
-              </span>
-              <ul className="space-y-2 text-xs text-neutral-600 font-medium">
-                <li><Link href="/shop?department=women&category=outerwear" className="hover:text-brand-pink">Outerwear &amp; Trench Coats</Link></li>
-                <li><Link href="/shop?department=women&category=tailoring" className="hover:text-brand-pink">Architectural Tailoring</Link></li>
-                <li><Link href="/shop?department=women&category=dresses" className="hover:text-brand-pink">Column Maxi Dresses</Link></li>
-                <li><Link href="/shop?department=women&category=tops" className="hover:text-brand-pink">Silk &amp; Cotton Tops</Link></li>
-                <li><Link href="/women" className="text-xs font-bold text-brand-black hover:text-brand-pink">View Women&apos;s Full Archive →</Link></li>
-              </ul>
-            </div>
-
-            {/* Col 3: Men */}
-            <div className="space-y-3">
-              <span className="text-xs font-bold tracking-widest text-brand-black uppercase block border-b border-brand-border pb-2">
-                MEN&apos;S SARTORIAL (36)
-              </span>
-              <ul className="space-y-2 text-xs text-neutral-600 font-medium">
-                <li><Link href="/shop?department=men&category=tailoring" className="hover:text-brand-pink">Relaxed Wool Blazers</Link></li>
-                <li><Link href="/shop?department=men&category=shirts" className="hover:text-brand-pink">Woven Poplin Shirts</Link></li>
-                <li><Link href="/shop?department=men&category=knitwear" className="hover:text-brand-pink">Fine Knitwear &amp; Cardigans</Link></li>
-                <li><Link href="/shop?department=men&category=outerwear" className="hover:text-brand-pink">Technical Outerwear</Link></li>
-                <li><Link href="/men" className="text-xs font-bold text-brand-black hover:text-brand-pink">View Men&apos;s Full Archive →</Link></li>
-              </ul>
-            </div>
-
-            {/* Col 4: Kids */}
-            <div className="space-y-3">
-              <span className="text-xs font-bold tracking-widest text-brand-black uppercase block border-b border-brand-border pb-2">
-                KIDS&apos; ATELIER (24)
-              </span>
-              <ul className="space-y-2 text-xs text-neutral-600 font-medium">
-                <li><Link href="/shop?department=kids&category=outerwear" className="hover:text-brand-pink">Junior Lightweight Jackets</Link></li>
-                <li><Link href="/shop?department=kids&category=playwear" className="hover:text-brand-pink">Everyday Playwear</Link></li>
-                <li><Link href="/shop?department=kids&category=dresses" className="hover:text-brand-pink">Linen &amp; Cotton Dresses</Link></li>
-                <li><Link href="/shop?department=kids&category=babywear" className="hover:text-brand-pink">Infant Essentials</Link></li>
-                <li><Link href="/kids" className="text-xs font-bold text-brand-black hover:text-brand-pink">View Kids&apos; Full Archive →</Link></li>
-              </ul>
-            </div>
-
-            {/* Col 5: Featured Editorial Banner */}
-            <div className="bg-[#FAFAFA] p-4 border border-brand-border flex flex-col justify-between">
-              <div>
-                <span className="text-[10px] font-bold text-brand-lemon bg-brand-black px-2 py-0.5 uppercase tracking-wider inline-block mb-2">
-                  SS2026 CAPSULE
-                </span>
-                <h4 className="font-serif text-sm font-bold text-brand-black">
-                  Belted Trench Coat
-                </h4>
-                <p className="text-[11px] text-brand-muted mt-1 leading-snug">
-                  Architectural raglan sleeves with signature lemon seam piping.
-                </p>
-              </div>
-              <Link
-                href="/products/sculptural-silk-trench-coat"
-                className="mt-3 text-[11px] font-bold text-brand-pink hover:text-black uppercase tracking-wider flex items-center gap-1 group"
-              >
-                <span>Inspect Piece</span>
-                <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform" />
-              </Link>
-            </div>
-
-          </div>
-        </div>
-      )}
-
-      {/* MOBILE NAVIGATION DRAWER */}
+      {/* =================================================================== */}
+      {/* MOBILE NAVIGATION DRAWER (Comprehensive Access on Small Screens)    */}
+      {/* =================================================================== */}
       {mobileMenuOpen && (
         <div
           role="dialog"
@@ -305,27 +370,46 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full py-3 bg-brand-lemon text-brand-black text-center font-bold text-xs uppercase tracking-widest block border border-brand-lemon shadow-subtle"
               >
-                SHOP ALL PIECES (36) →
+                SHOP ALL PIECES →
               </Link>
 
-              {/* Navigation Links */}
-              <div className="space-y-3 pt-2">
+              {/* Primary Departments */}
+              <div className="space-y-2 pt-2">
+                <span className="text-[10px] font-bold text-brand-muted uppercase tracking-wider block mb-1">
+                  Departments
+                </span>
                 {[
-                  { label: "HOME", href: "/" },
-                  { label: "DEDICATED SHOP", href: "/shop" },
-                  { label: "WOMEN'S COLLECTION", href: "/women" },
-                  { label: "MEN'S COLLECTION", href: "/men" },
-                  { label: "KIDS' COLLECTION", href: "/kids" },
-                  { label: "NEW SEASON ARRIVALS", href: "/shop?sort=newest" },
-                  { label: "SEASONAL CAPSULES", href: "/collections" },
-                  { label: "WATCH & SHOP (VIDEO)", href: "/#watch-and-shop" },
-                  { label: "SHOPPABLE LOOKBOOK", href: "/lookbook" },
+                  { label: "WOMEN", href: "/women" },
+                  { label: "MEN", href: "/men" },
+                  { label: "KIDS", href: "/kids" },
+                  { label: "NEW IN", href: "/shop?sort=newest" },
                 ].map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="block text-sm font-bold text-brand-black hover:text-brand-pink tracking-wider py-1 border-b border-neutral-100"
+                    className="block text-sm font-bold text-brand-black hover:text-brand-pink tracking-wider py-1.5 border-b border-neutral-100"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+
+              {/* Explore Destinations in Drawer */}
+              <div className="space-y-2 pt-2">
+                <span className="text-[10px] font-bold text-brand-muted uppercase tracking-wider block mb-1">
+                  Explore Editorial
+                </span>
+                {[
+                  { label: "CAPSULE COLLECTIONS", href: "/collections" },
+                  { label: "WATCH & SHOP (VIDEO)", href: "/#watch-and-shop" },
+                  { label: "DIGITAL LOOKBOOK", href: "/lookbook" },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block text-xs font-semibold text-neutral-700 hover:text-brand-pink tracking-wider py-1"
                   >
                     {item.label}
                   </Link>
@@ -337,7 +421,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                 <Link
                   href="/account"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 hover:text-brand-pink"
+                  className="flex items-center gap-2 hover:text-brand-pink py-1"
                 >
                   <User size={16} />
                   <span>Client Account &amp; Orders</span>
@@ -345,7 +429,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                 <Link
                   href="/wishlist"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 hover:text-brand-pink"
+                  className="flex items-center gap-2 hover:text-brand-pink py-1"
                 >
                   <Heart size={16} />
                   <span>Saved Wishlist ({mounted ? wishlistCount : 0})</span>
@@ -362,7 +446,9 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                 }}
                 className="w-full py-2.5 bg-neutral-100 text-xs font-bold text-brand-black flex items-center justify-between px-3 border border-brand-border"
               >
-                <span>Market: {currentRegion.name} ({currentRegion.currency})</span>
+                <span>
+                  Market: {currentRegion.name} ({currentRegion.currency})
+                </span>
                 <span className="text-[10px]">CHANGE ▾</span>
               </button>
             </div>
