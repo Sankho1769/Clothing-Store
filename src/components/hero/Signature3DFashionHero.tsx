@@ -282,23 +282,32 @@ export function Signature3DFashionHero() {
           </span>
         </div>
 
-        {/* Top Runway Bar: 5 Stage Navigation Pills & Direct Shopping Shortcut */}
+        {/* Top Runway Bar: Consolidated Accessible Runway Looks & Direct Shopping Shortcut */}
         <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 w-full flex items-center justify-between gap-3">
-          {/* 5-Stage Interactive Runway Pills with 44px Hit Areas */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {GARMENT_STAGES.map((st, idx) => (
+          {/* Consolidated 5-Stage Interactive Runway Controls with Complete, Readable Labels */}
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
+            <span className="hidden lg:inline text-[11px] font-bold text-brand-black uppercase tracking-wider mr-1 shrink-0">
+              RUNWAY LOOKS:
+            </span>
+            {[
+              { idx: 0, label: "Blazers" },
+              { idx: 1, label: "Formalwear" },
+              { idx: 2, label: "Party Dresses" },
+              { idx: 3, label: "Streetwear" },
+              { idx: 4, label: "Kids" },
+            ].map((look) => (
               <button
-                key={st.id}
-                onClick={() => jumpToStage(idx)}
-                className={`min-h-[44px] text-xs font-bold tracking-wider px-3.5 py-2 uppercase transition-all border flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
-                  currentStageIndex === idx
+                key={look.idx}
+                onClick={() => jumpToStage(look.idx)}
+                className={`min-h-[44px] text-[11px] sm:text-xs font-bold tracking-wider px-2.5 sm:px-3.5 py-2 uppercase transition-all border shrink-0 flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
+                  currentStageIndex === look.idx
                     ? "bg-brand-black text-white border-brand-black shadow-subtle"
-                    : "hidden sm:inline-flex bg-white/85 hover:bg-white text-neutral-700 hover:text-brand-black border-brand-border"
+                    : "bg-white/85 hover:bg-white text-neutral-700 hover:text-brand-black border-brand-border"
                 }`}
-                title={`Jump to ${st.subheadline}`}
-                aria-label={`Jump to ${st.stageNumber} ${st.headline}`}
+                title={`Jump to ${look.label}`}
+                aria-label={look.label}
               >
-                <span>{st.stageNumber} {st.headline.toUpperCase()}</span>
+                <span>{look.label.toUpperCase()}</span>
               </button>
             ))}
           </div>
@@ -306,7 +315,7 @@ export function Signature3DFashionHero() {
           {/* Direct Shopping Shortcut Bypass Button (Path B) with 44px Hit Target */}
           <button
             onClick={skipToStorefront}
-            className="min-h-[44px] flex items-center gap-2 px-3.5 py-2 bg-white/90 hover:bg-brand-black hover:text-white text-brand-black text-[10px] sm:text-[11px] font-bold tracking-widest uppercase border border-brand-border hover:border-brand-black transition-all shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+            className="min-h-[44px] flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-white/90 hover:bg-brand-black hover:text-white text-brand-black text-[10px] sm:text-[11px] font-bold tracking-widest uppercase border border-brand-border hover:border-brand-black transition-all shadow-subtle focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
             aria-label="Skip Multi-Garment animation directly to store"
           >
             <span>SKIP TO SHOPPING</span>
@@ -366,7 +375,7 @@ export function Signature3DFashionHero() {
               {/* Category / Campaign Badge */}
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-pink text-white text-[10px] sm:text-xs font-bold tracking-widest uppercase shadow-subtle">
                 <Sparkles size={12} />
-                <span>SPRING / SUMMER 2026 COLLECTION</span>
+                <span>SPRING / SUMMER 2026 COLLECTION • LOOK {activeStage.stageNumber} OF 05</span>
               </div>
 
               {/* Synchronized Headline */}
@@ -385,114 +394,52 @@ export function Signature3DFashionHero() {
                 {activeStage.description}
               </p>
 
-              {/* Primary Direct Shopping Actions for Current Garment with 44-48px Targets */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              {/* One Primary Direct Shopping Action with 48px Touch Target */}
+              <div className="pt-2">
                 <Link
                   href={activeStage.ctaHref}
-                  className="min-h-[48px] px-6 py-3.5 bg-brand-pink hover:bg-brand-black text-white text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center gap-2 group focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
+                  className="min-h-[48px] px-8 py-3.5 bg-brand-pink hover:bg-brand-black text-white text-xs font-bold uppercase tracking-widest transition-all shadow-subtle inline-flex items-center gap-3 group focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                 >
                   <span>{activeStage.ctaText}</span>
-                  <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight size={15} className="group-hover:translate-x-1.5 transition-transform" />
                 </Link>
-
-                {/* Additional department buttons on Stage 5 (Style for Everyone) */}
-                {currentStageIndex === 4 ? (
-                  <>
-                    <Link
-                      href="/women"
-                      className="min-h-[48px] px-4 py-3.5 bg-white hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
-                    >
-                      <span>WOMEN</span>
-                    </Link>
-                    <Link
-                      href="/men"
-                      className="min-h-[48px] px-4 py-3.5 bg-white hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
-                    >
-                      <span>MEN</span>
-                    </Link>
-                    <Link
-                      href="/kids"
-                      className="min-h-[48px] px-4 py-3.5 bg-brand-lemon hover:bg-brand-black hover:text-white border border-brand-lemon text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
-                    >
-                      <span>KIDS</span>
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      href="/shop"
-                      className="min-h-[48px] px-5 py-3.5 bg-white hover:bg-brand-black hover:text-white border border-brand-border text-brand-black text-xs font-bold uppercase tracking-widest transition-all shadow-subtle flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
-                    >
-                      <span>ALL COLLECTIONS</span>
-                    </Link>
-                  </>
-                )}
-
-                <button
-                  onClick={skipToStorefront}
-                  className="min-h-[48px] min-w-[48px] p-3.5 bg-brand-lemon hover:bg-brand-pink text-brand-black hover:text-white transition-colors border border-brand-lemon hover:border-brand-pink shadow-subtle flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
-                  aria-label="Scroll directly down to catalogue"
-                >
-                  <ArrowDown size={15} />
-                </button>
               </div>
 
-              {/* Floating Featured Garment Metadata Card */}
-              <div className="pt-2 max-w-sm">
-                <div className="p-3 bg-white/90 backdrop-blur-sm border border-brand-border shadow-subtle flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="text-[9px] font-bold text-brand-pink uppercase tracking-widest block">
-                      STAGE {activeStage.stageNumber} • FEATURED PIECE
-                    </span>
-                    <h3 className="font-bold text-xs text-brand-black truncate">
-                      {activeStage.subheadline}
-                    </h3>
-                    <span className="text-[11px] text-brand-muted block truncate">
-                      Pink &amp; Lemon SS26 Atelier
-                    </span>
-                  </div>
-                  <span className="text-xs font-extrabold text-brand-black tabular-nums border-l border-brand-border pl-3 shrink-0">
-                    {priceFormatted}
-                  </span>
+              {/* Compact Campaign Progress Indicator */}
+              <div className="pt-3 flex items-center gap-3">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  {[0, 1, 2, 3, 4].map((stepIdx) => (
+                    <span
+                      key={stepIdx}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        stepIdx === currentStageIndex
+                          ? "w-7 bg-brand-pink"
+                          : "w-2 bg-neutral-300"
+                      }`}
+                    />
+                  ))}
                 </div>
+                <span className="text-[11px] font-bold text-brand-black tracking-wider uppercase">
+                  RUNWAY STAGE 0{currentStageIndex + 1} / 05
+                </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom Interactive Runway Strip: Garment Switcher & Natural Scroll Notice */}
-        <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 sm:pb-6 w-full flex flex-col sm:flex-row items-center justify-between text-[11px] text-brand-muted border-t border-brand-border/60 pt-3 gap-2">
-          {/* Stage Navigator Quick Switcher with 44px Hit Targets */}
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <span className="text-[10px] font-bold text-brand-black uppercase tracking-wider mr-1">
-              RUNWAY LOOKS:
+        {/* Bottom Bar: Clean Natural Scroll Notice without Duplicate Controls */}
+        <div className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 sm:pb-6 w-full flex items-center justify-between text-[11px] text-brand-muted border-t border-brand-border/60 pt-3">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-brand-pink animate-pulse" />
+            <span className="font-semibold text-brand-black uppercase tracking-wider text-[10px] sm:text-[11px]">
+              Scroll to explore garment silhouettes in motion
             </span>
-            {[
-              { idx: 0, label: "Blazers" },
-              { idx: 1, label: "Formalwear" },
-              { idx: 2, label: "Party Dresses" },
-              { idx: 3, label: "Streetwear" },
-              { idx: 4, label: "Kids" },
-            ].map((look) => (
-              <button
-                key={look.idx}
-                onClick={() => jumpToStage(look.idx)}
-                className={`min-h-[44px] px-3 py-2 text-[11px] font-semibold uppercase tracking-wider transition-all border flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none ${
-                  currentStageIndex === look.idx
-                    ? "bg-brand-pink text-white border-brand-pink font-bold shadow-subtle"
-                    : "bg-white/80 hover:bg-white text-brand-muted hover:text-brand-black border-brand-border"
-                }`}
-                aria-label={`View ${look.label} runway look`}
-              >
-                {look.label}
-              </button>
-            ))}
           </div>
 
-          <div className="flex items-center gap-3 text-[10px] uppercase font-semibold tracking-wider">
-            <span>Scroll drives multi-garment transformations</span>
+          <div className="hidden sm:flex items-center gap-2 text-[10px] uppercase font-semibold tracking-wider text-neutral-500">
+            <span>Pink &amp; Lemon Atelier</span>
             <span>•</span>
-            <span className="text-brand-pink font-bold">100% Natural Browser Velocity</span>
+            <span>Continuous 3D Runway</span>
           </div>
         </div>
       </div>

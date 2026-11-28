@@ -39,7 +39,7 @@ In strict alignment with the business-owner commercial directives and the design
 | Feature Area | Screenshot Description | Evidence Path |
 | :--- | :--- | :--- |
 | **Stage 1 (Everyday Elegance)** | Contemporary Designer Blazer: Matte twill weave, baseline 3/4 front angle, pink branding | [multi-garment-01-blazer.png](assets/screenshots/multi-garment-01-blazer.png) |
-| **Stage 2 (Dress to Impress)** | Complete Men's Formal Suit (Jacket & Trousers): Two-piece virgin wool suiting with pressed trousers, slate backdrop (`#F1F5F9`) | [multi-garment-02-formal.png](assets/screenshots/multi-garment-02-formal.png) |
+| **Stage 2 (Dress to Impress)** | Complete Men's Formal Suit (Jacket & Trousers): Two-piece tailored suiting with pressed trousers, slate backdrop (`#F1F5F9`) | [multi-garment-02-formal.png](assets/screenshots/multi-garment-02-formal.png) |
 | **Stage 3 (Made for the Occasion)** | Silk Evening Gown & Party Dress: Flowing mulberry silk drape, hem sway, Lemon backdrop | [multi-garment-03-party-dress.png](assets/screenshots/multi-garment-03-party-dress.png) |
 | **Stage 4 (Style Without Rules)** | Coordinated Streetwear Outfit (Hoodie & Denim): Boxy loopback fleece paired with relaxed straight-leg jeans, lilac wash | [multi-garment-04-streetwear.png](assets/screenshots/multi-garment-04-streetwear.png) |
 | **Stage 5 (Style for Everyone)** | Junior Coordinated Outfit (Tee & Shorts): Organic cotton tee paired with active playwear shorts, joyful buoyant bounce | [multi-garment-05-kids.png](assets/screenshots/multi-garment-05-kids.png) |
@@ -412,6 +412,23 @@ An audit of the previous catalogue revealed that a modulo loop over 4 image URLs
 - **Zero Duplicate Primary Imagery:** Curated 36 distinct luxury pieces (16 Women, 14 Men, 6 Kids), each mapped to a 100% unique apparel photograph URL (zero duplicate photo IDs across the catalogue).
 - **Deterministic Detail Angle Crops:** Alternate gallery views for each product are generated via deterministic focal-point detail crops (`fp-x=0.5, fp-y=0.32` and `0.68`) of that *same* piece, ensuring authentic garment continuity and eliminating mismatched garments in gallery inspection.
 - **Automated Test Enforcement:** Added unit test assertion in `tests/commerce-service.test.ts` enforcing `uniquePhotos.size === products.length`, verified in automated CI.
+
+#### 7. Hero Simplification & Cognitive Load Reduction (Hick's, Fitts's, Miller's Laws)
+
+In accordance with commercial usability principles:
+- **Single Focal Garment:** Exactly one garment is rendered in 3D at any time in the Left Zone ($X \approx -1.35$) without visual competition or clutter.
+- **Single Clear Message:** Exactly one campaign headline and concise, authentic supporting narrative per look.
+- **Single Primary Shopping CTA:** One prominent direct shopping CTA button (`SHOP BLAZERS`, `SHOP FORMAL SUITS`, etc.) with a 48px touch target.
+- **Consolidated Runway Controls:** Consolidated duplicate top and bottom selector pills into ONE unified, accessible control group with complete readable labels (`Blazers`, `Formalwear`, `Party Dresses`, `Streetwear`, `Kids`) with 44px hit targets and smooth horizontal scrolling on mobile.
+- **Compact Progress Indicator:** 5-step progress bar with `STAGE 01 / 05` indicator.
+- **Studio Floor Bounce Light:** Directional bounce light (`#FFFBE6` at 0.25 intensity, positioned at `[0, -3, 3]`) simulates commercial runway floor bounce, illuminating fabric folds and lapels without flattening volume.
+
+#### 8. Commercial Claims & Product Copy Integrity Audit
+
+A comprehensive audit was performed across all customer-facing touchpoints (Hero, Marquees, PDP, Catalog, and Craftsmanship showcase):
+- **Removed Unverified Fabric & Certification Claims:** Stripped unverified technical assertions including "480gsm", "260gsm", "200gsm", "120-thread-count", "140s Egyptian cotton", "Super 130s", "100% Certified Organic Cotton", and "Mongolian cashmere".
+- **Authentic Fashion Language:** Replaced with accurate, professional commercial terminology (e.g., "heavyweight loopback fleece", "structured wool twill suiting", "fluid silk crepe", "cotton poplin").
+- **Navigation Polish:** Applied `whitespace-nowrap` across all global navigation links and search controls, preventing awkward line wrapping (e.g., "NEW IN", "WATCH & SHOP") across all responsive viewports.
 
 ---
 

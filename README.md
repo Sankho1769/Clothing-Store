@@ -38,11 +38,11 @@ Rather than rotating a single jacket, the hero now transitions across **5 distin
 
 | Stage | Garment Archetype | Headline & Art Direction | Material & Physics Specialization | Dedicated Direct CTA | Visual Evidence |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **01** | **Contemporary Designer Blazer** | *Everyday Elegance.* | Matte luxury twill (`roughness: 0.82`), architectural shoulder definition, subtle breathing float. | [Shop Blazers](/shop?category=tailoring&department=women) | [evidence-01-blazer.png](tests/evidence-01-blazer.png) |
-| **02** | **Complete Men's Formal Suit (Jacket & Trousers)** | *Dress to Impress.* | Two-piece virgin wool suiting with matching tailored pressed trousers, 180° back drape inspection, slate backdrop (`#F1F5F9`). | [Shop Formal Suits](/shop?category=tailoring&department=men) | [evidence-02-formal.png](tests/evidence-02-formal.png) |
-| **03** | **Silk Evening Gown & Party Dress** | *Made for the Occasion.* | Flowing mulberry silk luster (`roughness: 0.50`, `metalness: 0.06`), natural hem sway catching runway breeze, Lemon Gold wash (`#FEFCE8`). | [Shop Party Dresses](/shop?category=dresses&department=women) | [evidence-03-party-dress.png](tests/evidence-03-party-dress.png) |
-| **04** | **Coordinated Streetwear Outfit (Hoodie & Denim)** | *Style Without Rules.* | Boxy 480gsm loopback fleece hoodie paired with relaxed straight-leg denim jeans, snappy urban cadence, soft lilac wash (`#FAF5FF`). | [Shop Streetwear](/shop?category=outerwear) | [evidence-04-streetwear.png](tests/evidence-04-streetwear.png) |
-| **05** | **Junior Coordinated Outfit (Tee & Shorts)** | *Style for Everyone.* | Breathable organic cotton junior tee paired with playwear shorts, joyful buoyant bounce, multi-department finale release. | [Shop Kids](/shop?department=kids) + [Women](/women) + [Men](/men) | [evidence-05-kids.png](tests/evidence-05-kids.png) |
+| **01** | **Contemporary Designer Blazer** | *Everyday Elegance.* | Matte luxury twill (`roughness: 0.82`), architectural shoulder definition, subtle floor bounce light (`#FFFBE6`). | [Shop Blazers](/shop?category=tailoring&department=women) | [evidence-01-blazer.png](tests/evidence-01-blazer.png) |
+| **02** | **Complete Men's Formal Suit (Jacket & Trousers)** | *Dress to Impress.* | Tailored two-piece suiting with matching pressed trousers, 180° back drape inspection, slate backdrop (`#F1F5F9`). | [Shop Formal Suits](/shop?category=tailoring&department=men) | [evidence-02-formal.png](tests/evidence-02-formal.png) |
+| **03** | **Silk Evening Gown & Party Dress** | *Made for the Occasion.* | Flowing silk luster (`roughness: 0.50`, `metalness: 0.06`), natural hem sway catching runway breeze, Lemon Gold wash (`#FEFCE8`). | [Shop Party Dresses](/shop?category=dresses&department=women) | [evidence-03-party-dress.png](tests/evidence-03-party-dress.png) |
+| **04** | **Coordinated Streetwear Outfit (Hoodie & Denim)** | *Style Without Rules.* | Boxy heavyweight fleece hoodie paired with relaxed straight-leg denim jeans, snappy urban cadence, soft lilac wash (`#FAF5FF`). | [Shop Streetwear](/shop?category=outerwear) | [evidence-04-streetwear.png](tests/evidence-04-streetwear.png) |
+| **05** | **Junior Coordinated Outfit (Tee & Shorts)** | *Style for Everyone.* | Breathable cotton junior tee paired with playwear shorts, joyful buoyant bounce, multi-department finale release. | [Shop Kids](/shop?department=kids) + [Women](/women) + [Men](/men) | [evidence-05-kids.png](tests/evidence-05-kids.png) |
 
 ### Development-Only Verification Environment (`/dev-garments`)
 To ensure complete rendering pipeline transparency and eliminate any possibility of missing garments, an internal verification lab is deployed at `/dev-garments`:
@@ -53,8 +53,17 @@ To ensure complete rendering pipeline transparency and eliminate any possibility
 - **Clean Static Mesh Architecture:** All 5 models are baked as clean static `Mesh` objects with 0 morph targets, 0 skeletal dependencies, and centered origin $(0,0,0)$ — loading in <85ms.
 
 ### Two Distinct Customer Interaction Paths
-- **Path A (Interactive Runway Exploration):** Customers can scroll naturally through the bounded 220vh runway track or click the interactive look pills (`01 EVERYDAY`, `02 DRESS TO`, `03 MADE FOR THE`, `04 STYLE WITHOUT`, `05 STYLE FOR`) to jump between stages.
+- **Path A (Interactive Runway Exploration):** Customers can scroll naturally through the bounded 220vh runway track or click the accessible consolidated look controls (`Blazers`, `Formalwear`, `Party Dresses`, `Streetwear`, `Kids` with 44px hit targets) to jump between stages.
 - **Path B (Direct Commercial Shopping Bypass):** An in-hero `SKIP TO SHOPPING` shortcut and the dedicated 50–70px `SkipToShoppingStrip` immediately beneath the hero provide instant one-click bypass directly to `#storefront-content` and department portals.
+
+### Hick's Law & Fitts's Law Hero Simplification
+To maximize conversion and minimize decision fatigue (Miller's $7 \pm 2$ Law, Hick's Law, and Frequency of Use):
+- **Single Focal Garment:** Exactly one garment is rendered in 3D at any time in the designated Left Zone without clutter.
+- **Single Clear Message:** Exactly one campaign headline and concise, authentic supporting copy.
+- **One Primary Shopping CTA:** A prominent 48px direct shopping button (`SHOP BLAZERS`, `SHOP FORMAL SUITS`, etc.) focused on high-frequency conversion.
+- **One Consolidated Control Group:** A single unified row of complete readable labels (`Blazers`, `Formalwear`, `Party Dresses`, `Streetwear`, `Kids`) with 44px targets, eliminating duplicate pills and secondary button clusters.
+- **Compact Progress Telemetry:** Clean `STAGE 01 / 05` progress bar.
+- **Studio Floor Bounce Light:** Directional bounce light (`#FFFBE6` at 0.25 intensity) simulates commercial studio runway floors, softly illuminating fabric folds, hemlines, and lapels without flattening geometry.
 
 ### Robust 3D Fallback Hierarchy & Blank Hero Prevention
 To eliminate blank hero viewports under all network, device, and WebGL states:

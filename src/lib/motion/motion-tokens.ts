@@ -118,7 +118,7 @@ export const GARMENT_STAGES: GarmentStageConfig[] = [
     italicWord: "Impress.",
     subheadline: "Complete Men's Formal Suit & Tailored Trousers",
     description:
-      "Two-piece virgin wool suiting with sharp peak lapels and tailored pressed trousers cut for commanding poise, immaculate drape, and timeless formal refinement.",
+      "Two-piece tailored suiting with sharp peak lapels and tailored pressed trousers cut for commanding poise, immaculate drape, and timeless formal refinement.",
     department: "men",
     ctaText: "SHOP FORMAL SUITS",
     ctaHref: "/shop?category=tailoring&department=men",
@@ -180,7 +180,7 @@ export const GARMENT_STAGES: GarmentStageConfig[] = [
     italicWord: "Rules.",
     subheadline: "Coordinated Boxy Hoodie & Relaxed Denim",
     description:
-      "Engineered 480gsm organic cotton loopback with drop-shoulder ease paired with relaxed straight-leg denim for uncompromising urban posture.",
+      "Dense loopback cotton fleece with drop-shoulder ease paired with relaxed straight-leg denim for uncompromising urban posture.",
     department: "all",
     ctaText: "SHOP STREETWEAR",
     ctaHref: "/shop?category=outerwear",
@@ -206,12 +206,12 @@ export const GARMENT_STAGES: GarmentStageConfig[] = [
     id: "style-for-everyone",
     stageIndex: 4,
     stageNumber: "05",
-    categoryTag: "JUNIOR ATELIER • FAMILY LUXURY",
+    categoryTag: "KIDS • JUNIOR COLLECTION",
     headline: "Style for",
     italicWord: "Everyone.",
     subheadline: "Junior Coordinated Tee & Playwear Shorts",
     description:
-      "Breathable organic cotton essentials and weather-ready playwear tailored for active comfort, resilience, and uninhibited everyday joy.",
+      "Breathable soft-cotton essentials and weather-ready playwear tailored for active comfort, resilience, and uninhibited everyday joy.",
     department: "kids",
     ctaText: "SHOP KIDS",
     ctaHref: "/shop?department=kids",

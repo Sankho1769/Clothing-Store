@@ -318,22 +318,25 @@ export function StyleInMotionCanvas({
         }}
       >
         {/* Diffused Studio Daylight Lighting Environment */}
-        <ambientLight intensity={0.9} />
+        <ambientLight intensity={0.92} />
 
-        {/* Key Light (Soft directional daylight) */}
+        {/* Key Light (Soft directional daylight sculpting lapel seams and shoulder lines) */}
         <directionalLight
           position={[4, 5, 4]}
-          intensity={1.1}
+          intensity={1.15}
           castShadow
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
         />
 
-        {/* Neutral Fill Light */}
-        <directionalLight position={[-4, 2, 2]} intensity={0.5} color="#FFFFFF" />
+        {/* Neutral Fill Light (Softens lateral shadows without flattening volume) */}
+        <directionalLight position={[-4, 2, 2]} intensity={0.55} color="#FFFFFF" />
 
-        {/* Rim / Silhouette Definition */}
-        <directionalLight position={[0, 3, -4]} intensity={0.35} color="#FFFFFF" />
+        {/* Studio Floor Bounce Light (Simulates warm studio floor reflection into under-drape) */}
+        <directionalLight position={[0, -3, 3]} intensity={0.25} color="#FFFBE6" />
+
+        {/* Rim / Silhouette Definition (Highlights collar edges and hem silhouettes) */}
+        <directionalLight position={[0, 3, -4]} intensity={0.4} color="#FFFFFF" />
 
         {/* Multi-Garment Runway Scene */}
         <React.Suspense fallback={null}>

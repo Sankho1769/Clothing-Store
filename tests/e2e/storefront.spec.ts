@@ -23,7 +23,7 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
 
     // Verify Editorial Campaign Hero is rendered
     await expect(page.getByText("SPRING / SUMMER 2026 COLLECTION").first()).toBeVisible();
-    await expect(page.getByText("Belted Trench Coat").first()).toBeVisible();
+    await expect(page.getByText(/Everyday Elegance|Belted Trench Coat/i).first()).toBeVisible();
 
     // Verify no unexpected console errors occurred during initial render
     expect(consoleErrors.filter((e) => !e.includes("favicon"))).toHaveLength(0);

@@ -35,10 +35,10 @@ const PERSPECTIVES: CraftsmanshipAngle[] = [
     tag: "INTERNAL ATELIER FINISH",
     headline: "Deliberate Color-Blocked Interior Seam Architecture",
     description:
-      "Every interior seam is bound with signature Lemon Yellow cotton piping. A discrete mark of atelier craftsmanship visible only to the wearer.",
+      "Every interior seam is bound with signature Lemon Yellow cotton piping. A clean interior finish designed for longevity.",
     image: "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=1200&q=85",
     macroZoom: "https://images.unsplash.com/photo-1605518216938-7c31b7b14ad0?auto=format&fit=crop&w=1200&q=85",
-    details: ["Hand-Finished Seam Bindings", "Signature Lemon Accent Detailing", "Reinforced Stress Points"],
+    details: ["Clean Bound Seam Finishes", "Signature Lemon Accent Detailing", "Reinforced Stress Points"],
   },
   {
     id: "textile",

@@ -102,7 +102,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
               >
                 <Link
                   href={link.href}
-                  className={`text-[12px] font-bold tracking-widest transition-colors py-2 flex items-center gap-1 ${
+                  className={`text-[12px] font-bold tracking-widest whitespace-nowrap transition-colors py-2 flex items-center gap-1 ${
                     link.isHighlight
                       ? "text-brand-black px-2.5 py-1 bg-brand-lemon border border-brand-lemon hover:bg-brand-pink hover:text-white hover:border-brand-pink transition-all shadow-subtle"
                       : isActive
@@ -110,7 +110,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                       : "text-brand-black hover:text-brand-pink"
                   }`}
                 >
-                  <span>{link.label}</span>
+                  <span className="whitespace-nowrap">{link.label}</span>
                   {link.hasMega && <ChevronDown size={12} className="opacity-70" />}
                 </Link>
 
@@ -131,7 +131,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
             aria-label="Search catalogue (Ctrl+K or Cmd+K)"
           >
             <Search size={15} className="text-brand-black" />
-            <span className="hidden md:inline text-[11px] uppercase tracking-wider">Search</span>
+            <span className="hidden md:inline text-[11px] uppercase tracking-wider whitespace-nowrap">Search</span>
             <kbd className="hidden md:inline text-[9px] text-brand-muted border border-neutral-300 rounded px-1 bg-white font-mono">⌘K</kbd>
           </button>
 
@@ -305,7 +305,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full py-3 bg-brand-lemon text-brand-black text-center font-bold text-xs uppercase tracking-widest block border border-brand-lemon shadow-subtle"
               >
-                SHOP ALL PIECES (96) →
+                SHOP ALL PIECES (36) →
               </Link>
 
               {/* Navigation Links */}
