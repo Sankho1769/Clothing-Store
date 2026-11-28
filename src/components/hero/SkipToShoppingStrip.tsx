@@ -7,9 +7,19 @@ import { ArrowDown, Sparkles, ShoppingBag } from "lucide-react";
 export function SkipToShoppingStrip() {
   const scrollToStore = (e: React.MouseEvent) => {
     e.preventDefault();
-    const el = document.getElementById("storefront-content");
+    const el = document.getElementById("storefront-content") || document.getElementById("shop-by-department");
     if (el) {
-      el.scrollIntoView({ behavior: "auto", block: "start" });
+      if (typeof window !== "undefined" && (window as any).__lenis) {
+        (window as any).__lenis.scrollTo(el, { offset: -80 });
+      } else {
+        const headerOffset = 80;
+        const elementPosition = el.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.scrollY - headerOffset;
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: "smooth",
+        });
+      }
     }
   };
 

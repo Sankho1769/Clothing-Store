@@ -65,7 +65,7 @@ export function BagDrawer() {
         </div>
 
         {/* Items List */}
-        <div className="flex-1 overflow-y-auto p-6 divide-y divide-brand-border">
+        <div className="flex-1 overflow-y-auto p-6 divide-y divide-brand-border" data-lenis-prevent>
           {items.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center text-xs text-brand-muted py-12">
               <span className="font-serif text-3xl font-bold text-neutral-300 mb-2">Empty Bag</span>

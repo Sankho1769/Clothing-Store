@@ -24,7 +24,7 @@ export function MarketSelectorModal() {
         </div>
 
         {/* Region Grid */}
-        <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+        <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1" data-lenis-prevent>
           {REGIONS.map((region) => {
             const isSelected = region.code === currentRegion.code;
             return (

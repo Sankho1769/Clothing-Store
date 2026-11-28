@@ -68,6 +68,7 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
       onClick={onClose}
     >
       <div
+        data-lenis-prevent
         className="relative w-full max-w-4xl bg-white shadow-2xl border border-brand-border overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >

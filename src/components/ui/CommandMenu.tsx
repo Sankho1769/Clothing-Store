@@ -172,7 +172,7 @@ export function CommandMenu({ isOpen, onClose }: CommandMenuProps) {
 
         {/* Search Results List */}
         {results.length > 0 && (
-          <div className="max-h-96 overflow-y-auto divide-y divide-brand-border">
+          <div className="max-h-96 overflow-y-auto divide-y divide-brand-border" data-lenis-prevent>
             {results.map((product, idx) => (
               <Link
                 key={product.id}

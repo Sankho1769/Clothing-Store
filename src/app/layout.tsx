@@ -8,6 +8,7 @@ import { BagDrawer } from "@/components/cart/BagDrawer";
 import { UndoToast } from "@/components/ui/UndoToast";
 import { MarketSelectorModal } from "@/components/ui/MarketSelectorModal";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
+import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -45,16 +46,18 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${playfair.variable} ${inter.variable} overflow-x-clip`}>
       <body className="min-h-screen bg-white text-brand-black antialiased font-sans flex flex-col selection:bg-brand-softPink selection:text-brand-black overflow-x-clip">
-        <PwaRegister />
-        <AnnouncementBar />
-        <NavbarWrapper />
-        
-        <main className="flex-1 w-full">{children}</main>
-        
-        <Footer />
-        <BagDrawer />
-        <UndoToast />
-        <MarketSelectorModal />
+        <SmoothScrollProvider>
+          <PwaRegister />
+          <AnnouncementBar />
+          <NavbarWrapper />
+          
+          <main className="flex-1 w-full">{children}</main>
+          
+          <Footer />
+          <BagDrawer />
+          <UndoToast />
+          <MarketSelectorModal />
+        </SmoothScrollProvider>
       </body>
     </html>
   );

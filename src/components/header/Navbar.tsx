@@ -47,9 +47,10 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 15);
+      const scrolled = window.scrollY > 15;
+      setIsScrolled((prev) => (prev !== scrolled ? scrolled : prev));
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -127,7 +128,7 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
 
   return (
     <header
-      className={`sticky top-0 z-40 bg-white transition-all duration-200 border-b border-brand-border ${
+      className={`sticky top-0 z-40 bg-white transition-shadow duration-200 border-b border-brand-border ${
         isScrolled ? "shadow-subtle" : ""
       }`}
     >

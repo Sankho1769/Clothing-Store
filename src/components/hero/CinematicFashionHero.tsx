@@ -44,7 +44,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-01-partywear.webp",
     imageAlt: "Women's Partywear Mulberry Silk Evening Gown",
     envImage: "/campaigns/environments/env-01-partywear.webp",
-    envOverlay: "bg-gradient-to-t from-[#14020a]/35 via-black/10 to-[#0c0106]/20 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#14020a]/35 via-black/10 to-[#0c0106]/20",
     ctaText: "Shop Partywear",
     ctaHref: "/shop?category=dresses&department=women",
     theme: "Disco and evening theme",
@@ -66,7 +66,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-02-formalwear.webp",
     imageAlt: "Men's Formalwear Burgundy Three-Piece Tuxedo",
     envImage: "/campaigns/environments/env-02-formalwear.webp",
-    envOverlay: "bg-gradient-to-t from-[#060b14]/35 via-black/10 to-[#02050e]/20 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#060b14]/35 via-black/10 to-[#02050e]/20",
     ctaText: "Shop Formalwear",
     ctaHref: "/shop?category=tailoring&department=men",
     theme: "Sophisticated evening lounge",
@@ -88,7 +88,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-03-activewear.webp",
     imageAlt: "Women's Activewear Athletic Set Model",
     envImage: "/campaigns/environments/env-03-activewear.webp",
-    envOverlay: "bg-gradient-to-t from-[#0a101f]/30 via-black/10 to-[#070b16]/20 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#0a101f]/30 via-black/10 to-[#070b16]/20",
     ctaText: "Shop Activewear",
     ctaHref: "/shop?category=outerwear&department=women",
     theme: "Modern fitness studio",
@@ -110,7 +110,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-04-streetwear.webp",
     imageAlt: "Men's Streetwear Cargo Outfit Model",
     envImage: "/campaigns/environments/env-04-streetwear.webp",
-    envOverlay: "bg-gradient-to-t from-[#08080a]/35 via-black/10 to-[#050506]/20 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#08080a]/35 via-black/10 to-[#050506]/20",
     ctaText: "Shop Streetwear",
     ctaHref: "/shop?category=outerwear&department=men",
     theme: "Contemporary urban street",
@@ -132,7 +132,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-05-womens-formal.webp",
     imageAlt: "Women's Formalwear Plum Blazer Pantsuit Model",
     envImage: "/campaigns/environments/env-05-womens-formal.webp",
-    envOverlay: "bg-gradient-to-t from-[#0d0517]/35 via-black/10 to-[#07020d]/20 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#0d0517]/35 via-black/10 to-[#07020d]/20",
     ctaText: "Shop Tailoring",
     ctaHref: "/shop?category=tailoring&department=women",
     theme: "Refined architectural executive office",
@@ -154,7 +154,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-06-winterwear.webp",
     imageAlt: "Winterwear Hooded Parka Model",
     envImage: "/campaigns/environments/env-06-winterwear.webp",
-    envOverlay: "bg-gradient-to-t from-[#060e1d]/30 via-black/10 to-[#040812]/20 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#060e1d]/30 via-black/10 to-[#040812]/20",
     ctaText: "Shop Winterwear",
     ctaHref: "/shop?category=outerwear",
     theme: "Atmospheric alpine winter landscape",
@@ -176,7 +176,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-07-kids.webp",
     imageAlt: "The Kids Edit Coordinated Navy and Yellow Winter Outfits",
     envImage: "/campaigns/environments/env-07-kids.webp",
-    envOverlay: "bg-gradient-to-t from-[#0b1329]/25 via-transparent to-[#0f172a]/15 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#0b1329]/25 via-transparent to-[#0f172a]/15",
     ctaText: "Shop Kids",
     ctaHref: "/kids",
     theme: "Modern playful adventure playground",
@@ -201,13 +201,15 @@ export function CinematicFashionHero() {
     return () => window.removeEventListener("resize", updateSize);
   }, []);
 
-  // Preload all 7 high-res campaign models and environments immediately
+  // Preload and decode all 7 high-res campaign models and environments into GPU memory immediately
   useEffect(() => {
     SEVEN_CAMPAIGNS.forEach((c) => {
       const imgModel = new Image();
       imgModel.src = c.imageSrc;
+      imgModel.decode?.().catch(() => {});
       const imgEnv = new Image();
       imgEnv.src = c.envImage;
+      imgEnv.decode?.().catch(() => {});
     });
   }, []);
 
@@ -227,15 +229,18 @@ export function CinematicFashionHero() {
   });
 
   // Active Stage Index updates precisely at transition midpoints (u = 0.50)
+  // Guarded to eliminate per-frame state re-renders (only updates when index changes)
   // T0 mid: 0.1130 | T1 mid: 0.2660 | T2 mid: 0.4200 | T3 mid: 0.5730 | T4 mid: 0.7260 | T5 mid: 0.8800
   useMotionValueEvent(scrollYProgress, "change", (p) => {
-    if (p < 0.1130) setActiveStageIndex(0);
-    else if (p < 0.2660) setActiveStageIndex(1);
-    else if (p < 0.4200) setActiveStageIndex(2);
-    else if (p < 0.5730) setActiveStageIndex(3);
-    else if (p < 0.7260) setActiveStageIndex(4);
-    else if (p < 0.8800) setActiveStageIndex(5);
-    else setActiveStageIndex(6);
+    let nextIdx = 0;
+    if (p < 0.1130) nextIdx = 0;
+    else if (p < 0.2660) nextIdx = 1;
+    else if (p < 0.4200) nextIdx = 2;
+    else if (p < 0.5730) nextIdx = 3;
+    else if (p < 0.7260) nextIdx = 4;
+    else if (p < 0.8800) nextIdx = 5;
+    else nextIdx = 6;
+    setActiveStageIndex((prev) => (prev !== nextIdx ? nextIdx : prev));
   });
 
   // =========================================================================
@@ -514,19 +519,23 @@ export function CinematicFashionHero() {
   // Winterwear drifting snow opacity
   const winterSnowOpacity = useTransform(scrollYProgress, [0.74, 0.77, 0.83, 0.86], [0, 1, 1, 0]);
 
-  // Consolidate Shopping Bypass Control (Accounts for Sticky Header Height)
+  // Consolidate Shopping Bypass Control (Accounts for Sticky Header Height & Lenis Smooth Navigation)
   const skipToStorefront = () => {
     const target =
       document.getElementById("shop-by-department") ||
       document.getElementById("storefront-content");
     if (target) {
-      const headerOffset = 80;
-      const elementPosition = target.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.scrollY - headerOffset;
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: "auto",
-      });
+      if (typeof window !== "undefined" && (window as any).__lenis) {
+        (window as any).__lenis.scrollTo(target, { offset: -80 });
+      } else {
+        const headerOffset = 80;
+        const elementPosition = target.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.scrollY - headerOffset;
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+        });
+      }
     }
   };
 
@@ -568,6 +577,7 @@ export function CinematicFashionHero() {
                     alt={activeStage.imageAlt}
                     className="relative z-10 h-full w-auto max-h-[640px] object-contain object-bottom drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)]"
                     loading="eager"
+                    decoding="async"
                   />
                 </div>
               </div>
@@ -660,117 +670,121 @@ export function CinematicFashionHero() {
           {/* ================================================================= */}
           {/* 1. LAYERED ARCHITECTURAL ENVIRONMENTS (Continuous Crossfades)    */}
           {/* ================================================================= */}
-          {SEVEN_CAMPAIGNS.map((stage, idx) => (
-            <motion.div
-              key={`env-${stage.id}`}
-              style={{ opacity: envOpacities[idx] }}
-              className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden"
-            >
+          {SEVEN_CAMPAIGNS.map((stage, idx) => {
+            const isNearActive = Math.abs(activeStageIndex - idx) <= 1;
+            return (
               <motion.div
-                style={{ y: envParallax }}
-                className="absolute -inset-y-[10%] inset-x-0 w-full h-[120%]"
+                key={`env-${stage.id}`}
+                style={{ opacity: envOpacities[idx] }}
+                className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-hidden"
               >
-                <img
-                  src={stage.envImage}
-                  alt=""
-                  role="presentation"
-                  className="w-full h-full object-cover object-center filter brightness-[0.88] contrast-[1.02]"
-                  loading="eager"
-                />
-              </motion.div>
-              <div className={`absolute inset-0 ${stage.envOverlay}`} />
-
-              {/* Stage-Specific Art-Directed Atmospheric Effects */}
-              {stage.id === "partywear" && (
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-brand-pink/25 blur-3xl animate-pulse" style={{ animationDuration: '6s' }} />
-                  <div className="absolute bottom-1/3 right-1/4 w-96 h-96 rounded-full bg-amber-400/15 blur-2xl" />
-                  <span className="absolute top-24 left-1/3 w-2 h-2 rounded-full bg-amber-200/50 animate-ping" />
-                  <span className="absolute top-44 right-1/3 w-3 h-3 rounded-full bg-brand-pink/40 animate-pulse" />
-                  <span className="absolute bottom-32 left-1/2 w-2.5 h-2.5 rounded-full bg-amber-300/50 animate-pulse" />
-                </div>
-              )}
-
-              {stage.id === "mens-formal" && (
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute top-0 right-0 w-2/5 h-full bg-gradient-to-l from-amber-950/30 to-transparent" />
-                  <div className="absolute inset-0 opacity-15 bg-[repeating-linear-gradient(90deg,transparent,transparent_48px,#FFE51A_49px,#FFE51A_50px)]" />
-                  <div className="absolute top-1/3 right-1/4 w-[450px] h-[450px] rounded-full bg-amber-500/15 blur-3xl" />
-                </div>
-              )}
-
-              {stage.id === "activewear" && (
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute top-10 left-10 w-[550px] h-[550px] rounded-full bg-brand-pink/15 blur-3xl" />
-                  <div className="absolute bottom-10 right-10 w-[450px] h-[450px] rounded-full bg-brand-lemon/15 blur-3xl" />
-                  <div
-                    className="absolute inset-0 opacity-10 border-r border-b border-white"
-                    style={{
-                      backgroundSize: "140px 140px",
-                      backgroundImage:
-                        "linear-gradient(to right, rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.4) 1px, transparent 1px)",
-                    }}
-                  />
-                </div>
-              )}
-
-              {stage.id === "streetwear" && (
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute bottom-0 left-0 w-full h-2/3 bg-gradient-to-t from-black/80 via-neutral-900/40 to-transparent" />
-                  <div className="absolute top-1/4 right-1/4 w-[450px] h-[450px] rounded-full bg-brand-lemon/10 blur-3xl" />
-                  <div className="absolute inset-0 opacity-10 bg-[linear-gradient(45deg,#FFE51A_1px,transparent_1px)] bg-[size:48px_48px]" />
-                </div>
-              )}
-
-              {stage.id === "womens-formal" && (
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute top-0 left-1/4 w-1/2 h-full bg-gradient-to-r from-purple-900/20 via-transparent to-purple-900/20" />
-                  <div className="absolute bottom-1/4 left-1/3 w-[500px] h-[500px] rounded-full bg-purple-500/15 blur-3xl" />
-                  <div className="absolute top-1/2 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
-                </div>
-              )}
-
-              {stage.id === "winterwear" && (
                 <motion.div
-                  style={{ opacity: winterSnowOpacity }}
-                  className="absolute inset-0 pointer-events-none overflow-hidden"
+                  style={{ y: envParallax }}
+                  className="absolute -inset-y-[10%] inset-x-0 w-full h-[120%]"
                 >
-                  <div className="absolute inset-0 bg-gradient-to-b from-transparent via-sky-950/20 to-sky-950/40" />
-                  {[8, 20, 34, 48, 62, 76, 88, 96].map((leftPct, snowIdx) => (
-                    <span
-                      key={snowIdx}
-                      className="absolute w-1.5 h-1.5 bg-white/80 rounded-full blur-[0.5px] animate-pulse"
+                  <img
+                    src={stage.envImage}
+                    alt=""
+                    role="presentation"
+                    className="w-full h-full object-cover object-center filter brightness-[0.88] contrast-[1.02]"
+                    loading="eager"
+                    decoding="async"
+                  />
+                </motion.div>
+                <div className={`absolute inset-0 ${stage.envOverlay}`} />
+
+                {/* Stage-Specific Art-Directed Atmospheric Effects (Only rendered when near active campaign) */}
+                {isNearActive && stage.id === "partywear" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(244,63,145,0.25)_0%,transparent_70%)] animate-pulse" style={{ animationDuration: '6s' }} />
+                    <div className="absolute bottom-1/3 right-1/4 w-96 h-96 bg-[radial-gradient(circle,rgba(251,191,36,0.18)_0%,transparent_70%)]" />
+                    <span className="absolute top-24 left-1/3 w-2 h-2 rounded-full bg-amber-200/50 animate-ping" />
+                    <span className="absolute top-44 right-1/3 w-3 h-3 rounded-full bg-brand-pink/40 animate-pulse" />
+                    <span className="absolute bottom-32 left-1/2 w-2.5 h-2.5 rounded-full bg-amber-300/50 animate-pulse" />
+                  </div>
+                )}
+
+                {isNearActive && stage.id === "mens-formal" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute top-0 right-0 w-2/5 h-full bg-gradient-to-l from-amber-950/30 to-transparent" />
+                    <div className="absolute inset-0 opacity-15 bg-[repeating-linear-gradient(90deg,transparent,transparent_48px,#FFE51A_49px,#FFE51A_50px)]" />
+                    <div className="absolute top-1/3 right-1/4 w-[450px] h-[450px] bg-[radial-gradient(circle,rgba(245,158,11,0.18)_0%,transparent_70%)]" />
+                  </div>
+                )}
+
+                {isNearActive && stage.id === "activewear" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute top-10 left-10 w-[550px] h-[550px] bg-[radial-gradient(circle,rgba(244,63,145,0.18)_0%,transparent_70%)]" />
+                    <div className="absolute bottom-10 right-10 w-[450px] h-[450px] bg-[radial-gradient(circle,rgba(255,229,26,0.18)_0%,transparent_70%)]" />
+                    <div
+                      className="absolute inset-0 opacity-10 border-r border-b border-white"
                       style={{
-                        left: `${leftPct}%`,
-                        top: `${(snowIdx * 12) % 85}%`,
-                        animationDuration: `${3 + (snowIdx % 3)}s`,
+                        backgroundSize: "140px 140px",
+                        backgroundImage:
+                          "linear-gradient(to right, rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.4) 1px, transparent 1px)",
                       }}
                     />
-                  ))}
-                  <div className="absolute bottom-10 right-1/4 w-[500px] h-[500px] rounded-full bg-sky-400/15 blur-3xl" />
-                </motion.div>
-              )}
+                  </div>
+                )}
 
-              {stage.id === "kids-fashion" && (
-                <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute top-16 left-1/4 flex items-center gap-2 text-white/95 drop-shadow-sm animate-pulse" style={{ animationDuration: "4s" }}>
-                    <Cloud size={44} className="fill-white text-white/85" />
+                {isNearActive && stage.id === "streetwear" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute bottom-0 left-0 w-full h-2/3 bg-gradient-to-t from-black/80 via-neutral-900/40 to-transparent" />
+                    <div className="absolute top-1/4 right-1/4 w-[450px] h-[450px] bg-[radial-gradient(circle,rgba(255,229,26,0.15)_0%,transparent_70%)]" />
+                    <div className="absolute inset-0 opacity-10 bg-[linear-gradient(45deg,#FFE51A_1px,transparent_1px)] bg-[size:48px_48px]" />
                   </div>
-                  <div className="absolute top-28 right-1/4 flex items-center gap-2 text-white/90 drop-shadow-sm animate-pulse" style={{ animationDuration: "5s" }}>
-                    <Cloud size={52} className="fill-white text-white/85" />
+                )}
+
+                {isNearActive && stage.id === "womens-formal" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute top-0 left-1/4 w-1/2 h-full bg-gradient-to-r from-purple-900/20 via-transparent to-purple-900/20" />
+                    <div className="absolute bottom-1/4 left-1/3 w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(168,85,247,0.18)_0%,transparent_70%)]" />
+                    <div className="absolute top-1/2 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
                   </div>
-                  <div className="absolute top-1/3 left-1/3 w-3.5 h-3.5 rounded-full bg-brand-pink/60 animate-bounce" style={{ animationDuration: "2.5s" }} />
-                  <div className="absolute bottom-1/3 right-1/3 w-4 h-4 rounded-full bg-brand-lemon border-2 border-white shadow-subtle animate-bounce" style={{ animationDuration: "3s" }} />
-                  <div className="absolute top-1/2 right-1/5 text-brand-pink/70">
-                    <Sparkles size={24} />
+                )}
+
+                {isNearActive && stage.id === "winterwear" && (
+                  <motion.div
+                    style={{ opacity: winterSnowOpacity }}
+                    className="absolute inset-0 pointer-events-none overflow-hidden"
+                  >
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-sky-950/20 to-sky-950/40" />
+                    {[8, 20, 34, 48, 62, 76, 88, 96].map((leftPct, snowIdx) => (
+                      <span
+                        key={snowIdx}
+                        className="absolute w-1.5 h-1.5 bg-white/80 rounded-full animate-pulse"
+                        style={{
+                          left: `${leftPct}%`,
+                          top: `${(snowIdx * 12) % 85}%`,
+                          animationDuration: `${3 + (snowIdx % 3)}s`,
+                        }}
+                      />
+                    ))}
+                    <div className="absolute bottom-10 right-1/4 w-[500px] h-[500px] bg-[radial-gradient(circle,rgba(56,189,248,0.18)_0%,transparent_70%)]" />
+                  </motion.div>
+                )}
+
+                {isNearActive && stage.id === "kids-fashion" && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="absolute top-16 left-1/4 flex items-center gap-2 text-white/95 drop-shadow-sm animate-pulse" style={{ animationDuration: "4s" }}>
+                      <Cloud size={44} className="fill-white text-white/85" />
+                    </div>
+                    <div className="absolute top-28 right-1/4 flex items-center gap-2 text-white/90 drop-shadow-sm animate-pulse" style={{ animationDuration: "5s" }}>
+                      <Cloud size={52} className="fill-white text-white/85" />
+                    </div>
+                    <div className="absolute top-1/3 left-1/3 w-3.5 h-3.5 rounded-full bg-brand-pink/60 animate-bounce" style={{ animationDuration: "2.5s" }} />
+                    <div className="absolute bottom-1/3 right-1/3 w-4 h-4 rounded-full bg-brand-lemon border-2 border-white shadow-subtle animate-bounce" style={{ animationDuration: "3s" }} />
+                    <div className="absolute top-1/2 right-1/5 text-brand-pink/70">
+                      <Sparkles size={24} />
+                    </div>
+                    <div className="absolute bottom-28 left-1/5 text-amber-400">
+                      <Star size={22} className="fill-amber-300" />
+                    </div>
                   </div>
-                  <div className="absolute bottom-28 left-1/5 text-amber-400">
-                    <Star size={22} className="fill-amber-300" />
-                  </div>
-                </div>
-              )}
-            </motion.div>
-          ))}
+                )}
+              </motion.div>
+            );
+          })}
 
           {/* ================================================================= */}
           {/* 2. CHOREOGRAPHED FASHION MODEL TURNTABLE (85-95% Safe Framing)    */}
@@ -790,10 +804,9 @@ export function CinematicFashionHero() {
                     rotateY: modelRotTransforms[idx],
                     rotateZ: modelZBankTransforms[idx],
                     scale: modelScaleTransforms[idx],
-                    filter: modelBlurTransforms[idx],
                     transformStyle: "preserve-3d",
                   }}
-                  className="absolute inset-y-0 flex flex-col items-center justify-end select-none"
+                  className="absolute inset-y-0 flex flex-col items-center justify-end select-none will-change-transform"
                 >
                   {/* Realistic Ground Contact Shadows */}
                   {isKids ? (
@@ -812,7 +825,7 @@ export function CinematicFashionHero() {
                   <img
                     src={stage.imageSrc}
                     alt={stage.imageAlt}
-                    className={`relative z-10 w-auto object-contain object-bottom drop-shadow-[0_25px_40px_rgba(0,0,0,0.7)] select-none pointer-events-none ${
+                    className={`relative z-10 w-auto object-contain object-bottom select-none pointer-events-none ${
                       isKids
                         ? "h-[88%] sm:h-[91%] lg:h-[94%] max-w-[95vw] sm:max-w-[66vw] lg:max-w-[58vw] xl:max-w-[54vw]"
                         : isWinter
@@ -820,6 +833,7 @@ export function CinematicFashionHero() {
                         : "h-[91%] sm:h-[94%] lg:h-[96%] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[46vw]"
                     }`}
                     loading="eager"
+                    decoding="async"
                   />
                 </motion.div>
               );
