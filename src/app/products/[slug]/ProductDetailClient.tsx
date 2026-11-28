@@ -84,9 +84,13 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
           <div className="lg:col-span-7 space-y-4">
             <div className="relative w-full aspect-[4/5] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border group">
               <img
-                src={product.images[activeImageIndex] || product.images[0]}
+                src={product.images[activeImageIndex] || product.images[0] || "/images/product-placeholder.svg"}
                 alt={`${product.title} - ${selectedColor.name}`}
                 className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                decoding="async"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = "/images/product-placeholder.svg";
+                }}
               />
 
               {/* Angle & Perspective Badge */}
@@ -168,12 +172,15 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 <span className="text-brand-muted font-medium">{selectedColor.name}</span>
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                {product.colors.map((color) => {
+                {product.colors.map((color, idx) => {
                   const isSelected = selectedColor.name === color.name;
                   return (
                     <button
                       key={color.name}
-                      onClick={() => setSelectedColor(color)}
+                      onClick={() => {
+                        setSelectedColor(color);
+                        setActiveImageIndex(idx % product.images.length);
+                      }}
                       className={`min-h-[44px] min-w-[44px] p-1 flex items-center justify-center rounded-full transition-transform focus-visible:ring-2 focus-visible:ring-brand-pink outline-none`}
                       aria-label={`Select colorway ${color.name}`}
                     >
@@ -218,7 +225,6 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                           ? "bg-brand-black text-white border-brand-black shadow-subtle"
                           : "bg-white text-brand-black border-brand-border hover:border-black"
                       }`}
-                      aria-label={`Select size ${size}`}
                     >
                       {size}
                     </button>

@@ -19,11 +19,33 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const [selectedColor, setSelectedColor] = useState(product.colors[0] || { name: "Default", hex: "#111" });
   const [showQuickAddSizes, setShowQuickAddSizes] = useState(false);
   const [addedAnimation, setAddedAnimation] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   const { toggleWishlist, isInWishlist } = useWishlistStore();
   const { currentRegion } = useMarketStore();
   const addItem = useCartStore((s) => s.addItem);
   const inWishlist = isInWishlist(product.id);
+
+  // Synchronize displayed image with selected colour variant index
+  const colorIndex = Math.max(
+    0,
+    product.colors.findIndex((c) => c.name === selectedColor.name)
+  );
+  const baseImage =
+    product.images[colorIndex % product.images.length] ||
+    product.images[0] ||
+    "/images/product-placeholder.svg";
+  const hoverImage =
+    product.images[(colorIndex + 1) % product.images.length] ||
+    product.images[1] ||
+    baseImage;
+
+  const displayImage = imageError
+    ? "/images/product-placeholder.svg"
+    : isHovered
+    ? hoverImage
+    : baseImage;
 
   const formattedPrice = CommerceService.formatPrice(product.basePriceUSD, currentRegion);
 
@@ -35,7 +57,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
       productId: product.id,
       productSlug: product.slug,
       productTitle: product.title,
-      productImage: product.images[0],
+      productImage: displayImage,
       variantId: `${product.id}-${size}-${selectedColor.name}`,
       size,
       colorName: selectedColor.name,
@@ -61,11 +83,20 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
         }}
       >
         <Link href={`/products/${product.slug}`} className="block w-full h-full focus:outline-none">
+          {/* Subtle Skeleton Placeholder while image is decoding */}
+          {!imageLoaded && !imageError && (
+            <div className="absolute inset-0 bg-neutral-100 animate-pulse" />
+          )}
           <img
-            src={isHovered && product.images[1] ? product.images[1] : product.images[0]}
-            alt={product.title}
-            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            src={displayImage}
+            alt={`${product.title} - ${selectedColor.name}`}
+            className={`w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 ${
+              imageLoaded || imageError ? "opacity-100" : "opacity-0"
+            }`}
             loading="lazy"
+            decoding="async"
+            onLoad={() => setImageLoaded(true)}
+            onError={() => setImageError(true)}
           />
         </Link>
 
@@ -183,7 +214,10 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
             {product.colors.map((color) => (
               <button
                 key={color.name}
-                onClick={() => setSelectedColor(color)}
+                onClick={() => {
+                  setSelectedColor(color);
+                  setImageLoaded(true);
+                }}
                 className="p-1.5 min-h-[32px] min-w-[32px] flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink rounded-full outline-none"
                 aria-label={`Select colorway ${color.name}`}
               >

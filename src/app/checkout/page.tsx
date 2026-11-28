@@ -98,8 +98,9 @@ export default function CheckoutPage() {
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-brand-black mb-1">Email Address</label>
+                    <label htmlFor="email" className="block text-xs font-semibold text-brand-black mb-1">Email Address</label>
                     <input
+                      id="email"
                       type="email"
                       required
                       value={email}
@@ -109,8 +110,9 @@ export default function CheckoutPage() {
                     <p className="text-[10px] text-neutral-400 mt-1">Receipt & tracking updates.</p>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-brand-black mb-1">Mobile / Phone Number</label>
+                    <label htmlFor="phone" className="block text-xs font-semibold text-brand-black mb-1">Mobile / Phone Number</label>
                     <input
+                      id="phone"
                       type="tel"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
@@ -132,8 +134,9 @@ export default function CheckoutPage() {
                 </h3>
                 <div className="grid grid-cols-2 gap-4 mb-4">
                   <div>
-                    <label className="block text-xs font-semibold text-brand-black mb-1">First Name</label>
+                    <label htmlFor="firstName" className="block text-xs font-semibold text-brand-black mb-1">First Name</label>
                     <input
+                      id="firstName"
                       type="text"
                       required
                       value={firstName}
@@ -142,8 +145,9 @@ export default function CheckoutPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-brand-black mb-1">Last Name</label>
+                    <label htmlFor="lastName" className="block text-xs font-semibold text-brand-black mb-1">Last Name</label>
                     <input
+                      id="lastName"
                       type="text"
                       required
                       value={lastName}
@@ -154,8 +158,9 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="mb-4">
-                  <label className="block text-xs font-semibold text-brand-black mb-1">Street Address</label>
+                  <label htmlFor="address" className="block text-xs font-semibold text-brand-black mb-1">Street Address</label>
                   <input
+                    id="address"
                     type="text"
                     required
                     value={address}
@@ -166,8 +171,9 @@ export default function CheckoutPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-brand-black mb-1">City</label>
+                    <label htmlFor="city" className="block text-xs font-semibold text-brand-black mb-1">City</label>
                     <input
+                      id="city"
                       type="text"
                       required
                       value={city}
@@ -176,8 +182,9 @@ export default function CheckoutPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-brand-black mb-1">Postal Code</label>
+                    <label htmlFor="postalCode" className="block text-xs font-semibold text-brand-black mb-1">Postal Code</label>
                     <input
+                      id="postalCode"
                       type="text"
                       required
                       value={postalCode}

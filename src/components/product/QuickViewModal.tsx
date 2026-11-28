@@ -86,9 +86,13 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
           <div className="relative bg-neutral-100 flex flex-col justify-between p-4 sm:p-6 border-b md:border-b-0 md:border-r border-brand-border">
             <div className="relative aspect-[3/4] w-full overflow-hidden bg-white border border-brand-border">
               <img
-                src={product.images[activeImageIndex] || product.images[0]}
+                src={product.images[activeImageIndex] || product.images[0] || "/images/product-placeholder.svg"}
                 alt={product.title}
                 className="w-full h-full object-cover"
+                decoding="async"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src = "/images/product-placeholder.svg";
+                }}
               />
               <span className="absolute top-3 left-3 bg-brand-black text-white text-[9px] font-bold px-2 py-1 uppercase tracking-wider">
                 {product.department}
@@ -146,10 +150,13 @@ export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps
                   <span className="text-brand-muted">{selectedColor.name}</span>
                 </div>
                 <div className="flex gap-1.5 flex-wrap">
-                  {product.colors.map((c) => (
+                  {product.colors.map((c, idx) => (
                     <button
                       key={c.name}
-                      onClick={() => setSelectedColor(c)}
+                      onClick={() => {
+                        setSelectedColor(c);
+                        setActiveImageIndex(idx % product.images.length);
+                      }}
                       className="min-h-[44px] min-w-[44px] p-2 flex items-center justify-center focus-visible:ring-2 focus-visible:ring-brand-pink outline-none"
                       aria-label={`Select color ${c.name}`}
                     >
