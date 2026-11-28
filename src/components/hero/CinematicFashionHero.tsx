@@ -42,7 +42,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-01-partywear.webp",
     imageAlt: "Women's Partywear Mulberry Silk Evening Gown",
     envImage: "/campaigns/environments/env-01-partywear.webp",
-    envOverlay: "bg-gradient-to-t from-[#14020a]/50 via-[#220613]/25 to-[#0c0106]/40 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#14020a]/35 via-black/10 to-[#0c0106]/20 backdrop-blur-[0.5px]",
     ctaText: "Shop Partywear",
     ctaHref: "/shop?category=dresses&department=women",
     theme: "Disco and evening theme",
@@ -63,7 +63,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-02-formalwear.webp",
     imageAlt: "Men's Formalwear Burgundy Three-Piece Tuxedo",
     envImage: "/campaigns/environments/env-02-formalwear.webp",
-    envOverlay: "bg-gradient-to-t from-[#060b14]/50 via-[#0c1322]/25 to-[#02050e]/40 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#060b14]/35 via-black/10 to-[#02050e]/20 backdrop-blur-[0.5px]",
     ctaText: "Shop Formalwear",
     ctaHref: "/shop?category=tailoring&department=men",
     theme: "Sophisticated evening lounge",
@@ -84,7 +84,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-03-activewear.webp",
     imageAlt: "Women's Activewear Athletic Set Model",
     envImage: "/campaigns/environments/env-03-activewear.webp",
-    envOverlay: "bg-gradient-to-t from-[#0a101f]/45 via-[#131d31]/20 to-[#070b16]/35 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#0a101f]/30 via-black/10 to-[#070b16]/20 backdrop-blur-[0.5px]",
     ctaText: "Shop Activewear",
     ctaHref: "/shop?category=outerwear&department=women",
     theme: "Modern fitness studio",
@@ -105,7 +105,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-04-streetwear.webp",
     imageAlt: "Men's Streetwear Cargo Outfit Model",
     envImage: "/campaigns/environments/env-04-streetwear.webp",
-    envOverlay: "bg-gradient-to-t from-[#08080a]/50 via-[#121215]/25 to-[#050506]/40 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#08080a]/35 via-black/10 to-[#050506]/20 backdrop-blur-[0.5px]",
     ctaText: "Shop Streetwear",
     ctaHref: "/shop?category=outerwear&department=men",
     theme: "Contemporary urban street",
@@ -126,7 +126,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-05-womens-formal.webp",
     imageAlt: "Women's Formalwear Plum Blazer Pantsuit Model",
     envImage: "/campaigns/environments/env-05-womens-formal.webp",
-    envOverlay: "bg-gradient-to-t from-[#0d0517]/50 via-[#1a0a2e]/25 to-[#07020d]/40 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#0d0517]/35 via-black/10 to-[#07020d]/20 backdrop-blur-[0.5px]",
     ctaText: "Shop Tailoring",
     ctaHref: "/shop?category=tailoring&department=women",
     theme: "Refined architectural executive office",
@@ -147,7 +147,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-06-winterwear.webp",
     imageAlt: "Winterwear Hooded Parka Model",
     envImage: "/campaigns/environments/env-06-winterwear.webp",
-    envOverlay: "bg-gradient-to-t from-[#060e1d]/45 via-[#0e1c33]/20 to-[#040812]/35 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#060e1d]/30 via-black/10 to-[#040812]/20 backdrop-blur-[0.5px]",
     ctaText: "Shop Winterwear",
     ctaHref: "/shop?category=outerwear",
     theme: "Atmospheric alpine winter landscape",
@@ -168,7 +168,7 @@ export const SEVEN_CAMPAIGNS: CinematicCampaign[] = [
     imageSrc: "/campaigns/campaign-07-kids.webp",
     imageAlt: "The Kids Edit Coordinated Navy and Yellow Winter Outfits",
     envImage: "/campaigns/environments/env-07-kids.webp",
-    envOverlay: "bg-gradient-to-t from-[#0b1329]/40 via-[#1e293b]/20 to-[#0f172a]/30 backdrop-blur-[0.5px]",
+    envOverlay: "bg-gradient-to-t from-[#0b1329]/25 via-transparent to-[#0f172a]/15 backdrop-blur-[0.5px]",
     ctaText: "Shop Kids",
     ctaHref: "/kids",
     theme: "Modern playful adventure playground",
@@ -314,44 +314,74 @@ export function CinematicFashionHero() {
   );
   const modelXTransforms = [mX0, mX1, mX2, mX3, mX4, mX5, mX6];
 
-  // 4. MODEL ROTATE-Y PERSPECTIVE SPIN (Restrained 28deg Max Spin to Preserve Volume & Realism)
-  // Phase B: -4deg anticipation -> Phase C: turn to -28deg at center hand-off -> Phase E: untwist to 0deg
+  // 4. MODEL ROTATE-Y PERSPECTIVE SPIN (Dynamic 42deg Spin for Clearly Visible Runway Rotation)
+  // Phase B: -6deg anticipation -> Phase C: dynamic turn to -42deg at center hand-off -> Phase E: untwist to 0deg
   const mRot0 = useTransform(
     scrollYProgress,
     [0.00, 0.0700, 0.0865, 0.1030, 0.1250],
-    [0, 0, 0, -4, -28]
+    [0, 0, 0, 6, -42]
   );
   const mRot1 = useTransform(
     scrollYProgress,
     [0.1250, 0.1580, 0.1690, 0.2300, 0.2465, 0.2630, 0.2850],
-    [28, 0, 0, 0, 0, 4, 28]
+    [42, 0, 0, 0, 0, -6, 42]
   );
   const mRot2 = useTransform(
     scrollYProgress,
     [0.2850, 0.3180, 0.3290, 0.3900, 0.4065, 0.4230, 0.4450],
-    [-28, 0, 0, 0, 0, -4, -28]
+    [-42, 0, 0, 0, 0, 6, -42]
   );
   const mRot3 = useTransform(
     scrollYProgress,
     [0.4450, 0.4780, 0.4890, 0.5500, 0.5665, 0.5830, 0.6050],
-    [28, 0, 0, 0, 0, 4, 28]
+    [42, 0, 0, 0, 0, -6, 42]
   );
   const mRot4 = useTransform(
     scrollYProgress,
     [0.6050, 0.6380, 0.6490, 0.7100, 0.7265, 0.7430, 0.7650],
-    [-28, 0, 0, 0, 0, -4, -28]
+    [-42, 0, 0, 0, 0, 6, -42]
   );
   const mRot5 = useTransform(
     scrollYProgress,
     [0.7650, 0.7980, 0.8090, 0.8700, 0.8865, 0.9030, 0.9250],
-    [28, 0, 0, 0, 0, 4, 28]
+    [42, 0, 0, 0, 0, -6, 42]
   );
   const mRot6 = useTransform(
     scrollYProgress,
     [0.9250, 0.9580, 0.9690, 1.00],
-    [-28, 0, 0, 0]
+    [-42, 0, 0, 0]
   );
   const modelRotTransforms = [mRot0, mRot1, mRot2, mRot3, mRot4, mRot5, mRot6];
+
+  // 4.5. MODEL ROTATE-Z BANKING (Kinetic 3D Banking into Runway Travel Path)
+  const mZ0 = useTransform(scrollYProgress, [0.00, 0.0865, 0.1030, 0.1250], [0, 0, 1.5, -2.8]);
+  const mZ1 = useTransform(
+    scrollYProgress,
+    [0.1250, 0.1580, 0.2465, 0.2630, 0.2850],
+    [2.8, 0, 0, -1.5, 2.8]
+  );
+  const mZ2 = useTransform(
+    scrollYProgress,
+    [0.2850, 0.3180, 0.4065, 0.4230, 0.4450],
+    [-2.8, 0, 0, 1.5, -2.8]
+  );
+  const mZ3 = useTransform(
+    scrollYProgress,
+    [0.4450, 0.4780, 0.5665, 0.5830, 0.6050],
+    [2.8, 0, 0, -1.5, 2.8]
+  );
+  const mZ4 = useTransform(
+    scrollYProgress,
+    [0.6050, 0.6380, 0.7265, 0.7430, 0.7650],
+    [-2.8, 0, 0, 1.5, -2.8]
+  );
+  const mZ5 = useTransform(
+    scrollYProgress,
+    [0.7650, 0.7980, 0.8865, 0.9030, 0.9250],
+    [2.8, 0, 0, -1.5, 2.8]
+  );
+  const mZ6 = useTransform(scrollYProgress, [0.9250, 0.9580, 1.00], [-2.8, 0, 0]);
+  const modelZBankTransforms = [mZ0, mZ1, mZ2, mZ3, mZ4, mZ5, mZ6];
 
   // 5. MODEL VERTICAL ARC PATH (Kinetic Arc Path during center travel: Y = -28px lift)
   const mY0 = useTransform(
@@ -391,34 +421,34 @@ export function CinematicFashionHero() {
   );
   const modelYArcTransforms = [mY0, mY1, mY2, mY3, mY4, mY5, mY6];
 
-  // 6. MODEL SCALE (True Volume Preservation: 1.0 -> 0.97 subtly at turn midpoint)
-  const mScale0 = useTransform(scrollYProgress, [0.00, 0.0700, 0.1030, 0.1250], [1, 1, 0.99, 0.97]);
+  // 6. MODEL SCALE (True Volume Preservation: 1.0 -> 0.96 at 42deg profile)
+  const mScale0 = useTransform(scrollYProgress, [0.00, 0.0700, 0.1030, 0.1250], [1, 1, 0.99, 0.96]);
   const mScale1 = useTransform(
     scrollYProgress,
     [0.1250, 0.1580, 0.2300, 0.2630, 0.2850],
-    [0.97, 1.0, 1.0, 0.99, 0.97]
+    [0.96, 1.0, 1.0, 0.99, 0.96]
   );
   const mScale2 = useTransform(
     scrollYProgress,
     [0.2850, 0.3180, 0.3900, 0.4230, 0.4450],
-    [0.97, 1.0, 1.0, 0.99, 0.97]
+    [0.96, 1.0, 1.0, 0.99, 0.96]
   );
   const mScale3 = useTransform(
     scrollYProgress,
     [0.4450, 0.4780, 0.5500, 0.5830, 0.6050],
-    [0.97, 1.0, 1.0, 0.99, 0.97]
+    [0.96, 1.0, 1.0, 0.99, 0.96]
   );
   const mScale4 = useTransform(
     scrollYProgress,
     [0.6050, 0.6380, 0.7100, 0.7430, 0.7650],
-    [0.97, 1.0, 1.0, 0.99, 0.97]
+    [0.96, 1.0, 1.0, 0.99, 0.96]
   );
   const mScale5 = useTransform(
     scrollYProgress,
     [0.7650, 0.7980, 0.8700, 0.9030, 0.9250],
-    [0.97, 1.0, 1.0, 0.99, 0.97]
+    [0.96, 1.0, 1.0, 0.99, 0.96]
   );
-  const mScale6 = useTransform(scrollYProgress, [0.9250, 0.9580, 1.00], [0.97, 1.0, 1.0]);
+  const mScale6 = useTransform(scrollYProgress, [0.9250, 0.9580, 1.00], [0.96, 1.0, 1.0]);
   const modelScaleTransforms = [mScale0, mScale1, mScale2, mScale3, mScale4, mScale5, mScale6];
 
   // 6.5. MOTION BLUR TRANSFORMS (Conceals Asset Replacement at Central Hand-off with Organic Shutter)
@@ -704,24 +734,6 @@ export function CinematicFashionHero() {
 
               {stage.id === "kids-fashion" && (
                 <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                  <div className="absolute top-10 left-10 w-[500px] h-[500px] rounded-full bg-brand-lemon/35 blur-3xl" />
-                  <div className="absolute bottom-10 right-10 w-[500px] h-[500px] rounded-full bg-brand-softPink/60 blur-3xl" />
-                  <svg
-                    className="absolute bottom-0 left-0 w-full h-56 opacity-30"
-                    viewBox="0 0 1440 240"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M0 240C180 140 320 200 480 160C640 120 760 210 960 170C1160 130 1320 220 1440 180V240H0Z"
-                      fill="#FFE51A"
-                    />
-                    <path
-                      d="M0 240C240 180 420 230 680 190C920 150 1180 220 1440 200V240H0Z"
-                      fill="#1E3A8A"
-                      fillOpacity="0.45"
-                    />
-                  </svg>
                   <div className="absolute top-16 left-1/4 flex items-center gap-2 text-white/95 drop-shadow-sm animate-pulse" style={{ animationDuration: "4s" }}>
                     <Cloud size={44} className="fill-white text-white/85" />
                   </div>
@@ -744,7 +756,7 @@ export function CinematicFashionHero() {
           {/* ================================================================= */}
           {/* 2. CHOREOGRAPHED FASHION MODEL TURNTABLE (Safe Frame & Headroom)  */}
           {/* ================================================================= */}
-          <div className="absolute inset-x-0 top-18 sm:top-20 bottom-8 sm:bottom-10 flex items-end justify-center pointer-events-none z-20">
+          <div className="absolute inset-x-0 top-20 sm:top-24 bottom-6 sm:bottom-8 flex items-end justify-center pointer-events-none z-20">
             {SEVEN_CAMPAIGNS.map((stage, idx) => {
               const isKids = stage.id === "kids-fashion";
               const isWinter = stage.id === "winterwear";
@@ -757,6 +769,7 @@ export function CinematicFashionHero() {
                     x: modelXTransforms[idx],
                     y: modelYArcTransforms[idx],
                     rotateY: modelRotTransforms[idx],
+                    rotateZ: modelZBankTransforms[idx],
                     scale: modelScaleTransforms[idx],
                     filter: modelBlurTransforms[idx],
                     transformStyle: "preserve-3d",
@@ -773,10 +786,10 @@ export function CinematicFashionHero() {
                     alt={stage.imageAlt}
                     className={`relative z-10 w-auto object-contain object-bottom drop-shadow-[0_25px_40px_rgba(0,0,0,0.7)] select-none pointer-events-none ${
                       isKids
-                        ? "max-h-[82%] max-w-[42vw] lg:max-w-[38vw]"
+                        ? "max-h-[82%] max-w-[44vw] lg:max-w-[40vw]"
                         : isWinter
                         ? "max-h-[88%] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[42vw]"
-                        : "max-h-[92%] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[42vw]"
+                        : "max-h-[93%] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[42vw]"
                     }`}
                     loading="eager"
                   />
@@ -801,7 +814,7 @@ export function CinematicFashionHero() {
                     y: textYTransforms[idx],
                   }}
                   aria-hidden={!isCurrent}
-                  className={`absolute inset-x-4 sm:inset-x-8 lg:inset-x-auto max-w-md lg:max-w-lg space-y-3.5 ${
+                  className={`absolute inset-x-4 sm:inset-x-8 lg:inset-x-auto max-w-md lg:max-w-lg p-6 sm:p-7 rounded-2xl bg-black/45 backdrop-blur-md border border-white/10 shadow-2xl space-y-3.5 ${
                     isCurrent ? "pointer-events-auto" : "pointer-events-none"
                   } ${
                     isLeftModel
