@@ -471,6 +471,38 @@ In strict adherence to the commercial mandate:
   5. *Immediately accessible Skip to Shopping shortcut* (`SKIP TO STORE ↓` button and `SkipToShoppingStrip`).
 - **Automated Verification:** Verified by `tests/verify-tabless-hero.mjs` confirming 0 horizontal buttons, 100% absence of forbidden tabs, verified counter, and seamless skip bypass.
 
+#### 11. Model Headroom Framing, 740px+ Continuous Travel & Environment Polish
+
+In strict adherence to the visual review directives:
+- **Zero-Clipping Headroom Framing:**
+  - Audited visible subject bounds across all 7 images (`minY = 0–5px`, confirming near-zero transparent top padding).
+  - Constrained the model turntable to the safe viewport area (`top-20 sm:top-24 bottom-14 sm:bottom-16`) between the sticky header (81px) and bottom telemetry bar (55px).
+  - Live measurements via `tests/inspect-all-seven-models.mjs` verified:
+    - *Partywear:* Top 136px (+55px headroom below header, +81px clearance above telemetry).
+    - *Men's Formal:* Top 136px (+55px headroom, +81px clearance).
+    - *Activewear:* Top 136px (+55px headroom, +81px clearance).
+    - *Streetwear:* Top 136px (+55px headroom, +81px clearance).
+    - *Women's Formal:* Top 136px (+55px headroom, +81px clearance).
+    - *Winterwear:* Top 163px (+82px headroom protecting the pompom beanie, +81px clearance).
+    - *Kids' Fashion:* Top 290px (+209px headroom, +81px clearance).
+  - All heads, footwear, and garments are 100% visible with zero clipping.
+- **740px+ Continuous Lateral Travel & Spin:**
+  - Corrected lateral translations to string-based `vw` transforms (`-26vw` to `+26vw`), driving 748px of physical travel across the 1440px viewport.
+  - Audited across 9 transition checkpoints in `tests/verify-continuous-travel.mjs`:
+    - Resting Flank Left: 346px centre -> Phase B Anticipation shift outward to 310px -> Phase C Curved travel to 515px (Y lifts -36px) -> Phase D Central hand-off at 721px (0vw) with edge-on profile spin -> Phase E Travel to 909px -> Phase F Settles on Right Flank at 1094px -> Phase G Text reveals on Right.
+- **Kids' Campaign Composition:**
+  - Children's photograph anchored in Left Zone (`max-w-[36vw]`, ending at 42vw).
+  - Typography anchored in Right Zone (`lg:right-8`, starting at 65vw), creating >320px of clear space.
+  - Removed large white box; utilized text drop-shadows for WCAG AAA contrast over the sunlit playground backdrop.
+- **Recognizable Environment Visibility:**
+  - Lightened environment filters to `brightness-[0.88] contrast-[1.02]`.
+  - Reduced dark full-screen overlays from 85–95% to 30–50% ambient tints, revealing architectural ballrooms, hotel lounges, fitness studio daylight, urban streets, executive marble, alpine mountains, and playground arches.
+- **Streamlined Campaign Copy:**
+  - Excised oversized background watermarks and secondary descriptions.
+  - Retained strictly: 1) Collection label, 2) Headline, 3) Supporting statement, 4) Shopping CTA.
+- **Continuous Video Walkthrough:**
+  - Captured `assets/recordings/hero-continuous-runway-walkthrough.webm` demonstrating slow continuous scrolling forward through all 7 campaigns, settled plateaus, Kids' composition, and full reverse scrolling back to Stage 1.
+
 ---
 
 ## 5. AUDIT OF THE 20 PRINCIPLES OF MOTION & COMMERCIAL EXPERIENCE

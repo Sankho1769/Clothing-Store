@@ -69,16 +69,18 @@ To ensure complete rendering pipeline transparency and eliminate any possibility
 - **Clean Static Mesh Architecture:** All 5 models are baked as clean static `Mesh` objects with 0 morph targets, 0 skeletal dependencies, and centered origin $(0,0,0)$ — loading in <85ms.
 
 ### Natural Scroll-Controlled Runway Experience (Tabless Hero Architecture)
-- **Natural Scroll Choreography:** In accordance with the tabless hero directive, all redundant horizontal campaign navigation bars, buttons, and tab containers have been completely eliminated. The 7 fashion campaigns transition naturally through scroll:
-  `Text disappears (0–15%) → Model spins & curves (15–50%) → Outfit transforms at centre (~50%) → Environment changes (~50%) → Model moves to opposite side & untwists (50–80%) → Model settles (80–90%) → New text appears (90–100%)`.
-- **Maximized Vertical Model Presentation:** Excising the top horizontal navigation container and padding recovered ~100px of vertical space, allowing adult and child fashion models to scale to full height (`h-[88vh] sm:h-[90vh] lg:h-[94vh]`, `max-h-[95vh]`) without clipping heads or footwear.
+- **Natural Scroll Choreography & 740px+ Continuous Travel:** In accordance with the continuous travel directive, models visibly travel across the hero canvas between flanks (`-26vw` to `+26vw`, a physical travel distance of 748px across a 1440px viewport):
+  `Text disappears (0–15%) → Model anticipates outward (15–30%) → Model travels across to centre while spinning into profile & lifting along parabolic arc (30–50%) → Central outfit & environment transformation at 0vw (around 50%) → New model untwists & travels to opposite flank (50–80%) → Model settles into grounded floor shadow (80–90%) → New text reveals on opposite flank (90–100%)`.
+- **Zero-Clipping Headroom Framing:** Audited with pixel-precision bounds across all 7 images. The turntable is constrained to the safe viewport area (`top-20 sm:top-24 bottom-14 sm:bottom-16`) between the sticky header (81px) and bottom telemetry bar (55px), providing +55px to +82px of guaranteed headroom below the header (+209px for Kids) and +81px bottom clearance.
+- **Kids' Campaign Composition:** The children's photograph is anchored strictly on the Left flank (`max-w-[36vw]` ending at 42vw), while the headline and shopping CTA are anchored on the Right flank (`lg:right-8`, starting at 65vw), creating >320px of open clearance. Both children's faces, clothing, and smiles remain 100% unobstructed.
+- **Luminous Recognizable Environments:** Heavy 95% black overlays were reduced to 30–50% ambient tints with `brightness-[0.88] contrast-[1.02]`, making all 7 locations (ballroom, lounge, studio, city streets, office suite, alpine snowscape, adventure playground) distinct and recognizable.
 - **Direct Commercial Shopping Bypass:** An immediately accessible `SKIP TO STORE ↓` button in the hero telemetry bar and the dedicated `SkipToShoppingStrip` directly below the hero provide instant bypass to `#storefront-content` and department portals.
 
 ### Minimal, High-Authority UI Elements Retained
 To maximize aesthetic elegance and minimize decision fatigue (Hick's Law, Miller's Law, Fitts's Law):
 - **Global Navigation:** Retained via top website header with cart, wishlist, and currency selectors.
 - **Subtle Campaign Counter:** Single, unobtrusive `01 / 07` telemetry indicator displaying the active campaign index.
-- **One Collection-Specific Shopping CTA:** Prominent 48px direct shopping button (`Shop Partywear →`, `Shop Formalwear →`, `Shop Activewear →`, etc.).
+- **One Collection-Specific Shopping CTA:** Prominent 48px direct shopping button (`Shop Partywear →`, `Shop Formalwear →`, `Shop Activewear →`, `Shop Kids →`, etc.).
 - **Minimal Scroll Cue:** Subtle `Scroll to explore all 7 campaigns in motion` indicator with pulsing brand pink beacon.
 - **Skip to Store Shortcut:** High-contrast `SKIP TO STORE ↓` shortcut for immediate storefront access.
 - **Studio Floor Bounce Light:** Directional bounce light (`#FFFBE6` at 0.25 intensity) simulates commercial studio runway floors, softly illuminating fabric folds, hemlines, and lapels without flattening geometry.

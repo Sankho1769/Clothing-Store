@@ -32,7 +32,7 @@ async function verifySevenCampaignHero() {
     {
       idx: 1,
       id: "partywear",
-      progress: 0.05,
+      progress: 0.04,
       headline: "Midnight Glamour.",
       pos: "left",
       file: "assets/screenshots/campaign-01-partywear.png",
@@ -50,7 +50,7 @@ async function verifySevenCampaignHero() {
     {
       idx: 3,
       id: "activewear",
-      progress: 0.35,
+      progress: 0.36,
       headline: "Power in Motion.",
       pos: "left",
       file: "assets/screenshots/campaign-03-activewear.png",
@@ -59,7 +59,7 @@ async function verifySevenCampaignHero() {
     {
       idx: 4,
       id: "streetwear",
-      progress: 0.50,
+      progress: 0.52,
       headline: "Street Sophistication.",
       pos: "right",
       file: "assets/screenshots/campaign-04-streetwear.png",
@@ -68,7 +68,7 @@ async function verifySevenCampaignHero() {
     {
       idx: 5,
       id: "womens-formal",
-      progress: 0.65,
+      progress: 0.68,
       headline: "Modern Authority.",
       pos: "left",
       file: "assets/screenshots/campaign-05-womens-formal.png",
@@ -77,7 +77,7 @@ async function verifySevenCampaignHero() {
     {
       idx: 6,
       id: "winterwear",
-      progress: 0.80,
+      progress: 0.84,
       headline: "Winter Warmth.",
       pos: "right",
       file: "assets/screenshots/campaign-06-winterwear.png",
@@ -86,7 +86,7 @@ async function verifySevenCampaignHero() {
     {
       idx: 7,
       id: "kids-fashion",
-      progress: 0.95,
+      progress: 0.98,
       headline: "Little Explorers.",
       pos: "left",
       file: "assets/screenshots/campaign-07-kids.png",

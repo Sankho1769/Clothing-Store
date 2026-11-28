@@ -27,11 +27,11 @@ async function verifyConsecutiveTransitions() {
   console.log(`Scrollable track height: ${scrollTrack}px`);
 
   // Transition 0 (Partywear Left -> Formalwear Right)
-  // Transition span: [0.0800, 0.1700]
+  // Transition span: [0.0700, 0.1800]
   // 11 checkpoints across the transition:
   const transitionPercentages = [0, 10, 15, 25, 40, 50, 60, 75, 80, 90, 100];
-  const tStart = 0.0800;
-  const tEnd = 0.1700;
+  const tStart = 0.0700;
+  const tEnd = 0.1800;
   const tSpan = tEnd - tStart;
 
   const auditResults = [];
