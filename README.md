@@ -7,7 +7,7 @@
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2.35_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 18](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-28_Passed_(100%25)-00C853?style=for-the-badge&logo=vitest)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-30_Passed_(100%25)-00C853?style=for-the-badge&logo=vitest)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright_E2E-26_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
 [![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
 [![Static SSG](https://img.shields.io/badge/Pre--rendered_Routes-57_Pages-black?style=for-the-badge)](https://nextjs.org/)
@@ -323,6 +323,7 @@ npm start
 
 The frontend design and interaction architecture of Pink & Lemon are **formally frozen**:
 - **Frozen UI Core:** 7-campaign photographic hero, alternating compositions, 7-phase continuous scroll spinning choreography, Lenis smooth scrolling, direct shopping bypass, global navigation, dedicated `/shop` destination, department portals (Women, Men, Kids), product grid density controls, PDP multi-angle gallery, Quick View modal, bag drawer, wishlist, marquees, Watch & Shop reels, and branded footer.
-- **Production Commerce Engine (Phase 3):** Transitioning from client-side prototype persistence to **Medusa v2** modular commerce backend with PostgreSQL 16 relational data store, Redis 7 distributed locking & session cache, and S3-compatible media storage.
+- **Production Commerce Engine (Phase 3):** Transitioning from client-side prototype persistence to **Medusa v2** modular commerce backend with **Supabase PostgreSQL 16** relational data store (Supavisor transaction pooler), Redis 7 distributed locking & session cache, and **Supabase Storage** (S3-compatible) media pipeline.
+- **10,000 Concurrent User Scalability:** Engineered with connection-pooled query budgeting, atomic inventory reservations, Redis caching, and staged k6 load validation (`tests/load/k6-10k-user-workload.js`).
 - **Authoritative Calculations:** Server-enforced pricing, atomic inventory reservation locks, international DDP taxation (Stripe Tax/Avalara), and Stripe Elements tokenized payment processing.
 - **Full Architecture & Gap Analysis Blueprint:** Documented in [PROJECT_REPORT.md](PROJECT_REPORT.md#11-frontend-freeze--production-backend-architecture-blueprint).

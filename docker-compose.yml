@@ -1,0 +1,65 @@
+version: "3.8"
+
+services:
+  # ===========================================================================
+  # Pink & Lemon — Local Development Infrastructure
+  # Matches Supabase PostgreSQL 16 + Redis 7 + MinIO (S3-compatible storage)
+  # ===========================================================================
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: pinklemon-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pinklemon_commerce
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword_local_dev_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./supabase/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pinklemon_commerce"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: pinklemon-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass redispassword_local_dev_only
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "redispassword_local_dev_only", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:RELEASE.2024-05-10T01-41-38Z
+    container_name: pinklemon-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadminpassword_local_dev_only
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:

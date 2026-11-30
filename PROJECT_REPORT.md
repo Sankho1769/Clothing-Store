@@ -900,11 +900,92 @@ Before transitioning to production deployment, the business owner must provide t
 
 #### B. External Credentials & Service Accounts Required:
 - [ ] **Payment Processing**: Stripe Production Account (Publishable Key, Secret Key, Webhook Signing Secret) with Apple Pay domain verification.
-- [ ] **Object Storage**: AWS S3 or Cloudflare R2 bucket credentials (`AccessKeyId`, `SecretAccessKey`, `BucketName`, `PublicCdnUrl`).
+- [ ] **Object Storage**: Supabase Storage S3-Compatible credentials or Cloudflare R2 bucket credentials (`AccessKeyId`, `SecretAccessKey`, `BucketName`, `PublicCdnUrl`).
 - [ ] **Shipping Carrier**: DHL Express XML/REST API credentials (`AccountNumber`, `ApiKey`, `ApiSecret`).
 - [ ] **Transactional Email**: Resend or SendGrid Production API Key with verified sending domain (`notifications@pinklemon.fashion`).
 - [ ] **Tax Service**: Stripe Tax or Avalara AvaTax credentials (if automated global nexus calculation is elected).
-- [ ] **Database & Cache Infrastructure**: Managed PostgreSQL (AWS RDS / Supabase / Neon) and Managed Redis (Upstash / AWS ElastiCache) connection strings.
+- [ ] **Database & Cache Infrastructure**: Supabase Project Reference (Direct URL on 5432, Supavisor Transaction Pooler on 6543) and Managed Redis (Upstash / AWS ElastiCache) connection strings.
+
+---
+
+### 11.11 Supabase Database Security & Architecture Specification
+
+#### 1. Official Supabase Production Security Checklist Implementation:
+- **Schema Isolation (`commerce`)**:
+  - All Medusa and custom commerce entities reside strictly in the `commerce` schema, decoupled from the default `public` schema.
+  - Grants: `REVOKE ALL ON SCHEMA commerce FROM anon, authenticated; GRANT USAGE ON SCHEMA commerce TO postgres, service_role;`.
+  - Client PostgREST Data API (`/rest/v1/*`) is blocked from inspecting commerce tables directly, completely neutralizing accidental unauthenticated exposure.
+- **Connection Modes & Port Segregation**:
+  - **Direct Connection (Port 5432)**: Dedicated exclusively to DDL migrations (`supabase/migrations/`) executed during CI/CD.
+  - **Supavisor Transaction Pooler (Port 6543)**: Runtime API traffic uses transaction-mode pooling with `sslmode=require`, allowing thousands of client requests to share a bounded pool of PostgreSQL connections without thread-per-connection exhaustion.
+- **Storage S3 Compatibility**:
+  - Supabase Storage exposes an S3-compatible API (`https://<project-ref>.supabase.co/storage/v1/s3`) with standard SigV4 authentication.
+  - Configured with `@medusajs/medusa/file-s3` for zero-friction asset ingestion.
+  - Public bucket `product-media` (cache-control: 1 year, Cloudflare edge CDN).
+  - Private bucket `secure-attachments` (presigned URLs with 15-minute TTL for invoices and return documentation).
+
+#### 2. Row Level Security (RLS) Policy Matrix:
+| Table Name | RLS Enabled | Anon Access | Authenticated Access | Service Role Access | Policy Enforcement Logic |
+|:---|:---:|:---:|:---:|:---:|:---|
+| `commerce.audit_log` | **YES** | DENY | DENY | FULL | Immutable append-only; trigger blocks UPDATE/DELETE |
+| `commerce.idempotency_record` | **YES** | DENY | DENY | FULL | Scoped unique key lookup; 24-hour expiration TTL |
+| `commerce.inventory_level` | **YES** | DENY | DENY | FULL | Server-side atomic arithmetic prevents overselling |
+| `commerce.inventory_reservation` | **YES** | DENY | DENY | FULL | Reservation with TTL; periodic release function |
+| `commerce.wishlist` | **YES** | DENY | Customer Only | FULL | Customer ownership check (`customer_id = auth.uid()`) |
+| `commerce.wishlist_item` | **YES** | DENY | Customer Only | FULL | Cascading delete on wishlist ownership |
+| `commerce.newsletter_subscriber` | **YES** | DENY | DENY | FULL | Server-mediated double opt-in validation |
+| `commerce.product_review` | **YES** | SELECT (Approved) | SELECT (Approved) | FULL | Read approved only; write requires verified order |
+
+---
+
+### 11.12 10,000 Concurrent User Scalability Modeling & Connection Pooling Budget
+
+#### 1. Real-World Traffic Distribution Model:
+To support 10,000 concurrent active users performing realistic international shopping operations:
+- **70% Browsing Traffic (7,000 concurrent users)**:
+  - Homepage, 7-campaign hero, department pages, category filters, PDP, marquees.
+  - 90%+ edge cache hit ratio via Cloudflare CDN. Average origin read load: ~650 RPS.
+- **15% Search & Interaction (1,500 concurrent users)**:
+  - ⌘K command menu queries, colorway switching, lookbook. Redis-cached search tokens.
+- **10% Cart & Bag Operations (1,000 concurrent users)**:
+  - Adding items to bag, quantity updates, opening bag drawer. Low-latency Redis cart session state.
+- **5% Active Checkout Funnel (500 concurrent users)**:
+  - Address entry, shipping selection, tokenized payment authorization, order creation.
+  - Transactional path: ~150 write operations/sec against PostgreSQL with atomic reservation locks.
+
+#### 2. Database Connection Sizing & Pooling Calculation:
+$$\text{Peak Dynamic Origin RPS} = 10,000 \text{ users} \times 0.3 \text{ req/user/sec} \times 0.27 \text{ dynamic fraction} \approx 810 \text{ dynamic RPS}$$
+$$\text{Average Database Query Duration} = 15\text{ ms} = 0.015\text{ seconds}$$
+$$\text{Active Concurrent DB Queries} = 810\text{ RPS} \times 0.015\text{ s} = 12.15\text{ concurrent queries}$$
+- **Connection Budget Allocation**:
+  - Client connections to Supavisor Pooler: **Up to 2,000 pooled client connections**.
+  - Supavisor Backend Connections to PostgreSQL: **50 dedicated backend connections**.
+  - Reserved connections for migrations & admin maintenance: **5 connections**.
+  - Total PostgreSQL connection ceiling: **60 connections** (comfortably within Supabase Pro/Team limits without memory exhaustion).
+
+#### 3. Infrastructure Sizing & Cost Assessment:
+| Component | Production Sizing | Redundancy / HA | Estimated Cost / Month |
+|:---|:---|:---|:---:|
+| **Supabase Database** | Compute Add-on (4 vCPU, 16 GB RAM) | Automated daily backups + PITR | $150 – $280 |
+| **Supabase Storage** | 50 GB storage + 500 GB egress | Cloudflare CDN caching | $15 – $30 |
+| **Redis Cache / Queue** | Upstash / AWS ElastiCache (4 GB) | Multi-AZ replication | $40 – $80 |
+| **Medusa Backend Cluster** | 3–4 container instances (2 vCPU, 4GB) | Autoscaling to 8 instances | $120 – $240 |
+| **Cloudflare CDN / WAF** | Business Plan (DDoS + WAF + Edge) | Global Anycast network | $200 |
+| **Next.js Storefront** | Serverless / Container cluster | Multi-region deployment | $20 – $60 |
+| **Total Estimated Infrastructure** | **10,000 Concurrent User Ready** | **Fully Redundant & Monitored** | **$545 – $890 / month** |
+
+---
+
+### 11.13 Comprehensive STRIDE Threat Model & OWASP ASVS Level 2 Verification
+
+| STRIDE Category | Threat Scenario | Primary Target | Engineered Countermeasure & Defense | ASVS Level 2 Verification Method |
+|:---|:---|:---|:---|:---:|
+| **Spoofing** | Customer session hijacking / JWT forgery | Authentication | Argon2id hashing + HTTP-only `SameSite=Strict` cookies + 15m access / 7d refresh token rotation in Redis | Automated token replay & expiration test |
+| **Tampering** | Price manipulation or negative quantity in payload | Cart & Checkout | 100% server-authoritative pricing; client price parameters ignored; integer cents storage | Tampered payload injection test suite |
+| **Repudiation** | Customer disputes order placement or payment capture | Orders & Audit | Immutable append-only `commerce.audit_log` with tamper-guard trigger + Stripe event IDs | Trigger exception assertion on UPDATE/DELETE |
+| **Information Disclosure** | Customer views another client's order history (IDOR) | Customer Account | Resource-level ownership middleware (`order.customer_id === req.user.id`) + schema isolation | IDOR cross-customer fuzzing test |
+| **Denial of Service** | Flash sale inventory hoarding without checkout | Inventory | Atomic conditional updates (`reserve_inventory_atomic`) + 15-minute configurable reservation TTL | Concurrency simulation (k6 test) |
+| **Elevation of Privilege** | Storefront user invokes administrative refund API | Admin Operations | Network and route separation (`/admin/*`) + RBAC permissions matrix + mandatory admin MFA | Privilege escalation boundary test |
 
 ---
 
