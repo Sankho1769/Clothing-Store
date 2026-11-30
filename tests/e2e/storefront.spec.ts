@@ -11,7 +11,7 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     });
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page).toHaveTitle(/PINK & LEMON/);
+    await expect(page).toHaveTitle(/Zequee|PINK & LEMON/);
 
     // Verify Brand Logo in header
     const logo = page.locator("header").getByText("PINK & LEMON");

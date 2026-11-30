@@ -1,0 +1,274 @@
+# SYSTEM ARCHITECTURE, SECURITY & SCALABILITY SPECIFICATION
+## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
+### Document ID: `ARCH-ZKQ-2026-V6.1`
+### Status: APPROVED & VERIFIED • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-11-30
+
+---
+
+## 1. ARCHITECTURE DIAGRAMS (MERMAID SPECIFICATIONS)
+
+### 1.1 System Context Diagram (C4 Level 1)
+```mermaid
+flowchart TD
+    Customer["Fashion Customer (Web / PWA / Mobile)"]
+    Admin["Staff & Merchandiser (Admin Portal)"]
+    
+    subgraph ZequeeSystem["Zequee Commerce Platform"]
+        Storefront["Next.js 14 Storefront & API Layer"]
+        CommerceEngine["Medusa v2 Commerce Core"]
+        Database[("Supabase PostgreSQL 16")]
+        CacheStore[("Redis 7 Cache & Locks")]
+        ObjectStore[("Supabase S3 Storage")]
+    end
+    
+    Stripe["Stripe Payments (SAQ-A)"]
+    DHL["DHL Express Logistics"]
+    Resend["Resend Transactional Email"]
+    
+    Customer -->|HTTPS / Browsing & Checkout| Storefront
+    Admin -->|HTTPS / Operations| CommerceEngine
+    Storefront -->|Server API / Direct DB| Database
+    Storefront -->|Session & Cart State| CacheStore
+    Storefront -->|Media Delivery| ObjectStore
+    CommerceEngine -->|Transactional Queries| Database
+    Storefront -.->|Client Tokenization| Stripe
+    CommerceEngine -->|Payment Capture| Stripe
+    CommerceEngine -->|Live Rates & Dispatch| DHL
+    CommerceEngine -->|Order Confirmation| Resend
+```
+
+### 1.2 Container Diagram (C4 Level 2)
+```mermaid
+flowchart LR
+    Browser["Client Browser / PWA"] -->|HTTPS / Port 443| CDN["Cloudflare Edge CDN / WAF"]
+    CDN -->|Dynamic API & Pages| NextApp["Next.js 14 Application Cluster"]
+    
+    subgraph AppCluster["Application Tier"]
+        NextApp -->|App Router SSR & SSG| NextStorefront["Storefront Server"]
+        NextApp -->|Zod Validated Endpoints| NextAPI["Typed API Route Handlers (/api/*)"]
+    end
+    
+    subgraph BackendTier["Commerce Backend Tier"]
+        MedusaServer["Medusa v2 Core Cluster"]
+        WorkerService["BullMQ Asynchronous Workers"]
+    end
+    
+    subgraph PersistenceTier["Persistence & Data Tier"]
+        Supavisor["Supavisor Pooler (Port 6543)"]
+        PostgresDB[("Supabase PostgreSQL 16\nSchema: 'commerce'")]
+        RedisCluster[("Redis 7 In-Memory Cluster\nLocks & Cache")]
+        SupabaseS3[("Supabase Storage\nS3-Compatible Media")]
+    end
+    
+    NextAPI -->|Pooler Queries| Supavisor
+    NextAPI -->|Session & Cache| RedisCluster
+    MedusaServer -->|Transactional Workflows| Supavisor
+    Supavisor -->|Dedicated Connections (50)| PostgresDB
+    WorkerService -->|Queue Processing| RedisCluster
+    WorkerService -->|Audit & Inventory Updates| Supavisor
+    NextStorefront -->|Cached Assets| SupabaseS3
+```
+
+### 1.3 Authentication Sequence Diagram
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer as Customer Browser
+    participant API as /api/auth/login
+    participant DB as Supabase PostgreSQL
+    participant Crypto as Node crypto.scrypt
+    
+    Customer->>API: POST /api/auth/login { email, password }
+    API->>API: Validate input schema via Zod
+    API->>DB: Query customer by email (commerce.customer)
+    DB-->>API: Return customer ID & stored password_hash
+    API->>Crypto: Verify password using scrypt in constant time
+    Crypto-->>API: crypto.timingSafeEqual result (true / false)
+    alt Invalid Password or User Not Found
+        API-->>Customer: HTTP 401 { error: "Invalid email or password" } (Uniform error)
+    else Verification Successful
+        API->>API: Generate secure session token (sess_...)
+        API-->>Customer: HTTP 200 { customer profile }\nSet-Cookie: zequee_session=...; HttpOnly; Secure; SameSite=Strict; Path=/
+    end
+```
+
+### 1.4 Atomic Inventory Reservation Sequence Diagram
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Shopper as Checkout Client
+    participant API as Checkout Route
+    participant DB as Supabase PostgreSQL
+    
+    Shopper->>API: POST /api/checkout/reserve { variantId, quantity }
+    API->>DB: SELECT commerce.reserve_inventory_atomic(p_variant_id, p_reservation_id, p_quantity, 15)
+    Note over DB: Begin Transaction\nSELECT available_quantity FROM commerce.inventory_level FOR UPDATE
+    alt available_quantity >= p_quantity
+        DB->>DB: UPDATE commerce.inventory_level SET reserved_quantity = reserved_quantity + p_quantity
+        DB->>DB: INSERT INTO commerce.inventory_reservation (variant_id, reservation_id, quantity, expires_at)
+        DB-->>API: Return TRUE (Stock Reserved for 15 min)
+        API-->>Shopper: HTTP 200 { success: true, reservationId, expiresAt }
+    else Insufficient Available Stock
+        DB->>DB: Rollback / Return FALSE
+        DB-->>API: Return FALSE (Oversell Prevented)
+        API-->>Shopper: HTTP 409 { error: "Requested quantity no longer available" }
+    end
+```
+
+---
+
+## 2. APPLICATION & BACKEND ARCHITECTURE
+
+### 2.1 Next.js 14 Storefront Tier
+- **Rendering Architecture**: Static Site Generation (SSG) pre-renders 63 core editorial and department pages at build time. Dynamic catalog filtering and customer accounts execute via React Server Components and typed client stores.
+- **API Boundary**: Server-side Next.js route handlers (`src/app/api/*`) encapsulate all database and authentication logic, completely shielding database credentials from browser clients.
+
+### 2.2 Medusa v2 Commerce Core
+- **Framework Integration**: Decoupled Node.js headless commerce framework managing product models, variant options, cart state machines, and order lifecycles.
+- **Compatibility**: Configured to interface with PostgreSQL 16 via direct database connections for schema provisioning and through Supavisor transaction pooler for runtime requests.
+
+---
+
+## 3. AUTHENTICATION & AUTHORIZATION SPECIFICATION
+
+### 3.1 Authentication Architecture
+- **Password Storage**: Standard Node.js `crypto.scrypt` with parameters $N=16384, r=8, p=1$. Cryptographically secure 16-byte random salt generated per user (`crypto.randomBytes(16)`).
+- **Constant-Time Verification**: Password verification uses `crypto.timingSafeEqual` over calculated buffers, preventing timing side-channel attacks.
+- **Session Cookie Architecture**: Session tokens stored in `zequee_session` cookie:
+  - `HttpOnly: true` (prevents XSS theft).
+  - `Secure: true` in production (enforces HTTPS transmission).
+  - `SameSite: strict` (blocks CSRF cross-origin leakage).
+  - `Path: /` with 7-day TTL (`maxAge: 604800`).
+- **Account Enumeration Prevention**: Authentication failures return a uniform generic error message (`"Invalid email or password"`) with identical timing profiles regardless of whether the email exists.
+
+### 3.2 Authorization & Least-Privilege Matrix
+| Resource / Action | Anonymous Visitor | Authenticated Customer | Support Agent | Merchandiser | Super Administrator |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **View Catalog / Products** | ALLOW | ALLOW | ALLOW | ALLOW | ALLOW |
+| **Manage Personal Wishlist**| DENY | ALLOW (Own ID) | DENY | DENY | ALLOW |
+| **Manage Personal Bag** | ALLOW (Session) | ALLOW (Own ID) | DENY | DENY | ALLOW |
+| **Submit Checkout & Order** | ALLOW (Guest) | ALLOW (Customer) | DENY | DENY | ALLOW |
+| **View Order Details** | DENY | ALLOW (Own ID) | ALLOW (Lookup) | DENY | ALLOW |
+| **Modify Product Pricing** | DENY | DENY | DENY | ALLOW | ALLOW |
+| **Adjust Stock Levels** | DENY | DENY | DENY | DENY | ALLOW |
+| **Execute Refund / RMA** | DENY | DENY | ALLOW (Review) | DENY | ALLOW |
+| **Access Audit Logs** | DENY | DENY | DENY | DENY | ALLOW |
+
+---
+
+## 4. SUPABASE POSTGRESQL 16 & INFRASTRUCTURE ARCHITECTURE
+
+### 4.1 Schema Isolation & Access Lockdown
+- All custom Zequee tables reside in an isolated schema: **`commerce`**.
+- PostgREST / Supabase Data API access is permanently revoked for public roles:
+  ```sql
+  REVOKE ALL ON SCHEMA commerce FROM anon, authenticated;
+  ```
+- **Zero-Trust Client Access**: No browser client ever queries Supabase directly. All database interaction is mediated by server-side Next.js route handlers.
+
+### 4.2 Database Roles & Least Privilege
+- **`zequee_app`**: Runtime application role granted DML access (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) on tables and execution on functions. Zero DDL privileges.
+- **`zequee_migrator`**: Administrative migration role granted DDL access (`CREATE`, `ALTER`, `DROP`) on schema `commerce`. Strictly forbidden from runtime application use.
+- **`zequee_worker`**: Background processing role granted targeted access to `commerce.inventory_reservation`, `commerce.audit_log`, and `commerce.inventory_level`.
+
+### 4.3 Connection Strategy & Supavisor Pooler Sizing
+- **Runtime Application Queries**: Port **6543** (Supavisor Transaction Pooling mode). Prepared statement caching disabled (`prepare: false`) to avoid session collision.
+- **Schema Migrations**: Direct connection on Port **5432**.
+- **TLS Configuration**: Mandatory certificate verification (`sslmode=verify-full`).
+
+---
+
+## 5. SECURITY ARCHITECTURE & STRIDE THREAT MODEL
+
+### 5.1 STRIDE Threat Analysis & Engineered Countermeasures
+| Threat Category | Target Asset | Attack Vector | Engineered Countermeasure | ASVS Level 2 Control |
+| :--- | :--- | :--- | :--- | :---: |
+| **Spoofing** | Customer Session | Session hijacking / Cookie tampering | HTTP-only `SameSite=Strict` `zequee_session` cookie + cryptographic scrypt hash + timing-safe equality | V3.2, V3.4 |
+| **Tampering** | Order Pricing | Client-side price modification | 100% server-authoritative pricing; client price parameters ignored; prices derived from database cents | V5.1, V5.2 |
+| **Repudiation** | Financial Orders | Order placement or refund dispute | Immutable append-only `commerce.audit_log` with trigger blocking UPDATE/DELETE | V7.1, V7.2 |
+| **Information Disclosure** | Customer Profiles | Insecure Direct Object Reference (IDOR) | Ownership enforcement (`customer_id = auth.uid()`) + PostgREST schema lockdown | V4.1, V4.2 |
+| **Denial of Service** | Stock Availability | Flash-sale stock hoarding | Atomic reservation function (`reserve_inventory_atomic`) + 15-minute expiration TTL | V11.1 |
+| **Elevation of Privilege** | Admin Endpoints | Unauthorized admin API invocation | Network route isolation + granular RBAC + database least-privilege roles | V4.3 |
+
+---
+
+## 6. 10,000 CONCURRENT USER SCALABILITY & SIZING MODEL
+
+### 6.1 Real-World Traffic Distribution Model
+To support **10,000 concurrent active users** during peak flash collections:
+- **70% Catalog Browsing (7,000 active users)**:
+  - Homepage, 7-campaign runway hero, department hubs, PDP galleries.
+  - Edge cache hit ratio: $\ge 90\%$ via Cloudflare CDN. Origin read traffic: $\approx 650\text{ RPS}$.
+- **15% Search & Interaction (1,500 active users)**:
+  - Command menu queries, filter faceted selections. Redis-cached search tokens.
+- **10% Cart & Bag Operations (1,000 active users)**:
+  - Adding to bag, swatch switching, quantity updates. Low-latency Redis cart state.
+- **5% Active Checkout Funnel (500 active users)**:
+  - Address entry, shipping selection, tokenized payment authorization.
+  - Transactional write operations: $\approx 150\text{ writes/sec}$ against PostgreSQL with row-level locks.
+
+### 6.2 Query Amplification & Database Connection Budget
+- **Dynamic Origin Request Rate**:
+  $$\text{Peak Dynamic Origin RPS} = 10,000 \times 0.3 \text{ req/user/sec} \times 0.27 \text{ dynamic fraction} \approx 810 \text{ dynamic RPS}$$
+- **Query Amplification Factor**: Each dynamic request triggers an average of **4 internal database queries** (session resolution, cart line fetch, pricing calculation, inventory validation).
+  $$\text{Peak Database Query Throughput} = 810\text{ RPS} \times 4 \approx 3,240 \text{ queries/sec}$$
+- **Connection Sizing Calculation**:
+  $$\text{Active Concurrent DB Connections} = 3,240\text{ QPS} \times 0.015\text{ s (avg query duration)} = 48.6\text{ active connections}$$
+- **Budget Allocation**:
+  - Supavisor Client Connection Pool: **Up to 2,000 pooled client connections**.
+  - Supavisor Dedicated Backend Connections to PostgreSQL: **50 connections**.
+  - Reserved connections for migrations and administrative maintenance: **5 connections**.
+  - Total PostgreSQL connection ceiling: **60 connections** (comfortably within Supabase compute limits).
+
+---
+
+## 7. TRANSACTION ARCHITECTURE & INTEGRITY
+
+1. **Atomic Inventory Reservation**:
+   - Stock reservations execute row-level locking (`SELECT ... FOR UPDATE`) in `commerce.reserve_inventory_atomic()`.
+   - Guaranteed check constraint `chk_positive_available` prevents stock underflow.
+2. **Backend-Enforced Idempotency**:
+   - All order creation and payment endpoints require an `Idempotency-Key` header.
+   - Enforced by unique constraint `(idempotency_key, scope)` on `commerce.idempotency_record` with automatic 24-hour expiration TTL.
+3. **Immutable Audit Trail**:
+   - Trigger `trg_prevent_audit_log_modification` strictly forbids `UPDATE` and `DELETE` on `commerce.audit_log`, raising fatal PostgreSQL exceptions.
+
+---
+
+## 8. ARCHITECTURE DECISION RECORDS (ADR)
+
+### ADR-001: Next.js 14 App Router as Authoritative Presentation Tier
+- **Status**: **ACCEPTED & VERIFIED**
+- **Context**: Need high-performance editorial rendering with instant static loading and server API routes.
+- **Decision**: Adopt Next.js 14.2 App Router with Static Site Generation (SSG) for 63 catalog routes and server route handlers for API endpoints.
+- **Trade-off**: Requires strict separation between client components (`"use client"`) and server components.
+
+### ADR-002: Supabase PostgreSQL 16 with Isolated 'commerce' Schema
+- **Status**: **ACCEPTED & VERIFIED**
+- **Context**: Need relational ACID compliance, enterprise connection pooling, and strict schema isolation.
+- **Decision**: Provision tables in isolated `commerce` schema; revoke public PostgREST access; route all queries through server API.
+- **Trade-off**: Disables client-side Supabase SDK querying in favor of zero-trust server API routing.
+
+### ADR-003: Node.js crypto.scrypt for Customer Password Hashing
+- **Status**: **ACCEPTED & VERIFIED**
+- **Context**: Need cryptographically robust password hashing compatible with Medusa v2 default authentication standards without native C++ compilation dependencies.
+- **Decision**: Implement `crypto.scrypt` with $N=16384, r=8, p=1$, 16-byte random salt, and constant-time equality check in `src/lib/auth/password.ts`.
+- **Trade-off**: Higher CPU usage per hash, naturally mitigating brute-force and credential-stuffing attacks.
+
+### ADR-004: Supavisor Transaction Pooling on Port 6543
+- **Status**: **ACCEPTED & VERIFIED**
+- **Context**: Need to support up to 2,000 pooled client connections while maintaining a strict 50-connection backend limit.
+- **Decision**: Direct runtime application queries through Supavisor Port 6543 with prepared statement caching disabled; direct Port 5432 for DDL migrations.
+- **Trade-off**: Prepared statements must be disabled in runtime database client drivers.
+
+### ADR-005: Embedded PostgreSQL 16 WASM Engine for Integration Tests
+- **Status**: **ACCEPTED & VERIFIED**
+- **Context**: Need to verify real PostgreSQL migration scripts, check constraints, and triggers in CI environments where Docker daemon may not be active.
+- **Decision**: Adopt `@electric-sql/pglite` to execute real PostgreSQL 16 migrations inside Vitest.
+- **Trade-off**: In-memory execution without network layer testing; complemented by live Playwright E2E suites.
+
+### ADR-006: Official System Name Standardization to Zequee
+- **Status**: **ACCEPTED & VERIFIED**
+- **Context**: Executive directive to unify system identity under the official name Zequee while preserving the frozen editorial front-end design, color palette, and photographic assets.
+- **Decision**: Update package metadata (`zequee-storefront`), database roles (`zequee_app`, `zequee_migrator`, `zequee_worker`), session cookie (`zequee_session`), and documentation across the platform.

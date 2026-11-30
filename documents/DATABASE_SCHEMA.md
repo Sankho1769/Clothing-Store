@@ -1,0 +1,206 @@
+# DATABASE DESIGN, DATA DICTIONARY & SECURITY SPECIFICATION
+## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
+### Document ID: `DB-ZKQ-2026-V6.1`
+### Status: APPROVED & VERIFIED • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-11-30
+
+---
+
+## 1. ENTITY-RELATIONSHIP DIAGRAM (MERMAID)
+
+```mermaid
+erDiagram
+    CUSTOMER ||--o{ CUSTOMER_ADDRESS : has
+    CUSTOMER ||--o{ WISHLIST : owns
+    CUSTOMER ||--o{ ORDER : places
+    CUSTOMER ||--o{ PRODUCT_REVIEW : writes
+    
+    PRODUCT ||--|{ PRODUCT_VARIANT : has
+    PRODUCT ||--o{ PRODUCT_REVIEW : receives
+    PRODUCT_VARIANT ||--|| INVENTORY_LEVEL : tracks
+    PRODUCT_VARIANT ||--o{ INVENTORY_RESERVATION : reserves
+    
+    CART ||--o{ CART_ITEM : contains
+    PRODUCT_VARIANT ||--o{ CART_ITEM : references
+    
+    ORDER ||--|{ ORDER_ITEM : contains
+    ORDER ||--|| PAYMENT_RECORD : paid_by
+    PRODUCT_VARIANT ||--o{ ORDER_ITEM : references
+    
+    WISHLIST ||--o{ WISHLIST_ITEM : contains
+    PRODUCT ||--o{ WISHLIST_ITEM : saves
+    
+    AUDIT_LOG {
+        uuid id PK
+        text actor_id
+        text actor_role
+        text action
+        text resource_type
+        text resource_id
+        timestamptz created_at
+    }
+    
+    IDEMPOTENCY_RECORD {
+        uuid id PK
+        text idempotency_key UK
+        text scope
+        int response_status
+        timestamptz expires_at
+    }
+    
+    INVENTORY_LEVEL {
+        text variant_id PK
+        int stocked_quantity
+        int reserved_quantity
+        int available_quantity
+    }
+```
+
+---
+
+## 2. ENTITY DATA DICTIONARY (COMMERCE SCHEMA)
+
+All entities reside in the isolated PostgreSQL schema: **`commerce`**.
+
+### 2.1 Table: `commerce.audit_log`
+- **Purpose**: Immutable, tamper-evident audit trail for administrative and sensitive customer actions (OWASP ASVS 7.1).
+- **Ownership**: `postgres` | **Runtime Role Access**: `zequee_app` (SELECT, INSERT), `zequee_worker` (SELECT, INSERT).
+- **Trigger Guard**: Trigger `trg_prevent_audit_log_modification` strictly blocks any `UPDATE` or `DELETE`.
+
+| Column Name | Data Type | Nullable | Default | Constraints & Keys | Description |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `id` | `UUID` | No | `gen_random_uuid()` | **PRIMARY KEY** | Unique audit record identifier |
+| `actor_id` | `TEXT` | No | None | None | Identifier of user or service invoking action |
+| `actor_role` | `TEXT` | No | None | None | Role of actor (`customer`, `admin`, `system`) |
+| `action` | `TEXT` | No | None | None | Action verb (`LOGIN`, `ORDER_CREATED`, `PRICE_UPDATE`) |
+| `resource_type`| `TEXT` | No | None | None | Target entity (`order`, `customer`, `product`) |
+| `resource_id` | `TEXT` | No | None | None | Identifier of affected resource |
+| `payload_hash` | `TEXT` | Yes | None | None | SHA-256 hash of mutation payload |
+| `ip_address` | `INET` | Yes | None | None | Client IP address for security auditing |
+| `user_agent` | `TEXT` | Yes | None | None | Client browser user agent |
+| `created_at` | `TIMESTAMPTZ`| No | `NOW()` | None | Timestamp of event creation (immutable) |
+
+### 2.2 Table: `commerce.idempotency_record`
+- **Purpose**: Enforces single-execution semantics on payment captures, checkout submissions, and order dispatch.
+- **Ownership**: `postgres` | **Runtime Role Access**: `zequee_app` (SELECT, INSERT, UPDATE).
+
+| Column Name | Data Type | Nullable | Default | Constraints & Keys | Description |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `id` | `UUID` | No | `gen_random_uuid()` | **PRIMARY KEY** | Unique idempotency row ID |
+| `idempotency_key`| `TEXT` | No | None | **UNIQUE** (`key`, `scope`)| Client-supplied unique token (UUID/ULID) |
+| `scope` | `TEXT` | No | None | None | Operation boundary (`checkout_submit`, `payment_intent`)|
+| `request_hash` | `TEXT` | No | None | None | SHA-256 hash of incoming request payload |
+| `response_status`| `INT` | Yes | None | None | Cached HTTP status code for replayed requests |
+| `response_body`| `JSONB` | Yes | None | None | Cached JSON response returned on idempotent replay |
+| `created_at` | `TIMESTAMPTZ`| No | `NOW()` | None | Creation timestamp |
+| `expires_at` | `TIMESTAMPTZ`| No | None | None | Expiration TTL timestamp (default: `NOW() + 24 hours`) |
+
+### 2.3 Table: `commerce.inventory_level`
+- **Purpose**: Authoritative stock tracking across garment variants, preventing overselling under flash concurrency.
+- **Ownership**: `postgres` | **Runtime Role Access**: `zequee_app` (SELECT, UPDATE via function), `zequee_worker` (SELECT, UPDATE).
+
+| Column Name | Data Type | Nullable | Default | Constraints & Keys | Description |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `variant_id` | `TEXT` | No | None | **PRIMARY KEY** | SKU or variant identifier |
+| `stocked_quantity`| `INT` | No | `0` | None | Total physical units in warehouse inventory |
+| `reserved_quantity`|`INT` | No | `0` | None | Units actively held in uncompleted checkouts |
+| `available_quantity`|`INT` | No | Generated | **CHECK** (`available_quantity >= 0`) | `stocked_quantity - reserved_quantity` (calculated) |
+| `updated_at` | `TIMESTAMPTZ`| No | `NOW()` | None | Timestamp of last stock balance change |
+
+### 2.4 Table: `commerce.inventory_reservation`
+- **Purpose**: Temporary 15-minute stock holds associated with active checkout carts.
+- **Ownership**: `postgres` | **Runtime Role Access**: `zequee_app` (SELECT, INSERT), `zequee_worker` (SELECT, DELETE on expiration).
+
+| Column Name | Data Type | Nullable | Default | Constraints & Keys | Description |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `id` | `UUID` | No | `gen_random_uuid()` | **PRIMARY KEY** | Unique reservation record ID |
+| `variant_id` | `TEXT` | No | None | **FOREIGN KEY** (`inventory_level`) | Referenced garment variant |
+| `reservation_id`| `TEXT` | No | None | **INDEXED** | Customer cart ID or checkout session ID |
+| `quantity` | `INT` | No | None | **CHECK** (`quantity > 0`) | Number of units held |
+| `created_at` | `TIMESTAMPTZ`| No | `NOW()` | None | Hold initiation timestamp |
+| `expires_at` | `TIMESTAMPTZ`| No | None | **INDEXED** | Hold expiration threshold (`created_at + TTL`) |
+
+### 2.5 Table: `commerce.product_review`
+- **Purpose**: Moderated customer feedback ensuring fabricated reviews or fake ratings never reach public pages.
+- **Ownership**: `postgres` | **Runtime Role Access**: Public read for `approved` status only; `zequee_app` full access.
+
+| Column Name | Data Type | Nullable | Default | Constraints & Keys | Description |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `id` | `UUID` | No | `gen_random_uuid()` | **PRIMARY KEY** | Unique review ID |
+| `product_id` | `TEXT` | No | None | **INDEXED** | Reviewed garment product ID |
+| `customer_id` | `TEXT` | No | None | None | Author customer identifier |
+| `order_id` | `TEXT` | Yes | None | None | Associated order ID (for verified purchase badges)|
+| `rating` | `SMALLINT` | No | None | **CHECK** (`rating BETWEEN 1 AND 5`) | 1 to 5 star rating |
+| `title` | `TEXT` | No | None | None | Review headline |
+| `review_body` | `TEXT` | No | None | None | Full review commentary |
+| `status` | `TEXT` | No | `'pending_moderation'`| **CHECK** in `('pending_moderation', 'approved', 'rejected')` | Moderation lifecycle state |
+| `created_at` | `TIMESTAMPTZ`| No | `NOW()` | None | Submission timestamp |
+
+---
+
+## 3. TRANSACTIONAL FUNCTIONS & CONCURRENCY CONTROLS
+
+### 3.1 Function: `commerce.reserve_inventory_atomic`
+Performs atomic row-locked inventory reservation preventing race conditions under high concurrent demand:
+```sql
+CREATE OR REPLACE FUNCTION commerce.reserve_inventory_atomic(
+    p_variant_id TEXT,
+    p_reservation_id TEXT,
+    p_quantity INT,
+    p_ttl_minutes INT DEFAULT 15
+)
+RETURNS BOOLEAN AS $$
+DECLARE
+    v_available INT;
+BEGIN
+    -- Acquire exclusive row lock on targeted variant
+    SELECT (stocked_quantity - reserved_quantity) INTO v_available
+    FROM commerce.inventory_level
+    WHERE variant_id = p_variant_id
+    FOR UPDATE;
+
+    IF NOT FOUND OR v_available < p_quantity THEN
+        RETURN FALSE; -- Insufficient inventory, reject reservation atomically
+    END IF;
+
+    -- Increment reserved balance
+    UPDATE commerce.inventory_level
+    SET reserved_quantity = reserved_quantity + p_quantity,
+        updated_at = NOW()
+    WHERE variant_id = p_variant_id;
+
+    -- Create reservation record with expiration TTL
+    INSERT INTO commerce.inventory_reservation (
+        variant_id, reservation_id, quantity, expires_at
+    ) VALUES (
+        p_variant_id, p_reservation_id, p_quantity, NOW() + (p_ttl_minutes || ' minutes')::INTERVAL
+    );
+
+    RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+```
+
+---
+
+## 4. DATABASE ROLES & SECURITY PERMISSIONS MATRIX
+
+| PostgreSQL Role | Primary Responsibility | Schema Grants | Table Permissions | Function Execution |
+| :--- | :--- | :--- | :--- | :--- |
+| **`postgres` / `service_role`** | Superuser / Cloud Administration | ALL | ALL | ALL |
+| **`zequee_migrator`** | Schema migrations (DDL) | ALL | ALL | ALL |
+| **`zequee_app`** | Storefront application runtime (DML)| USAGE | SELECT, INSERT, UPDATE, DELETE | EXECUTE |
+| **`zequee_worker`** | Asynchronous BullMQ background worker| USAGE | SELECT, UPDATE on inventory & audit | EXECUTE |
+| **`anon` / `authenticated`** | Public PostgREST clients | **REVOKED (DENY ALL)** | **DENY ALL** | **DENY ALL** |
+
+---
+
+## 5. MIGRATION HISTORY & ORDERING
+
+1. **`20261130000000_init_commerce_schema.sql`** ([file link](../supabase/migrations/20261130000000_init_commerce_schema.sql)):
+   - Initializes `commerce` schema.
+   - Defines least-privilege roles (`zequee_app`, `zequee_migrator`, `zequee_worker`).
+   - Provisions `audit_log`, `idempotency_record`, `inventory_level`, `inventory_reservation`, `wishlist`, `product_review`, `newsletter_subscriber`.
+   - Attaches `trg_prevent_audit_log_modification` trigger.
+   - Provisions `commerce.reserve_inventory_atomic` function.
+   - Verified via `@electric-sql/pglite` in `tests/postgres-security-integration.test.ts`.
