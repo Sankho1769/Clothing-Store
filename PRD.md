@@ -197,23 +197,26 @@ In accordance with strict commercial integrity guidelines, the catalogue feature
 | **Shop Page First Load JS** | $\le 150$ kB | **117 kB** | EXCEEDED |
 | **Pre-rendered Routes** | $\ge 36$ pages | **57 routes (100% SSG/Static)** | EXCEEDED |
 | **Independent Dev Garment Verification** | 5 Archetypes + Field Jacket | **6 of 6 Verified & Rendered (<85ms)** | VERIFIED |
-| **Unit & Integration Tests** | High coverage | **30 Vitest tests (100% passing)** | VERIFIED |
+| **Unit & Integration Tests** | High coverage | **42 Vitest tests (100% passing)** | VERIFIED |
 | **End-to-End User Journeys** | Core flows | **26 Playwright tests (100% passing)** | VERIFIED |
 | **Responsive Coverage** | 19 Viewports (320px–3840px) | **19 of 19 Zero Overflow (100% clean)** | VERIFIED |
 | **PWA Installability** | Full Manifest v2 | **Standalone manifest + Service Worker** | VERIFIED |
 | **TypeScript Strictness** | Zero errors | **0 errors (`tsc --noEmit`)** | VERIFIED |
+| **PostgreSQL 16 Security & Concurrency** | Real WASM Postgres Engine | **6 integration tests (100% passing)** | VERIFIED |
 | **Target Concurrent Capacity** | 10,000 active users | **k6 staged workload modeled** | READY |
 
 ---
 
-## 6. PRODUCTION COMMERCE BACKEND ARCHITECTURE & PHASE 3 ROADMAP
+## 6. PRODUCTION COMMERCE BACKEND ARCHITECTURE & PHASE 7 IMPLEMENTATION
 
 ### 6.1 Architectural Overview
-The approved frontend is formally frozen. The platform is transitioning to an enterprise-grade decoupled headless commerce architecture targeting **10,000 concurrent active users**:
+The approved frontend is formally frozen. The platform has transitioned to an enterprise-grade decoupled headless commerce architecture targeting **10,000 concurrent active users**:
 - **Frontend Layer:** Next.js 14.2 App Router (frozen UI, server components, SWR/Zustand client cache).
+- **Backend API Endpoints:** Typed Next.js route handlers (`/api/products`, `/api/products/[slug]`, `/api/search`, `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/session`).
 - **Commerce Engine:** Medusa v2 modular headless commerce framework running on Node.js / TypeScript.
-- **Database Infrastructure:** **Supabase PostgreSQL 16** (relational schema, foreign keys, ACID transactions, Supavisor transaction pooler).
-- **Caching & Concurrency Layer:** Redis 7 (distributed locks for inventory, session cache, BullMQ job queues).
+- **Database Infrastructure:** **Supabase PostgreSQL 16** (isolated `commerce` schema, least-privilege roles `pinklemon_app`, `pinklemon_migrator`, `pinklemon_worker`, atomic inventory reservations, immutable audit logging).
+- **Authentication & Security:** Standard Node.js `crypto.scrypt` password hashing ($N=16384, r=8, p=1$) with timing-safe comparison, HTTP-only `SameSite=Strict` cookies, TLS `verify-full` database connections.
+- **Concurrency & Inventory:** Atomic reservation function `commerce.reserve_inventory_atomic` and check constraint `chk_positive_available` preventing overselling.
 - **Media CDN & Object Storage:** **Supabase Storage** (S3-compatible API endpoint `/storage/v1/s3` + Cloudflare edge CDN) for multi-angle photography and 3D GLTF assets.
 
 ### 6.2 Core Backend Modules

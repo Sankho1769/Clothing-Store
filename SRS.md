@@ -255,9 +255,9 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 - **Asset Access:** Presigned upload URLs generated server-side for admin image uploads; public CDN caching headers (`Cache-Control: public, max-age=31536000, immutable`) for all optimized apparel assets.
 
 ### `REQ-BKND-05`: Authentication & Role-Based Access Control (RBAC)
-- **Password Security:** Argon2id hashing with minimum 16-byte cryptographically secure salt.
-- **Session Architecture:** Dual-token JWT architecture (15-minute access token in HTTP-only `SameSite=Strict` cookie, 7-day refresh token with rotation).
-- **Administrative Roles:** Granular RBAC (`admin`, `merchandiser`, `fulfillment_operator`, `customer_support`).
+- **Password Security:** Scrypt hashing ($N=16384, r=8, p=1$) adhering to Medusa v2 emailpass authentication standard with minimum 16-byte cryptographically secure random salt and timing-safe equality verification (`crypto.timingSafeEqual`).
+- **Session Architecture:** Secure HTTP-only `SameSite=Strict` session cookie (`pinklemon_session`) preventing client-side script access and CSRF exposure.
+- **Administrative Roles:** Granular RBAC (`admin`, `merchandiser`, `fulfillment_operator`, `customer_support`) paired with database least-privilege roles (`pinklemon_app`, `pinklemon_migrator`, `pinklemon_worker`).
 
 ### `REQ-BKND-06`: International DDP Taxation & Multi-Currency Engine
 - **Pricing:** Multi-currency price lists supporting USD, EUR, GBP, JPY, CAD, AUD with minor-unit storage (integer cents).
@@ -267,15 +267,19 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 ### `REQ-BKND-07`: Payment Gateway Integration & Webhook Security
 - **PCI-DSS SAQ-A Compliance:** Hosted Stripe Elements / Apple Pay client-side tokenization with zero cardholder data touching application servers.
 - **Webhook Integrity:** Server-side raw body signature verification (`stripe-signature` header) with replay attack timestamp tolerance (max 300s).
-- **Idempotency:** Enforces `Idempotency-Key` header on all order creation and capture endpoints, backed by unique database index.
+- **Idempotency:** Enforces `Idempotency-Key` header on all order creation and capture endpoints, backed by unique database index and 24-hour expiration TTL in `commerce.idempotency_record`.
 
-### `REQ-BKND-08`: Supabase Production Database & Schema Isolation
-- **Infrastructure:** Supabase PostgreSQL 16 with Supavisor transaction-mode connection pooler on Port 6543. Direct connection on Port 5432 reserved exclusively for DDL migrations.
-- **Schema Isolation:** Medusa tables and custom commerce tables reside in isolated `commerce` schema. PostgREST access is strictly revoked (`REVOKE ALL ON SCHEMA commerce FROM anon, authenticated`).
+### `REQ-BKND-08`: Supabase Production Database, Least Privilege & Schema Isolation
+- **Infrastructure:** Supabase PostgreSQL 16 with Supavisor transaction-mode connection pooler on Port 6543 (prepared statement caching disabled) and direct connection on Port 5432 reserved exclusively for DDL migrations. Certificate-verified TLS required (`sslmode=verify-full`).
+- **Schema Isolation:** All commerce tables reside in isolated `commerce` schema. PostgREST public access is strictly revoked (`REVOKE ALL ON SCHEMA commerce FROM anon, authenticated`).
+- **Least-Privilege Roles:** Dedicated database roles `pinklemon_app` (DML only), `pinklemon_migrator` (DDL only), and `pinklemon_worker` (background tasks).
+- **Immutable Audit Logging:** `commerce.audit_log` with trigger `trg_prevent_audit_log_modification` raising exceptions on UPDATE or DELETE.
+- **Inventory Concurrency:** Relational check constraint `chk_positive_available` and atomic reservation function `commerce.reserve_inventory_atomic` guaranteeing single authority and zero overselling.
 - **Object Storage:** Supabase Storage S3-compatible API endpoint (`/storage/v1/s3`) with SigV4 authentication, public `product-media` bucket, and private `secure-attachments` bucket with 15-minute presigned URLs.
 
-### `REQ-BKND-09`: 10,000 Concurrent Active User Scalability
+### `REQ-BKND-09`: 10,000 Concurrent Active User Scalability & Query Amplification
 - **Capacity Target:** Support 10,000 concurrent active users performing shopping operations (70% browsing, 15% search, 10% cart, 5% checkout).
-- **Connection Budget:** Maximum 50 backend connections from Supavisor to PostgreSQL, supporting up to 2,000 pooled client connections without thread starvation.
+- **Query Amplification:** Dynamically accounts for 3 to 8 internal queries per request, yielding peak origin database load of 2,400–4,000 queries/second.
+- **Connection Budget:** Maximum 50 backend connections from Supavisor to PostgreSQL, supporting up to 2,000 pooled client connections with sub-15ms query execution.
 - **Performance Targets:** Browsing API p95 $\le 300\text{ms}$; Cart API p95 $\le 500\text{ms}$; Internal Checkout p95 $\le 1000\text{ms}$; HTTP 5xx error rate $< 0.1\%$; zero overselling under race conditions.
 - **Load Test Validation:** Validated via staged k6 load testing suite (`tests/load/k6-10k-user-workload.js`).

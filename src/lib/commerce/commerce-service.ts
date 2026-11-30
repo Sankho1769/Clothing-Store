@@ -345,4 +345,75 @@ export class CommerceService {
   static calculateRegionalAmount(basePriceUSD: number, region: Region = DEFAULT_REGION): number {
     return (basePriceUSD / 100) * region.exchangeRateFromUSD;
   }
+
+  /**
+   * =========================================================================
+   * TYPED REMOTE API INTEGRATION METHODS (WITH ABORT TIMEOUT & FALLBACK)
+   * =========================================================================
+   */
+
+  static async fetchProductsRemote(
+    options?: FilterOptions,
+    timeoutMs = 5000
+  ): Promise<{ products: Product[]; total: number }> {
+    const isMock = process.env.NEXT_PUBLIC_USE_MOCK_COMMERCE === "true";
+    if (isMock || typeof window === "undefined") {
+      const local = CommerceService.getProducts(options);
+      return { products: local, total: local.length };
+    }
+
+    try {
+      const params = new URLSearchParams();
+      if (options?.department) params.set("department", options.department);
+      if (options?.category && options.category !== "all") params.set("category", options.category);
+      if (options?.size && options.size !== "all") params.set("size", options.size);
+      if (options?.color && options.color !== "all") params.set("color", options.color);
+      if (options?.minPrice !== undefined) params.set("minPrice", String(options.minPrice));
+      if (options?.maxPrice !== undefined) params.set("maxPrice", String(options.maxPrice));
+      if (options?.sortBy) params.set("sortBy", options.sortBy);
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+      const res = await fetch(`/api/products?${params.toString()}`, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
+      clearTimeout(timeoutId);
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return { products: data.products || [], total: data.pagination?.total || 0 };
+    } catch {
+      // Graceful fallback to verified in-memory catalogue
+      const local = CommerceService.getProducts(options);
+      return { products: local, total: local.length };
+    }
+  }
+
+  static async fetchProductBySlugRemote(slug: string, timeoutMs = 5000): Promise<Product | null> {
+    if (!slug) return null;
+    const isMock = process.env.NEXT_PUBLIC_USE_MOCK_COMMERCE === "true";
+    if (isMock || typeof window === "undefined") {
+      return CommerceService.getProductBySlug(slug) || null;
+    }
+
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+      const res = await fetch(`/api/products/${encodeURIComponent(slug)}`, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
+      clearTimeout(timeoutId);
+
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return data.product || null;
+    } catch {
+      return CommerceService.getProductBySlug(slug) || null;
+    }
+  }
 }

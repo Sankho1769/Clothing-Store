@@ -44,3 +44,7 @@ dist/
 # Testing
 test-results/
 playwright-report/
+
+# Supabase Local CLI Temp
+supabase/.temp/
+.temp/

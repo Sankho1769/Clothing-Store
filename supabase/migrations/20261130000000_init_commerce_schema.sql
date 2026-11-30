@@ -4,15 +4,37 @@
 -- Schema Isolation: 'commerce' (Isolated from default client PostgREST Data API)
 -- =============================================================================
 
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-
--- 1. ISOLATED COMMERCE SCHEMA
+-- 1. ISOLATED COMMERCE SCHEMA & LEAST-PRIVILEGE ROLES
 CREATE SCHEMA IF NOT EXISTS commerce;
+
+-- Ensure environment roles exist safely for both local PostgreSQL and Supabase
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'anon') THEN
+        CREATE ROLE anon NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'authenticated') THEN
+        CREATE ROLE authenticated NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'service_role') THEN
+        CREATE ROLE service_role NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'pinklemon_app') THEN
+        CREATE ROLE pinklemon_app NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'pinklemon_migrator') THEN
+        CREATE ROLE pinklemon_migrator NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'pinklemon_worker') THEN
+        CREATE ROLE pinklemon_worker NOLOGIN;
+    END IF;
+END
+$$;
 
 -- Deny direct PostgREST access to public roles by default
 REVOKE ALL ON SCHEMA commerce FROM anon, authenticated;
-GRANT USAGE ON SCHEMA commerce TO postgres, service_role;
+GRANT USAGE ON SCHEMA commerce TO postgres, service_role, pinklemon_app, pinklemon_migrator, pinklemon_worker;
+GRANT ALL ON SCHEMA commerce TO pinklemon_migrator;
 
 -- 2. IMMUTABLE AUDIT LOG (OWASP ASVS 7.1)
 CREATE TABLE IF NOT EXISTS commerce.audit_log (
@@ -224,4 +246,6 @@ CREATE POLICY deny_all_newsletter ON commerce.newsletter_subscriber FOR ALL TO P
 CREATE POLICY public_read_approved_reviews ON commerce.product_review
 FOR SELECT TO PUBLIC USING (status = 'approved');
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA commerce TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA commerce TO service_role, pinklemon_app;
+GRANT SELECT, INSERT, UPDATE ON commerce.audit_log, commerce.inventory_reservation, commerce.inventory_level TO pinklemon_worker;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA commerce TO service_role, pinklemon_app, pinklemon_worker;

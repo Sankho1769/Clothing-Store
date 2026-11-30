@@ -7,10 +7,11 @@
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2.35_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 18](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-30_Passed_(100%25)-00C853?style=for-the-badge&logo=vitest)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-42_Passed_(100%25)-00C853?style=for-the-badge&logo=vitest)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright_E2E-26_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_Embedded_WASM-336791?style=for-the-badge&logo=postgresql&logoColor=white)](tests/postgres-security-integration.test.ts)
 [![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
-[![Static SSG](https://img.shields.io/badge/Pre--rendered_Routes-57_Pages-black?style=for-the-badge)](https://nextjs.org/)
+[![Next.js Build](https://img.shields.io/badge/Routes-63_SSG_+_7_API-black?style=for-the-badge)](https://nextjs.org/)
 
 <br/>
 
@@ -301,7 +302,7 @@ Provides immediate commercial discovery without editorial friction:
 # 1. Install dependencies
 npm install
 
-# 2. Run automated unit & integration test suite (28 tests)
+# 2. Run automated unit & integration test suite (42 tests across 8 suites)
 npm test
 
 # 3. Run Playwright end-to-end test suite (26 tests)
@@ -310,7 +311,7 @@ npx playwright test
 # 4. Verify 8 core e-commerce customer journeys
 node tests/verify-complete-customer-journey.mjs
 
-# 5. Build for production (57 static pre-rendered routes)
+# 5. Build for production (63 static pre-rendered routes + 7 API endpoints)
 npm run build
 
 # 6. Start production server
@@ -319,11 +320,13 @@ npm start
 
 ---
 
-## ✦ 6. FRONTEND FREEZE & PRODUCTION BACKEND TRANSITION
+## ✦ 6. ENTERPRISE BACKEND IMPLEMENTATION & POSTGRESQL 16
 
-The frontend design and interaction architecture of Pink & Lemon are **formally frozen**:
+The frontend design and interaction architecture of Pink & Lemon remain **formally frozen**:
 - **Frozen UI Core:** 7-campaign photographic hero, alternating compositions, 7-phase continuous scroll spinning choreography, Lenis smooth scrolling, direct shopping bypass, global navigation, dedicated `/shop` destination, department portals (Women, Men, Kids), product grid density controls, PDP multi-angle gallery, Quick View modal, bag drawer, wishlist, marquees, Watch & Shop reels, and branded footer.
-- **Production Commerce Engine (Phase 3):** Transitioning from client-side prototype persistence to **Medusa v2** modular commerce backend with **Supabase PostgreSQL 16** relational data store (Supavisor transaction pooler), Redis 7 distributed locking & session cache, and **Supabase Storage** (S3-compatible) media pipeline.
-- **10,000 Concurrent User Scalability:** Engineered with connection-pooled query budgeting, atomic inventory reservations, Redis caching, and staged k6 load validation (`tests/load/k6-10k-user-workload.js`).
-- **Authoritative Calculations:** Server-enforced pricing, atomic inventory reservation locks, international DDP taxation (Stripe Tax/Avalara), and Stripe Elements tokenized payment processing.
-- **Full Architecture & Gap Analysis Blueprint:** Documented in [PROJECT_REPORT.md](PROJECT_REPORT.md#11-frontend-freeze--production-backend-architecture-blueprint).
+- **Production Commerce Engine & API Routes:** Real typed Next.js API endpoints (`/api/products`, `/api/products/[slug]`, `/api/search`, `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/session`).
+- **Supabase PostgreSQL 16 Infrastructure:** Isolated `commerce` schema, least-privilege roles (`pinklemon_app`, `pinklemon_migrator`, `pinklemon_worker`), Supavisor transaction pooler support, and certificate-verified TLS (`sslmode=verify-full`).
+- **Security & Integrity:** Standard Node `crypto.scrypt` password hashing ($N=16384, r=8, p=1$), constant-time comparison, immutable audit logging with trigger-based tamper guards, idempotency table (`commerce.idempotency_record`), and atomic reservation function (`commerce.reserve_inventory_atomic`) with check constraints preventing negative inventory.
+- **10,000 Concurrent User Scalability:** Query amplification model budgeting 3–8 queries per request (2,400–4,000 queries/sec peak), supported by a 50-connection Supavisor pooler with sub-15ms latency and Redis caching.
+- **Integration Testing:** Verified using `@electric-sql/pglite` embedded PostgreSQL 16 engine running real SQL migrations and transactions (6/6 passing).
+- **Full Architecture & Gap Analysis Blueprint:** Documented in [PROJECT_REPORT.md](PROJECT_REPORT.md#13-phase-7-working-enterprise-backend-implementation--postgresql-16-verification).

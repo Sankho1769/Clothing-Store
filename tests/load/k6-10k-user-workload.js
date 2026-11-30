@@ -70,21 +70,34 @@ export default function () {
 
       sleep(Math.random() * 2 + 1); // Realistic think time: 1-3s
 
-      // 2. Dedicated Store (/shop) with Category Filter
+      // 2. Dedicated Store (/shop) & API Query
       const resShop = http.get(`${BASE_URL}/shop?category=outerwear&department=women`);
       browsingLatency.add(resShop.timings.duration);
       check(resShop, {
         "shop status 200": (r) => r.status === 200,
       });
 
+      // 2b. Backend Products API
+      const resApiProducts = http.get(`${BASE_URL}/api/products?department=women&limit=8`);
+      browsingLatency.add(resApiProducts.timings.duration);
+      check(resApiProducts, {
+        "api products status 200": (r) => r.status === 200,
+      });
+
       sleep(Math.random() * 2 + 1);
 
-      // 3. Product Details Page (PDP)
+      // 3. Product Details Page (PDP) & API
       const slug = SAMPLE_PRODUCTS[Math.floor(Math.random() * SAMPLE_PRODUCTS.length)];
       const resPdp = http.get(`${BASE_URL}/products/${slug}`);
       browsingLatency.add(resPdp.timings.duration);
       check(resPdp, {
         "pdp status 200": (r) => r.status === 200,
+      });
+
+      const resApiPdp = http.get(`${BASE_URL}/api/products/${slug}`);
+      browsingLatency.add(resApiPdp.timings.duration);
+      check(resApiPdp, {
+        "api pdp status 200": (r) => r.status === 200,
       });
 
       sleep(Math.random() * 3 + 2); // 2-5s reading garment specs
@@ -130,6 +143,13 @@ export default function () {
 
       const resCartAdd = http.post(`${BASE_URL}/api/cart/items`, payload, params);
       cartLatency.add(resCartAdd.timings.duration);
+
+      // Check session
+      const resSession = http.get(`${BASE_URL}/api/auth/session`);
+      cartLatency.add(resSession.timings.duration);
+      check(resSession, {
+        "session status 200": (r) => r.status === 200,
+      });
 
       sleep(Math.random() * 1.5 + 1);
 
