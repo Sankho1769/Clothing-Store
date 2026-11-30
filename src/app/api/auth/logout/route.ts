@@ -5,7 +5,7 @@ export async function POST(req: NextRequest) {
 
   // Clear session cookie
   response.cookies.set({
-    name: "pinklemon_session",
+    name: "zequee_session",
     value: "",
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

@@ -1,7 +1,7 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD)
-## PINK & LEMON — GLOBAL LUXURY FASHION PLATFORM
-### Document ID: `PRD-PKLM-2026-V5.0`
-### Status: FRONTEND FROZEN • PRODUCTION BACKEND PREPARATION (MEDUSA V2 + POSTGRESQL + REDIS)
+## ZEQUEE — GLOBAL LUXURY FASHION PLATFORM
+### Document ID: `PRD-ZKQ-2026-V6.0`
+### Status: FRONTEND FROZEN • SYSTEM NAME: ZEQUEE • ENTERPRISE BACKEND IMPLEMENTATION
 
 ---
 
@@ -11,7 +11,7 @@
 
 ## 1. EXECUTIVE SUMMARY & COMMERCIAL PRODUCT VISION
 
-**Pink & Lemon** is an international direct-to-consumer (D2C) luxury fashion platform delivering contemporary tailoring, architectural outerwear, and elevated essentials across **Women**, **Men**, and **Kids**. 
+**Zequee** (operating storefront under the frozen editorial brand identity Pink & Lemon) is an international direct-to-consumer (D2C) luxury fashion platform delivering contemporary tailoring, architectural outerwear, and elevated essentials across **Women**, **Men**, and **Kids**. 
 
 The digital flagship bridges high-editorial fashion art direction and reference-driven commercial shopping usability:
 - **Signature Scroll-Controlled 3D Fashion Hero:** The refined Style in Motion 3D garment experience has been elevated into the main hero, serving as the website's signature creative identity with realistic matte fabric shaders, calibrated 35–45% desktop viewport scale, and 5 continuous scroll stages.
@@ -207,15 +207,15 @@ In accordance with strict commercial integrity guidelines, the catalogue feature
 
 ---
 
-## 6. PRODUCTION COMMERCE BACKEND ARCHITECTURE & PHASE 7 IMPLEMENTATION
+## 6. ZEQUEE PRODUCTION COMMERCE BACKEND ARCHITECTURE & PHASE 7 IMPLEMENTATION
 
 ### 6.1 Architectural Overview
-The approved frontend is formally frozen. The platform has transitioned to an enterprise-grade decoupled headless commerce architecture targeting **10,000 concurrent active users**:
+The approved frontend is formally frozen. The platform has transitioned to an enterprise-grade decoupled headless commerce architecture targeting **10,000 concurrent active users** under the official system name **Zequee**:
 - **Frontend Layer:** Next.js 14.2 App Router (frozen UI, server components, SWR/Zustand client cache).
 - **Backend API Endpoints:** Typed Next.js route handlers (`/api/products`, `/api/products/[slug]`, `/api/search`, `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/session`).
 - **Commerce Engine:** Medusa v2 modular headless commerce framework running on Node.js / TypeScript.
-- **Database Infrastructure:** **Supabase PostgreSQL 16** (isolated `commerce` schema, least-privilege roles `pinklemon_app`, `pinklemon_migrator`, `pinklemon_worker`, atomic inventory reservations, immutable audit logging).
-- **Authentication & Security:** Standard Node.js `crypto.scrypt` password hashing ($N=16384, r=8, p=1$) with timing-safe comparison, HTTP-only `SameSite=Strict` cookies, TLS `verify-full` database connections.
+- **Database Infrastructure:** **Supabase PostgreSQL 16** (isolated `commerce` schema, least-privilege roles `zequee_app`, `zequee_migrator`, `zequee_worker`, atomic inventory reservations, immutable audit logging). Server-side database access only; PostgREST / Supabase Data API disabled by default (`REVOKE ALL ON SCHEMA commerce FROM anon, authenticated`) for zero-trust compliance.
+- **Authentication & Security:** Standard Node.js `crypto.scrypt` password hashing ($N=16384, r=8, p=1$) with timing-safe comparison, HTTP-only `SameSite=Strict` cookies (`zequee_session`), TLS `verify-full` database connections, OWASP ASVS Level 2 security baseline.
 - **Concurrency & Inventory:** Atomic reservation function `commerce.reserve_inventory_atomic` and check constraint `chk_positive_available` preventing overselling.
 - **Media CDN & Object Storage:** **Supabase Storage** (S3-compatible API endpoint `/storage/v1/s3` + Cloudflare edge CDN) for multi-angle photography and 3D GLTF assets.
 

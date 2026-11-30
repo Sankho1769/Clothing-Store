@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
-  const sessionCookie = req.cookies.get("pinklemon_session")?.value;
+  const sessionCookie = req.cookies.get("zequee_session")?.value;
 
   if (!sessionCookie || !sessionCookie.startsWith("sess_")) {
     return NextResponse.json({ authenticated: false, customer: null }, { status: 200 });

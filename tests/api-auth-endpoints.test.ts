@@ -107,7 +107,7 @@ describe("Typed Commerce & Auth API Integration Test Suite", () => {
     const successRes = await loginUser(successReq);
     expect(successRes.status).toBe(200);
     const cookieHeader = successRes.headers.get("set-cookie");
-    expect(cookieHeader).toContain("pinklemon_session");
+    expect(cookieHeader).toContain("zequee_session");
     expect(cookieHeader).toContain("HttpOnly");
   });
 });

@@ -19,22 +19,22 @@ BEGIN
     IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'service_role') THEN
         CREATE ROLE service_role NOLOGIN;
     END IF;
-    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'pinklemon_app') THEN
-        CREATE ROLE pinklemon_app NOLOGIN;
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'zequee_app') THEN
+        CREATE ROLE zequee_app NOLOGIN;
     END IF;
-    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'pinklemon_migrator') THEN
-        CREATE ROLE pinklemon_migrator NOLOGIN;
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'zequee_migrator') THEN
+        CREATE ROLE zequee_migrator NOLOGIN;
     END IF;
-    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'pinklemon_worker') THEN
-        CREATE ROLE pinklemon_worker NOLOGIN;
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'zequee_worker') THEN
+        CREATE ROLE zequee_worker NOLOGIN;
     END IF;
 END
 $$;
 
 -- Deny direct PostgREST access to public roles by default
 REVOKE ALL ON SCHEMA commerce FROM anon, authenticated;
-GRANT USAGE ON SCHEMA commerce TO postgres, service_role, pinklemon_app, pinklemon_migrator, pinklemon_worker;
-GRANT ALL ON SCHEMA commerce TO pinklemon_migrator;
+GRANT USAGE ON SCHEMA commerce TO postgres, service_role, zequee_app, zequee_migrator, zequee_worker;
+GRANT ALL ON SCHEMA commerce TO zequee_migrator;
 
 -- 2. IMMUTABLE AUDIT LOG (OWASP ASVS 7.1)
 CREATE TABLE IF NOT EXISTS commerce.audit_log (
@@ -246,6 +246,6 @@ CREATE POLICY deny_all_newsletter ON commerce.newsletter_subscriber FOR ALL TO P
 CREATE POLICY public_read_approved_reviews ON commerce.product_review
 FOR SELECT TO PUBLIC USING (status = 'approved');
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA commerce TO service_role, pinklemon_app;
-GRANT SELECT, INSERT, UPDATE ON commerce.audit_log, commerce.inventory_reservation, commerce.inventory_level TO pinklemon_worker;
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA commerce TO service_role, pinklemon_app, pinklemon_worker;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA commerce TO service_role, zequee_app;
+GRANT SELECT, INSERT, UPDATE ON commerce.audit_log, commerce.inventory_reservation, commerce.inventory_level TO zequee_worker;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA commerce TO service_role, zequee_app, zequee_worker;

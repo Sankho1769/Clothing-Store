@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
 
     // HTTP-only, Secure, SameSite=Strict cookie
     response.cookies.set({
-      name: "pinklemon_session",
+      name: "zequee_session",
       value: `sess_${mockDbCustomer.id}_${Date.now()}`,
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

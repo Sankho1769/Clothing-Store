@@ -1,7 +1,7 @@
 # SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
-## PINK & LEMON — INTERNATIONAL FASHION E-COMMERCE PLATFORM
-### Document ID: `SRS-PKLM-2026-V5.0`
-### Status: FRONTEND FROZEN • PRODUCTION BACKEND SPECIFICATION (MEDUSA V2 + POSTGRESQL + REDIS)
+## ZEQUEE — INTERNATIONAL FASHION E-COMMERCE PLATFORM
+### Document ID: `SRS-ZKQ-2026-V6.0`
+### Status: FRONTEND FROZEN • SYSTEM NAME: ZEQUEE • PRODUCTION BACKEND SPECIFICATION
 
 ---
 
@@ -12,7 +12,7 @@
 ## 1. INTRODUCTION
 
 ### 1.1 Purpose
-This Software Requirements Specification (SRS) establishes the complete functional, architectural, security, and verification requirements for the **Pink & Lemon** International Fashion E-Commerce Platform.
+This Software Requirements Specification (SRS) establishes the complete functional, architectural, security, and verification requirements for the **Zequee** International Fashion E-Commerce Platform (operating storefront under the approved editorial brand identity Pink & Lemon).
 
 ### 1.2 Document Conventions & Scope
 Conforms to IEEE Std 830-1998. Covers the executable Next.js 14 App Router storefront, 16-section reference-driven commercial homepage, dedicated shopping store (`/shop`), shoppable video reels, alternating split campaigns, customer review architecture, studio photography PDP viewer, Zustand state management, and the Phase 2 Progressive Web App (PWA) implementation.
@@ -256,8 +256,8 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 
 ### `REQ-BKND-05`: Authentication & Role-Based Access Control (RBAC)
 - **Password Security:** Scrypt hashing ($N=16384, r=8, p=1$) adhering to Medusa v2 emailpass authentication standard with minimum 16-byte cryptographically secure random salt and timing-safe equality verification (`crypto.timingSafeEqual`).
-- **Session Architecture:** Secure HTTP-only `SameSite=Strict` session cookie (`pinklemon_session`) preventing client-side script access and CSRF exposure.
-- **Administrative Roles:** Granular RBAC (`admin`, `merchandiser`, `fulfillment_operator`, `customer_support`) paired with database least-privilege roles (`pinklemon_app`, `pinklemon_migrator`, `pinklemon_worker`).
+- **Session Architecture:** Secure HTTP-only `SameSite=Strict` session cookie (`zequee_session`) preventing client-side script access and CSRF exposure.
+- **Administrative Roles:** Granular RBAC (`admin`, `merchandiser`, `fulfillment_operator`, `customer_support`) paired with database least-privilege roles (`zequee_app`, `zequee_migrator`, `zequee_worker`).
 
 ### `REQ-BKND-06`: International DDP Taxation & Multi-Currency Engine
 - **Pricing:** Multi-currency price lists supporting USD, EUR, GBP, JPY, CAD, AUD with minor-unit storage (integer cents).
@@ -271,8 +271,8 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 
 ### `REQ-BKND-08`: Supabase Production Database, Least Privilege & Schema Isolation
 - **Infrastructure:** Supabase PostgreSQL 16 with Supavisor transaction-mode connection pooler on Port 6543 (prepared statement caching disabled) and direct connection on Port 5432 reserved exclusively for DDL migrations. Certificate-verified TLS required (`sslmode=verify-full`).
-- **Schema Isolation:** All commerce tables reside in isolated `commerce` schema. PostgREST public access is strictly revoked (`REVOKE ALL ON SCHEMA commerce FROM anon, authenticated`).
-- **Least-Privilege Roles:** Dedicated database roles `pinklemon_app` (DML only), `pinklemon_migrator` (DDL only), and `pinklemon_worker` (background tasks).
+- **Schema Isolation & Server-Side Access:** All commerce tables reside in isolated `commerce` schema. PostgREST public access is strictly revoked (`REVOKE ALL ON SCHEMA commerce FROM anon, authenticated`). Supabase Data API is disabled by default, ensuring all client traffic routes strictly through authenticated server-side Next.js API endpoints.
+- **Least-Privilege Roles:** Dedicated database roles `zequee_app` (DML only), `zequee_migrator` (DDL only), and `zequee_worker` (background tasks).
 - **Immutable Audit Logging:** `commerce.audit_log` with trigger `trg_prevent_audit_log_modification` raising exceptions on UPDATE or DELETE.
 - **Inventory Concurrency:** Relational check constraint `chk_positive_available` and atomic reservation function `commerce.reserve_inventory_atomic` guaranteeing single authority and zero overselling.
 - **Object Storage:** Supabase Storage S3-compatible API endpoint (`/storage/v1/s3`) with SigV4 authentication, public `product-media` bucket, and private `secure-attachments` bucket with 15-minute presigned URLs.

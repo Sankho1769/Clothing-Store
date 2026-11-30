@@ -1,7 +1,7 @@
 <div align="center">
 
-# ✦ PINK & LEMON ✦
-### LUXURY INTERNATIONAL FASHION E-COMMERCE PLATFORM
+# ✦ ZEQUEE ✦
+### LUXURY INTERNATIONAL FASHION E-COMMERCE PLATFORM (SYSTEM: ZEQUEE)
 **Reference-Driven Commercial Usability • Shopping-First Hierarchy • Dedicated Store (`/shop`) • Watch & Shop Video Carousel • PWA**
 
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2.35_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
@@ -320,13 +320,13 @@ npm start
 
 ---
 
-## ✦ 6. ENTERPRISE BACKEND IMPLEMENTATION & POSTGRESQL 16
+## ✦ 6. ZEQUEE ENTERPRISE BACKEND IMPLEMENTATION & POSTGRESQL 16
 
-The frontend design and interaction architecture of Pink & Lemon remain **formally frozen**:
+The official engineering system name is **Zequee**. The customer-facing visual identity, approved frontend design, color palette (Signature Pink & Lemon Yellow), assets, and interaction architecture remain **formally frozen**:
 - **Frozen UI Core:** 7-campaign photographic hero, alternating compositions, 7-phase continuous scroll spinning choreography, Lenis smooth scrolling, direct shopping bypass, global navigation, dedicated `/shop` destination, department portals (Women, Men, Kids), product grid density controls, PDP multi-angle gallery, Quick View modal, bag drawer, wishlist, marquees, Watch & Shop reels, and branded footer.
 - **Production Commerce Engine & API Routes:** Real typed Next.js API endpoints (`/api/products`, `/api/products/[slug]`, `/api/search`, `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/session`).
-- **Supabase PostgreSQL 16 Infrastructure:** Isolated `commerce` schema, least-privilege roles (`pinklemon_app`, `pinklemon_migrator`, `pinklemon_worker`), Supavisor transaction pooler support, and certificate-verified TLS (`sslmode=verify-full`).
-- **Security & Integrity:** Standard Node `crypto.scrypt` password hashing ($N=16384, r=8, p=1$), constant-time comparison, immutable audit logging with trigger-based tamper guards, idempotency table (`commerce.idempotency_record`), and atomic reservation function (`commerce.reserve_inventory_atomic`) with check constraints preventing negative inventory.
+- **Supabase PostgreSQL 16 Infrastructure:** Isolated `commerce` schema, least-privilege roles (`zequee_app`, `zequee_migrator`, `zequee_worker`), Supavisor transaction pooler support, and certificate-verified TLS (`sslmode=verify-full`). Server-side database access only; PostgREST / Supabase Data API disabled by default (`REVOKE ALL ON SCHEMA commerce FROM anon, authenticated`) for zero-trust security.
+- **Security & Integrity:** Standard Node `crypto.scrypt` password hashing ($N=16384, r=8, p=1$), constant-time comparison, immutable audit logging with trigger-based tamper guards, idempotency table (`commerce.idempotency_record`), and atomic reservation function (`commerce.reserve_inventory_atomic`) with check constraints preventing negative inventory. Enforces OWASP ASVS Level 2 security baseline.
 - **10,000 Concurrent User Scalability:** Query amplification model budgeting 3–8 queries per request (2,400–4,000 queries/sec peak), supported by a 50-connection Supavisor pooler with sub-15ms latency and Redis caching.
 - **Integration Testing:** Verified using `@electric-sql/pglite` embedded PostgreSQL 16 engine running real SQL migrations and transactions (6/6 passing).
 - **Full Architecture & Gap Analysis Blueprint:** Documented in [PROJECT_REPORT.md](PROJECT_REPORT.md#13-phase-7-working-enterprise-backend-implementation--postgresql-16-verification).

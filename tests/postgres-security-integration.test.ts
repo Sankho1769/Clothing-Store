@@ -42,6 +42,17 @@ describe("PostgreSQL 16 Enterprise Database & Security Integration", () => {
     expect(tableNames).toContain("product_review");
     expect(tableNames).toContain("wishlist");
     expect(tableNames).toContain("wishlist_item");
+
+    // Verify Zequee least-privilege roles are created
+    const rolesRes = await db.query<{ rolname: string }>(`
+      SELECT rolname FROM pg_catalog.pg_roles 
+      WHERE rolname IN ('zequee_app', 'zequee_migrator', 'zequee_worker')
+      ORDER BY rolname;
+    `);
+    const roleNames = rolesRes.rows.map((r) => r.rolname);
+    expect(roleNames).toContain("zequee_app");
+    expect(roleNames).toContain("zequee_migrator");
+    expect(roleNames).toContain("zequee_worker");
   });
 
   it("2. Audit Log Immutability: trigger should strictly block UPDATE and DELETE operations", async () => {

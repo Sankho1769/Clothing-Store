@@ -2,16 +2,16 @@ version: "3.8"
 
 services:
   # ===========================================================================
-  # Pink & Lemon — Local Development Infrastructure
+  # Zequee — Local Development Infrastructure
   # Matches Supabase PostgreSQL 16 + Redis 7 + MinIO (S3-compatible storage)
   # ===========================================================================
 
   postgres:
     image: postgres:16-alpine
-    container_name: pinklemon-postgres
+    container_name: zequee-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: pinklemon_commerce
+      POSTGRES_DB: zequee_commerce
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgrespassword_local_dev_only
     ports:
@@ -20,14 +20,14 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./supabase/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d pinklemon_commerce"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d zequee_commerce"]
       interval: 5s
       timeout: 5s
       retries: 5
 
   redis:
     image: redis:7-alpine
-    container_name: pinklemon-redis
+    container_name: zequee-redis
     restart: unless-stopped
     command: redis-server --appendonly yes --requirepass redispassword_local_dev_only
     ports:
@@ -42,7 +42,7 @@ services:
 
   minio:
     image: minio/minio:RELEASE.2024-05-10T01-41-38Z
-    container_name: pinklemon-minio
+    container_name: zequee-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
