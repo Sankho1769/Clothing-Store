@@ -8,7 +8,7 @@ describe("Phase 2: Progressive Web App (PWA) Manifest & Cache Security", () => {
     expect(fs.existsSync(manifestPath)).toBe(true);
 
     const content = JSON.parse(fs.readFileSync(manifestPath, "utf-8"));
-    expect(content.name).toContain("Pink & Lemon");
+    expect(content.name).toContain("Zequee");
     expect(content.display).toBe("standalone");
     expect(content.theme_color).toBe("#111111");
     expect(content.icons.length).toBeGreaterThanOrEqual(2);

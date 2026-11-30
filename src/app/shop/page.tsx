@@ -4,7 +4,7 @@ import { CommerceService } from "@/lib/commerce/commerce-service";
 import { ShopClient } from "./ShopClient";
 
 export const metadata: Metadata = {
-  title: "Shop All Collections | PINK & LEMON",
+  title: "Shop All Collections | Zequee",
   description:
     "Explore the complete Pink & Lemon clothing store. Shop Women, Men, and Kids ready-to-wear, tailoring, dresses, shirts, and accessories with instant filtering and localized checkout.",
 };

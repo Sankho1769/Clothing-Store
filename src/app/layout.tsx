@@ -23,14 +23,15 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "PINK & LEMON | International Luxury Fashion Flagship",
+  title: "Zequee | International Luxury Fashion Flagship",
+  applicationName: "Zequee",
   description: "Direct-to-consumer luxury fashion atelier. Architectural drapery, contemporary tailoring, and pure form across Women, Men, and Kids.",
-  keywords: "luxury clothing, silk trench, men tailoring, women couture, kids atelier, pink and lemon fashion",
+  keywords: "luxury clothing, silk trench, men tailoring, women couture, kids atelier, zequee fashion",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Pink & Lemon",
+    title: "Zequee",
   },
   icons: {
     icon: "/icons/icon-192.svg",

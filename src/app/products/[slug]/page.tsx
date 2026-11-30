@@ -13,13 +13,13 @@ export function generateStaticParams() {
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const product = CommerceService.getProductBySlug(params.slug);
-  if (!product) return { title: "Product Not Found | PINK & LEMON" };
+  if (!product) return { title: "Product Not Found | Zequee" };
 
   return {
-    title: `${product.title} | PINK & LEMON`,
+    title: `${product.title} | Zequee`,
     description: product.subtitle,
     openGraph: {
-      title: `${product.title} | PINK & LEMON`,
+      title: `${product.title} | Zequee`,
       description: product.description,
       images: [product.images[0]],
     },
