@@ -1,7 +1,7 @@
 # PRODUCT REQUIREMENTS DOCUMENT (PRD)
 ## PINK & LEMON — GLOBAL LUXURY FASHION PLATFORM
-### Document ID: `PRD-PKLM-2026-V4.2`
-### Status: REFERENCE-DRIVEN COMMERCIAL HOMEPAGE, DEDICATED STORE (`/shop`), 20 PRINCIPLES & FULL AUDIT COMPLETE
+### Document ID: `PRD-PKLM-2026-V5.0`
+### Status: FRONTEND FROZEN • PRODUCTION BACKEND PREPARATION (MEDUSA V2 + POSTGRESQL + REDIS)
 
 ---
 
@@ -205,12 +205,30 @@ In accordance with strict commercial integrity guidelines, the catalogue feature
 
 ---
 
-## 6. MULTI-PHASE ROADMAP & CURRENT STATUS
+## 6. PRODUCTION COMMERCE BACKEND ARCHITECTURE & PHASE 3 ROADMAP
 
-- **Phase 1 (Complete & Verified):** Executable Next.js Frontend Prototype, Reference-Driven 16-Section Commercial Homepage, Text & Image Marquees, Dedicated Shopping Store (`/shop`), 96-item Catalog, Resilient Bag, Simulated Checkout, Master Documentation.
-- **Phase 2 (Complete & Verified):** Progressive Web App (PWA) Manifest, Service Worker Caching, Dynamic Offline Fallback Page, PCI-DSS SAQ-A Caching Exclusion.
-- **Phase 3 (Next Phase):** Medusa.js 2.0 Headless Backend, PostgreSQL Relational Store, Redis Distributed Cache.
-- **Phase 4 (Planned):** Live Stripe/Adyen Payment Gateway with 3D Secure 2.0, Automated DHL Courier Dispatch.
-- **Phase 5 (Planned):** React Native & Expo Native iOS/Android Applications.
-- **Phase 6 (Planned):** Multi-Warehouse International Logistics & Localized Translations (next-intl).
-- **Phase 7 (Planned):** Production SOC2 / PCI-DSS Level 1 Audit and Global Edge CDN Hardening.
+### 6.1 Architectural Overview
+The approved frontend is formally frozen. The platform is transitioning to a decoupled headless commerce architecture:
+- **Frontend Layer:** Next.js 14.2 App Router (frozen UI, server components, SWR/Zustand client cache).
+- **Commerce Engine:** Medusa v2 modular headless commerce framework running on Node.js / TypeScript.
+- **Data Persistence:** PostgreSQL 16 (relational schema, foreign keys, ACID transactions, B-Tree indexes).
+- **Caching & Asynchronous Processing:** Redis 7 (distributed locks for inventory, session cache, BullMQ job queues).
+- **Media CDN:** S3-compatible object storage (AWS S3 or Cloudflare R2) for high-resolution photography and 3D GLTF assets.
+
+### 6.2 Core Backend Modules
+1. **Product & Pricing Module:** PostgreSQL-backed product, variant, and multi-currency price lists supporting regional currencies (USD, EUR, GBP, JPY, CAD, AUD).
+2. **Inventory & Reservation Engine:** Multi-location stock allocation with atomic Redis locks during checkout, preventing overselling under flash traffic.
+3. **Cart & Customer Module:** Guest and authenticated cart persistence with server-side authoritative recalculation of prices, discounts, and regional taxes.
+4. **Checkout & Order Module:** Enforces backend idempotency (`Idempotency-Key` header), tokenized payment processing via Stripe Elements, and persistent order state machines.
+5. **International Logistics & DDP Module:** Delivered Duty Paid (DDP) calculation engine with DHL Express live rate quoting and international address normalization (Postel's Law).
+6. **Administrative Operations:** Medusa Admin Dashboard providing role-based access control (Admin, Merchandiser, Support), order fulfillment, RMA return handling, and audit timeline tracking.
+
+### 6.3 Implementation Milestones
+- **Milestone 1:** Local Docker Compose Infrastructure (PostgreSQL 16, Redis 7, MinIO S3).
+- **Milestone 2:** Product Catalogue & Variant Migration from `products-data.ts` to PostgreSQL.
+- **Milestone 3:** Customer Authentication (Argon2id, JWT HTTP-only cookies) & Live Client Portal.
+- **Milestone 4:** Cart API Integration & Server-Authoritative Pricing/Inventory Locks.
+- **Milestone 5:** International Multi-Currency Pricing & DDP Tax/Shipping Configuration.
+- **Milestone 6:** Stripe Sandbox Checkout with 3D Secure 2 and Webhook Event Processor.
+- **Milestone 7:** Returns (RMA), Refunds, Customer Support & Transactional Email Notifications.
+- **Milestone 8:** Medusa Admin Dashboard Deployment, RBAC Permissions & Security Penetration Audit.

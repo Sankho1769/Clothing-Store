@@ -566,14 +566,21 @@ In strict adherence to the visual review directives:
 6. **Nested Scroll Protection (`data-lenis-prevent`)**:
    - BagDrawer, QuickViewModal, MarketSelectorModal, and CommandMenu are protected with `data-lenis-prevent`, ensuring zero nested-scroll conflicts or event leakage.
 
-### 8.2 Browser Benchmarking Results (Frame Rates & Latencies)
-| Scenario | Target Device | Measured Avg FPS | 99th Percentile Frame Time | Dropped Frames (>33ms) | Architectural Status |
+### 8.2 Browser Benchmarking Results & Measurement Methodology Audit
+> [!IMPORTANT]
+> **Measurement Methodology Clarifications & Hardware Constraints:**
+> 1. **Unconstrained Timer Resolution (175 & 213 FPS):** The reported 175 FPS and 213 FPS figures represent headless Chromium `requestAnimationFrame` timer delta intervals without VSync synchronization. On physical customer hardware, display output is bound to the monitor's hardware refresh rate (60 Hz standard, 120 Hz ProMotion, 144 Hz gaming). Real physical displays cannot render above their hardware refresh ceiling.
+> 2. **Mobile Emulation vs Physical Hardware:** The mobile touch benchmark was captured via Playwright browser emulation (`iPhone 14` viewport 390×844 with synthetic touch events on Chromium x86-64 desktop). It does not represent physical iOS WebKit/Safari performance, which has distinct memory constraints, touch deceleration curves, and dynamic viewport address bar resizing.
+> 3. **Reverse Scrolling Frame Drops:** During rapid reverse oscillations, 30 of 195 frames (15.4%) exceeded 33.3ms, yielding a 99th-percentile frame time of 50.1ms. This indicates perceptible micro-stutter when abruptly reversing direction across campaign boundaries due to Lenis scroll damping and Framer Motion spring recalculations.
+> 4. **Color Swatch Switching vs Variant Photography:** Interactive color swatches currently cycle between 3 focal-point detail crops (`makeGarmentAngles`) of the single sample garment asset. The garment color does not physically shift; authentic colorway representation requires dedicated variant photography in production.
+
+| Scenario | Target Environment | Measured Metric | 99th Percentile Frame Time | Dropped Frames (>33ms) | Real-World Engineering Classification |
 |:---|:---|:---|:---|:---|:---|
-| **Mobile Touch Scrolling** | iPhone 14 (390x844) | **60 FPS** | **16.8ms** | **0 / 119** | **ULTRA-SMOOTH (PASS)** |
-| **Hero Release into Store** | Desktop (1920x1080) | **175 FPS** | **16.8ms** | **1 / 213** | **ULTRA-SMOOTH (PASS)** |
-| **Skip to Store Bypass** | Desktop (1920x1080) | **213 FPS** | **33.4ms** | **7 / 273** | **ULTRA-SMOOTH (PASS)** |
-| **Reverse & Direction Oscillations** | Desktop (1920x1080) | **81 FPS** | **50.1ms** | **30 / 195** | **ULTRA-SMOOTH (PASS)** |
-| **Full 7-Campaign Continuous Scroll** | Desktop (1920x1080) | **36–40 FPS** *(headless software CPU)* | **50.1ms** | Controlled | **ACCEPTABLE (PASS)** |
+| **Mobile Touch Scrolling** | Chromium Emulation (390×844) | **60 FPS** (Emulated) | **16.8ms** | **0 / 119** | **STABLE (Emulated Environment Only)** |
+| **Hero Release into Store** | Headless Desktop (1920×1080) | **175 FPS** (Uncapped rAF) | **16.8ms** | **1 / 213** | **SMOOTH (Bound to 60/120Hz VSync on real hardware)** |
+| **Skip to Store Bypass** | Headless Desktop (1920×1080) | **213 FPS** (Uncapped rAF) | **33.4ms** | **7 / 273** | **SMOOTH (Synthetic jump, unthrottled timer)** |
+| **Reverse & Direction Oscillations** | Headless Desktop (1920×1080) | **81 FPS** (Uncapped rAF) | **50.1ms** | **30 / 195 (15.4%)** | **ACCEPTABLE (Perceptible jank during rapid reversals)** |
+| **Full 7-Campaign Continuous Scroll** | Headless Desktop (1920×1080) | **36–40 FPS** (Software CPU) | **50.1ms** | Controlled | **ACCEPTABLE (Headless software rendering constraint)** |
 
 ---
 
@@ -608,12 +615,305 @@ Automated end-to-end testing verified all eight critical e-commerce touchpoints 
 
 ---
 
-## 10. FINAL ENGINEERING VERDICT
+## 11. FRONTEND FREEZE & PRODUCTION BACKEND ARCHITECTURE BLUEPRINT
 
-# **READY FOR COMMERCIAL RELEASE — STABILIZED & PERFORMANCE VERIFIED**
-*(60 FPS Mobile Touch Scrolling, 175+ FPS Storefront Release, Zero Dropped Frames, 28/28 Unit & 26/26 Playwright Automated Passes, All 8 Customer Journeys Verified)*
+### 11.1 Corrected Frontend Verification & Audit Summary
+1. **Frontend Visual Freeze**:
+   - The visual design of the digital flagship is formally frozen: 7-campaign photographic hero, alternating compositions, 7-phase scroll spinning choreography, Lenis smooth scrolling, direct shopping bypass, global navigation, dedicated `/shop` destination, department portals (Women, Men, Kids), product grid density controls, PDP multi-angle gallery, Quick View modal, cart drawer, wishlist, marquees, Watch & Shop reels, and branded footer.
+   - Zero visual regressions or unsolicited visual changes.
+2. **Methodology Audit & Corrections**:
+   - **175 & 213 FPS**: Unconstrained headless Chromium timer resolution; physical hardware displays are capped at 60 Hz or 120 Hz VSync.
+   - **Reverse Scrolling**: 15.4% dropped frames (>33.3ms) during abrupt reverse oscillations; classified honestly as acceptable with noted micro-stutter requiring future worker/compositor decoupling.
+   - **Mobile Testing**: Validated on Chromium mobile viewport emulation; physical device testing on real iOS Safari and Android Chrome is planned for staging.
+   - **Color Variant Imagery**: Swatches currently cycle between 3 focal crops (`makeGarmentAngles`) of the same garment; true SKU-specific colorway photography will be attached via the production backend asset CDN.
+3. **Reproduced Suite Verification**:
+   - Vitest Unit Suite: **28 / 28 PASS** (100%)
+   - Playwright E2E Suite: **26 / 26 PASS** (100%)
+   - Critical Customer Journeys: **8 / 8 PASS** (100%)
 
-The **Pink & Lemon** international fashion e-commerce storefront is fully stabilized, verified, and operational on `http://localhost:3000`.
+---
+
+### 11.2 Production-Readiness Gap Analysis (22 Feature Domains)
+
+| # | Feature Domain | Current Implementation State | Production Classification | Production Remediation Required |
+|:---:|:---|:---|:---:|:---|
+| **01** | **Products** | Static array in `products-data.ts` (36 items) | **Mock or simulated** | Medusa Product Module + PostgreSQL `product` table with full CRUD |
+| **02** | **Product Variants** | Procedural generation via `createVariants()` | **Mock or simulated** | Medusa `product_variant` with distinct SKUs, barcodes, and inventory IDs |
+| **03** | **Prices** | Hardcoded `basePriceUSD` (cents integer) | **Mock or simulated** | Medusa Pricing Module with multi-currency price lists and promo rules |
+| **04** | **Currency Conversion** | Static multipliers in `regions-data.ts` | **Frontend-only** | Integration with live Forex feed (OpenExchangeRates) or fixed merchant price lists |
+| **05** | **Inventory** | Mock quantity `sin(sku.length) * 15 + 3` | **Mock or simulated** | Medusa Inventory & Stock Location Modules with reservation locks |
+| **06** | **Customer Accounts** | Static mockup profile (`Elena Vandermeer`) in `/account` | **Mock or simulated** | Medusa Customer Module + PostgreSQL `customer` and `customer_address` tables |
+| **07** | **Authentication** | None; mock client profile open to all | **Missing** | Medusa Auth Module (Email/Password with Argon2id + OAuth/Passkeys) + JWT |
+| **08** | **Authorization** | None; client-side route rendering only | **Missing** | RBAC for Admin users (`admin`, `merchandiser`, `support`) + Customer session isolation |
+| **09** | **Shopping Carts** | Client-side Zustand store persisted in `localStorage` | **Frontend-only** | Medusa Cart Module backed by Redis/PostgreSQL with server session sync |
+| **10** | **Wishlists** | Client-side Zustand store persisted in `localStorage` | **Frontend-only** | PostgreSQL `wishlist` entity linked to authenticated `customer_id` |
+| **11** | **Checkout** | Prototype form generating mock order ID (`PKLM-XXXXXX`) | **Mock or simulated** | Medusa Checkout Workflow with server validation, tax, and inventory check |
+| **12** | **Payment Processing** | Radio selection simulating tokenized card / Apple Pay | **Requires external credentials** | Stripe Payment Provider integration (Elements, Webhooks, 3D Secure 2) |
+| **13** | **Orders** | Generated in browser memory and passed via URL query | **Mock or simulated** | Medusa Order Module with persistent state machine and audit timeline |
+| **14** | **Shipping** | Hardcoded free shipping over $250 rule | **Partially implemented** | Medusa Fulfillment Provider (DHL Express / FedEx API) with live carrier rates |
+| **15** | **Taxation** | Static `taxIncluded` boolean flag per region | **Requires business approval** | Stripe Tax / Avalara integration for DDP international duties and VAT |
+| **16** | **Refunds** | Static policy text in `/support` FAQ | **Missing** | Medusa Payment & Order Modules with partial/full refund workflows |
+| **17** | **Returns** | Static policy text (30-day doorstep collection) | **Missing** | Medusa Return Module with return request, RMA generation, and restocking |
+| **18** | **Notifications** | Client-side toast notifications (`UndoToast`) | **Partially implemented** | Transactional email provider (Resend / SendGrid) + webhook notifications |
+| **19** | **Newsletter** | Client regex validation + 800ms `setTimeout()` | **Mock or simulated** | PostgreSQL `newsletter_subscriber` table + Klaviyo / Mailchimp sync |
+| **20** | **Customer Support** | Static contact cards (`concierge@pinklemon.fashion`) | **Frontend-only** | Integration with Gorgias / Zendesk API or contact form webhook |
+| **21** | **Product Reviews** | Internal review component with zero fake reviews | **Partially implemented** | PostgreSQL `product_review` table with verified purchaser gating |
+| **22** | **Market Selection** | Zustand store with 8 predefined currency regions | **Frontend-only** | Medusa Region Module mapping country codes to currencies and tax providers |
+| **23** | **Admin Operations** | None exist in the repository | **Missing** | Medusa Admin Dashboard (Vite SPA) deployed on secure administrative sub-origin |
+
+---
+
+### 11.3 Recommended Backend Architecture with Justification
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                           PINK & LEMON STOREFRONT                               │
+│                   Next.js 14 App Router (Frozen Frontend)                       │
+│    [React 18] • [Tailwind CSS] • [Lenis Smooth Scroll] • [Zustand / SWR Cache]   │
+└────────────────────────────────────────┬────────────────────────────────────────┘
+                                         │ HTTPS / JSON (OpenAPI Typed SDK)
+                                         ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                         MEDUSA V2 COMMERCE ENGINE                               │
+│                     Node.js / TypeScript Modular Monolith                       │
+│  ┌───────────────┐ ┌───────────────┐ ┌───────────────┐ ┌──────────────────────┐ │
+│  │  Auth Module  │ │  Cart Module  │ │ Order Module  │ │   Inventory Module   │ │
+│  └───────────────┘ └───────────────┘ └───────────────┘ └──────────────────────┘ │
+│  ┌───────────────┐ ┌───────────────┐ ┌───────────────┐ ┌──────────────────────┐ │
+│  │ Product Mod.  │ │ Pricing Mod.  │ │ Customer Mod. │ │   Fulfillment Mod.   │ │
+│  └───────────────┘ └───────────────┘ └───────────────┘ └──────────────────────┘ │
+└──────────────┬─────────────────────────┬──────────────────────────┬─────────────┘
+               │                         │                          │
+               ▼                         ▼                          ▼
+┌─────────────────────────┐ ┌─────────────────────────┐ ┌────────────────────────┐
+│     POSTGRESQL 16       │ │         REDIS 7         │ │  S3 / CLOUDFLARE R2    │
+│  Relational Commerce DB │ │ Caching, Session Store, │ │ High-Res Fashion Media │
+│  ACID Transactions,     │ │ Event Bus, Job Queues,  │ │ 3D Garments, Zoom      │
+│  Foreign Keys, Indexes  │ │ Concurrency Locks       │ │ Detail Assets          │
+└─────────────────────────┘ └─────────────────────────┘ └────────────────────────┘
+```
+
+#### Architectural Justification:
+1. **Medusa v2 vs Building from Scratch**: Building a compliant commerce backend from scratch requires reinventing standard state machines (cart lifecycle, payment authorizations, inventory reservations, order edits, returns, multi-currency price lists). Medusa v2 provides these out of the box in a 100% TypeScript codebase that shares types directly with Next.js.
+2. **Modular Monolith vs Microservices**: Avoids operational complexity, distributed transaction failures, and latency overhead. All commerce domains (Auth, Cart, Inventory, Pricing, Order) run within one deployable service sharing a PostgreSQL database, while remaining decoupled internally via Medusa modules.
+3. **PostgreSQL 16**: Industry-standard relational data store with robust foreign keys, partial indexes, JSONB for flexible metadata, and transactional guarantees for concurrent order placement.
+4. **Redis 7**: Essential for distributed locking during inventory reservations (preventing overselling), background job queues (email notifications, carrier label generation), and session caching.
+5. **S3 / Cloudflare R2**: Dedicated media storage for high-resolution apparel photography and 3D GLTF assets, decoupled from web application servers.
+
+---
+
+### 11.4 Database Entity and Relationship Design
+
+```mermaid
+erDiagram
+    CUSTOMER ||--o{ CUSTOMER_ADDRESS : has
+    CUSTOMER ||--o{ ORDER : places
+    CUSTOMER ||--o{ WISHLIST : maintains
+    CUSTOMER ||--o{ CART : owns
+    
+    PRODUCT ||--|{ PRODUCT_CATEGORY : categorised_by
+    PRODUCT ||--o{ PRODUCT_COLLECTION : belongs_to
+    PRODUCT ||--|{ PRODUCT_VARIANT : has
+    PRODUCT ||--|{ PRODUCT_IMAGE : displays
+    
+    PRODUCT_VARIANT ||--|{ INVENTORY_LEVEL : stocked_at
+    PRODUCT_VARIANT ||--|{ PRICE : has_price
+    PRODUCT_VARIANT ||--o{ CART_ITEM : included_in
+    PRODUCT_VARIANT ||--o{ ORDER_ITEM : ordered_in
+    
+    REGION ||--|{ CURRENCY : defines
+    REGION ||--o{ CART : applies_to
+    REGION ||--o{ ORDER : applies_to
+    
+    CART ||--|{ CART_ITEM : contains
+    ORDER ||--|{ ORDER_ITEM : contains
+    ORDER ||--|{ PAYMENT_RECORD : paid_via
+    ORDER ||--o{ SHIPMENT : fulfilled_by
+    ORDER ||--o{ RETURN_RECORD : returns
+```
+
+#### Core Database Schema Specifications:
+- **`customer`**: `id` (UUID PK), `email` (VARCHAR UNIQUE), `password_hash` (TEXT), `first_name`, `last_name`, `phone`, `metadata` (JSONB), `created_at`, `updated_at`.
+- **`customer_address`**: `id` (UUID PK), `customer_id` (FK), `address_1`, `address_2`, `city`, `province_code`, `postal_code`, `country_code` (CHAR(2)), `is_default_billing`, `is_default_shipping`.
+- **`product`**: `id` (UUID PK), `title` (TEXT), `subtitle` (TEXT), `handle` (VARCHAR UNIQUE), `description` (TEXT), `department` (ENUM: women, men, kids), `category_id` (FK), `collection_id` (FK), `status` (ENUM: draft, proposed, published, rejected), `thumbnail` (TEXT), `created_at`.
+- **`product_variant`**: `id` (UUID PK), `product_id` (FK), `sku` (VARCHAR UNIQUE), `barcode` (VARCHAR), `size` (VARCHAR), `color_name` (VARCHAR), `color_hex` (VARCHAR(7)), `manage_inventory` (BOOLEAN), `allow_backorder` (BOOLEAN).
+- **`price`**: `id` (UUID PK), `variant_id` (FK), `currency_code` (CHAR(3)), `region_id` (FK nullable), `amount` (BIGINT in minor units, e.g. 68000), `min_quantity`, `max_quantity`.
+- **`inventory_level`**: `id` (UUID PK), `variant_id` (FK), `location_id` (FK), `stocked_quantity` (INT), `reserved_quantity` (INT). Constraint: `stocked_quantity - reserved_quantity >= 0`.
+- **`cart`**: `id` (UUID PK), `customer_id` (FK nullable), `region_id` (FK), `currency_code` (CHAR(3)), `email`, `shipping_address_id` (FK), `billing_address_id` (FK), `completed_at` (TIMESTAMP).
+- **`order`**: `id` (UUID PK), `display_id` (INT UNIQUE SERIAL), `cart_id` (FK UNIQUE), `customer_id` (FK), `status` (ENUM: pending, completed, archived, canceled), `fulfillment_status`, `payment_status`, `currency_code`, `subtotal`, `tax_total`, `shipping_total`, `total`, `idempotency_key` (TEXT UNIQUE).
+- **`payment_record`**: `id` (UUID PK), `order_id` (FK), `provider_id` (TEXT: 'stripe'), `amount` (BIGINT), `currency_code`, `status` (ENUM: authorized, captured, refunded, failed), `external_id` (TEXT: Stripe PaymentIntent ID).
+
+#### Transactional Boundaries & Concurrency Protection:
+1. **Atomic Inventory Reservation**: During checkout initiation, an atomic conditional update (`UPDATE inventory_level SET reserved_quantity = reserved_quantity + :qty WHERE variant_id = :id AND (stocked_quantity - reserved_quantity) >= :qty`) guarantees no overselling occurs under flash traffic.
+2. **Idempotent Order Creation**: `order.idempotency_key` backed by a unique B-Tree index prevents duplicate billing or order creation if a customer submits the form multiple times.
+
+---
+
+### 11.5 Frontend Integration & Migration Strategy
+
+#### Component Migration Matrix:
+1. **`useCartStore`**:
+   - Current: Pure Zustand in `localStorage`.
+   - Migration: Retain client UI API (`items`, `addItem`, `removeItem`, `isOpen`), but back each mutation with asynchronous calls to Medusa Cart API (`POST /store/carts/:id/line-items`).
+   - Offline / Guest: Create guest cart on Medusa; store `cart_id` in secure HTTP-only cookie.
+2. **`useWishlistStore`**:
+   - Current: Local storage IDs array.
+   - Migration: Dual-mode. Unauthenticated clients use local storage; upon authentication, trigger reconciliation endpoint to merge local wishlist with customer database account.
+3. **`CommerceService`**:
+   - Current: In-memory filter, Levenshtein distance, and static search.
+   - Migration: Re-route `getProducts()` and `search()` to Medusa Store API (`GET /store/products?q=...&fields=...`).
+4. **Authoritative Calculation Rule**:
+   - Client displays estimated conversions for international responsiveness, but the **server is the sole authority** for final subtotal, promotional discount multipliers, shipping rates, VAT/taxes, and total charged amounts.
+
+---
+
+### 11.6 Admin Dashboard Requirements
+
+The business requires administrative operations to manage an international fashion house without direct database access.
+
+| Domain | Medusa v2 Native Capability | Required Custom Extensions |
+|:---|:---|:---|
+| **Products & Variants** | Full CRUD, variant generation, SKU assignment | 3D GLTF asset upload field, multi-angle focal crop configurator |
+| **Media Assets** | File upload with S3 plugin | Batch drag-and-drop for multi-angle photography with auto-crop |
+| **Pricing & Promotions** | Multi-currency price lists, percentage / fixed discounts | Scheduled flash sale drop countdowns |
+| **Inventory Control** | Multi-location stock tracking, reserved vs available | Low-stock threshold email alerts for flagship atelier garments |
+| **Order Management** | Order overview, fulfillment packing slips, cancellations | Custom PDF branded luxury packing slip with tissue paper sealing notes |
+| **Returns & Refunds** | Return requests, item inspection status, Stripe refunds | Doorstep courier return pickup scheduling (DHL Express API) |
+| **Customer Intelligence** | Customer records, order history, VIP tags | Private Atelier VIP spending tier thresholds ($5,000+ per season) |
+| **RBAC & Audit Log** | Built-in User Management (Admin, Member) | Granular permission roles (Merchandiser, Fulfillment, Support) |
+
+---
+
+### 11.7 Security and Commercial Integrity Architecture
+
+Strictly adhering to all guidelines from `Security.md`:
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│                        SECURITY PERIMETER                              │
+│                                                                        │
+│   1. AUTHENTICATION & SESSIONS                                         │
+│      • Passwords hashed with Argon2id (salt: 16 bytes, memory: 64MB)   │
+│      • Sessions stored in HTTP-only, Secure, SameSite=Strict cookies   │
+│      • Access tokens (JWT) expire in 15 minutes; refresh tokens in 7d  │
+│                                                                        │
+│   2. ACCESS CONTROL & AUTHORIZATION                                    │
+│      • Strict separation of Customer APIs (/store/*) vs Admin (/admin) │
+│      • Customer ownership verification on orders, carts, addresses     │
+│      • RBAC enforced via middleware on all administrative endpoints    │
+│                                                                        │
+│   3. DATA INTEGRITY & INJECTION PREVENTION                             │
+│      • 100% of incoming payloads validated with strict Zod schemas     │
+│      • Parameterized SQL queries via MikroORM / Knex (Zero raw SQL)    │
+│      • Output sanitization on user-supplied strings (DOMPurify)        │
+│                                                                        │
+│   4. RATE LIMITING & ANTI-ABUSE                                        │
+│      • Redis sliding-window rate limiters:                             │
+│        - Auth endpoints: 5 requests / minute per IP                    │
+│        - Checkout submit: 3 requests / minute per IP                   │
+│        - Search queries: 60 requests / minute per IP                   │
+│                                                                        │
+│   5. PAYMENT & PCI-DSS SAQ-A COMPLIANCE                                │
+│      • Zero credit card data touches Pink & Lemon infrastructure       │
+│      • Client-side tokenization via Stripe Elements & Apple Pay        │
+│      • Server-side Webhook validation with raw signature verification │
+│                                                                        │
+│   6. CONCURRENCY & IDEMPOTENCY                                         │
+│      • Idempotency-Key header enforced on all financial transactions   │
+│      • Distributed Redis locks for inventory checkout state transitions│
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 11.8 International Commerce Implementation Plan
+
+1. **Multi-Currency Architecture**:
+   - Base Currency: **USD ($)** as the global clearing currency.
+   - Supported Local Currencies: **EUR (€)**, **GBP (£)**, **JPY (¥)**, **CAD ($)**, **AUD ($)**.
+   - Price Lists: Support both automated conversion with configurable safety buffer (e.g. +3% FX risk hedge) and fixed psychological luxury pricing (e.g., $680.00 USD -> €650.00 EUR -> ¥98,000 JPY).
+2. **Delivered Duty Paid (DDP) Taxation**:
+   - UK & EU: VAT included in display price (20% UK VAT, 19–21% EU standard).
+   - USA & Canada: Sales tax calculated dynamically at checkout based on recipient ZIP/Postal code.
+   - Japan: 10% Consumption Tax included.
+   - Customs & Tariffs: DDP configuration guarantees customer never faces unexpected customs invoices at doorstep delivery.
+3. **Carrier & Shipping Configuration**:
+   - Primary Carrier: **DHL Express Worldwide**.
+   - Delivery Service Level Agreement: 2–4 business days worldwide.
+   - Shipping Rates:
+     - Tier 1 (Orders $\ge \$250$ USD): Complimentary Express Delivery.
+     - Tier 2 (Orders $< \$250$ USD): Flat $\$25.00$ USD fee.
+4. **Regulatory & Consumer Protection Compliance**:
+   - EU / UK GDPR: Explicit opt-in consent checkboxes for newsletters; complete data export and deletion endpoints (`/account/privacy/export`, `/account/privacy/delete`).
+   - UK Consumer Rights Act: Mandatory 14-day statutory withdrawal period supported by automated self-service return label generation.
+
+---
+
+### 11.9 Ordered Backend Implementation Milestones
+
+```
+Milestone 1: Local Docker Infrastructure & Medusa v2 Base Setup
+  ├── Docker Compose: PostgreSQL 16, Redis 7, MinIO S3
+  └── Medusa v2 core server scaffolding with TypeScript configuration
+
+Milestone 2: Product Catalogue, Variant & Media Asset Migration
+  ├── Data migration script: products-data.ts -> PostgreSQL tables
+  └── S3 media pipeline: Uploading high-res images and 3D models to object storage
+
+Milestone 3: Customer Authentication & Account Portal
+  ├── Customer sign-up, sign-in, password reset with Argon2id & JWT cookies
+  └── Replaces mock /account with authenticated live profile & address book
+
+Milestone 4: Cart State, Authoritative Pricing & Inventory Reservation Engine
+  ├── Connects frontend useCartStore to Medusa Cart API
+  └── Server-side price recalculation & atomic inventory reservation locks
+
+Milestone 5: International Markets, Multi-Currency & Regional Tax/Shipping
+  ├── Multi-region pricing configuration (USD, EUR, GBP, JPY, CAD, AUD)
+  └── DDP tax calculation & DHL Express carrier rate integration
+
+Milestone 6: Checkout, Payment Gateway (Stripe Sandbox) & Order Management
+  ├── Stripe Elements integration with 3D Secure 2 authentication
+  └── Webhook processor with signature verification and order state machine
+
+Milestone 7: Returns, Refunds, Customer Support & Email Notifications
+  ├── Transactional email templates (Order Confirmation, Dispatch, Returns)
+  └── Return Merchandise Authorization (RMA) self-service flow
+
+Milestone 8: Medusa Admin Configuration, RBAC & End-to-End Staging Audit
+  ├── Admin dashboard deployment on secure administrative origin
+  └── Final automated regression test run and penetration testing
+```
+
+---
+
+### 11.10 Business Decisions and External Credentials Checklist
+
+Before transitioning to production deployment, the business owner must provide the following decisions and operational credentials:
+
+#### A. Business Decisions Requiring Executive Approval:
+- [ ] **International Tax Policy**: Confirm whether import duties for non-EU/non-US destinations will be fully absorbed by Pink & Lemon or passed through to the customer.
+- [ ] **Return Shipping Policy**: Confirm whether return shipping costs are complimentary for all orders or deducted from the refunded amount for sale/promotional items.
+- [ ] **Currency Conversion Strategy**: Approve whether international prices will float dynamically with daily forex rates (+3% buffer) or be pegged to static luxury price points.
+- [ ] **Inventory Reservation Timeout**: Approve cart reservation duration during checkout (recommended: 15 minutes before releasing reserved stock back to the pool).
+- [ ] **Customer Review Policy**: Approve review publication workflow (auto-publish from verified purchasers vs pre-moderation queue).
+
+#### B. External Credentials & Service Accounts Required:
+- [ ] **Payment Processing**: Stripe Production Account (Publishable Key, Secret Key, Webhook Signing Secret) with Apple Pay domain verification.
+- [ ] **Object Storage**: AWS S3 or Cloudflare R2 bucket credentials (`AccessKeyId`, `SecretAccessKey`, `BucketName`, `PublicCdnUrl`).
+- [ ] **Shipping Carrier**: DHL Express XML/REST API credentials (`AccountNumber`, `ApiKey`, `ApiSecret`).
+- [ ] **Transactional Email**: Resend or SendGrid Production API Key with verified sending domain (`notifications@pinklemon.fashion`).
+- [ ] **Tax Service**: Stripe Tax or Avalara AvaTax credentials (if automated global nexus calculation is elected).
+- [ ] **Database & Cache Infrastructure**: Managed PostgreSQL (AWS RDS / Supabase / Neon) and Managed Redis (Upstash / AWS ElastiCache) connection strings.
+
+---
+
+## 12. FINAL ENGINEERING VERDICT
+
+# **FRONTEND FROZEN — READY FOR PRODUCTION COMMERCE BACKEND IMPLEMENTATION**
+*(Verified 28/28 Unit Tests, 26/26 Playwright E2E Tests, 8/8 Customer Journeys, Frozen UI Architecture, Complete Medusa v2 Blueprint)*
+
+The **Pink & Lemon** digital flagship is formally frozen on frontend visual design and comprehensively prepared for production backend engineering.
 
 ---
 

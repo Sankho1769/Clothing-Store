@@ -301,24 +301,28 @@ Provides immediate commercial discovery without editorial friction:
 # 1. Install dependencies
 npm install
 
-# 2. Run automated unit & integration test suite (22 tests)
+# 2. Run automated unit & integration test suite (28 tests)
 npm test
 
 # 3. Run Playwright end-to-end test suite (26 tests)
-npm run test:e2e
+npx playwright test
 
-# 4. Verify all 5 garments independently in /dev-garments
-node tests/verify-all-dev-garments.mjs
+# 4. Verify 8 core e-commerce customer journeys
+node tests/verify-complete-customer-journey.mjs
 
-# 5. Verify 5-stage scroll-driven multi-garment runway transitions
-node tests/check-multi-garment-hero.mjs
-
-# 6. Run automated responsive viewport audit (19 viewports)
-node tests/responsive-audit.mjs
-
-# 7. Build for production (117 static pre-rendered routes)
+# 5. Build for production (57 static pre-rendered routes)
 npm run build
 
-# 8. Start production server
+# 6. Start production server
 npm start
 ```
+
+---
+
+## ✦ 6. FRONTEND FREEZE & PRODUCTION BACKEND TRANSITION
+
+The frontend design and interaction architecture of Pink & Lemon are **formally frozen**:
+- **Frozen UI Core:** 7-campaign photographic hero, alternating compositions, 7-phase continuous scroll spinning choreography, Lenis smooth scrolling, direct shopping bypass, global navigation, dedicated `/shop` destination, department portals (Women, Men, Kids), product grid density controls, PDP multi-angle gallery, Quick View modal, bag drawer, wishlist, marquees, Watch & Shop reels, and branded footer.
+- **Production Commerce Engine (Phase 3):** Transitioning from client-side prototype persistence to **Medusa v2** modular commerce backend with PostgreSQL 16 relational data store, Redis 7 distributed locking & session cache, and S3-compatible media storage.
+- **Authoritative Calculations:** Server-enforced pricing, atomic inventory reservation locks, international DDP taxation (Stripe Tax/Avalara), and Stripe Elements tokenized payment processing.
+- **Full Architecture & Gap Analysis Blueprint:** Documented in [PROJECT_REPORT.md](PROJECT_REPORT.md#11-frontend-freeze--production-backend-architecture-blueprint).

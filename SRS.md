@@ -1,7 +1,7 @@
 # SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
 ## PINK & LEMON — INTERNATIONAL FASHION E-COMMERCE PLATFORM
-### Document ID: `SRS-PKLM-2026-V4.2`
-### Compliant with IEEE Std 830-1998 • Status: Reference-Driven Commercial Hierarchy, Dedicated Store (`/shop`), 20 Principles & Full Verification Complete
+### Document ID: `SRS-PKLM-2026-V5.0`
+### Status: FRONTEND FROZEN • PRODUCTION BACKEND SPECIFICATION (MEDUSA V2 + POSTGRESQL + REDIS)
 
 ---
 
@@ -231,3 +231,40 @@ Strictly adheres to commercial fashion standards. Eliminates solid black voids a
 | `REQ-PWA-02` | Service Worker & Offline Fallback | Playwright E2E (`storefront.spec.ts:163`) | **VERIFIED (100%)** |
 | `REQ-SEC-01` | Security Headers & Strict CSP | Vitest (`security-validation.test.ts`) | **VERIFIED (100%)** |
 | `REQ-SEC-02` | PCI-DSS SAQ-A Caching Bypass | Service Worker Exclusion Audit | **VERIFIED (100%)** |
+
+---
+
+## 5. PRODUCTION BACKEND SYSTEM REQUIREMENTS (PHASE 3)
+
+### `REQ-BKND-01`: Medusa v2 Modular Monolith Commerce Server
+- **Framework:** Medusa.js v2 running Node.js / TypeScript.
+- **Modularity:** Isolated modules for Auth, Cart, Customer, Fulfillment, Inventory, Order, Payment, Pricing, Product, and Promotion.
+- **API Boundary:** RESTful JSON API documented via OpenAPI / Swagger specification with auto-generated TypeScript SDK for the Next.js storefront.
+
+### `REQ-BKND-02`: PostgreSQL Relational Schema & Concurrency Isolation
+- **RDBMS:** PostgreSQL 16 with strict foreign keys, cascade delete guards, and composite B-tree indexes on `(product_id, sku)`, `(cart_id, completed_at)`, and `(order_id, status)`.
+- **Atomic Concurrency Control:** Inventory reservation executed via row-level locking (`SELECT ... FOR UPDATE`) or atomic conditional arithmetic (`stocked_quantity - reserved_quantity >= :qty`) to prevent overselling.
+
+### `REQ-BKND-03`: Redis 7 Distributed Locking & Event Bus
+- **Engine:** Redis 7 utilizing Redis Sentinel / Cluster for high availability.
+- **Distributed Locks:** Redlock algorithm for cross-process checkout mutex locks (15-minute lease duration).
+- **Event Bus:** BullMQ message queues for asynchronous fulfillment dispatch, customer notifications, and invoice generation.
+
+### `REQ-BKND-04`: S3-Compatible Media Asset Pipeline
+- **Object Store:** AWS S3 or Cloudflare R2 with global Cloudflare CDN distribution.
+- **Asset Access:** Presigned upload URLs generated server-side for admin image uploads; public CDN caching headers (`Cache-Control: public, max-age=31536000, immutable`) for all optimized apparel assets.
+
+### `REQ-BKND-05`: Authentication & Role-Based Access Control (RBAC)
+- **Password Security:** Argon2id hashing with minimum 16-byte cryptographically secure salt.
+- **Session Architecture:** Dual-token JWT architecture (15-minute access token in HTTP-only `SameSite=Strict` cookie, 7-day refresh token with rotation).
+- **Administrative Roles:** Granular RBAC (`admin`, `merchandiser`, `fulfillment_operator`, `customer_support`).
+
+### `REQ-BKND-06`: International DDP Taxation & Multi-Currency Engine
+- **Pricing:** Multi-currency price lists supporting USD, EUR, GBP, JPY, CAD, AUD with minor-unit storage (integer cents).
+- **Delivered Duty Paid (DDP):** Integration with Stripe Tax / Avalara for automatic VAT/customs calculation with zero customer doorstep surprises.
+- **Carrier Rates:** DHL Express live rate quoting and label generation via XML/REST API.
+
+### `REQ-BKND-07`: Payment Gateway Integration & Webhook Security
+- **PCI-DSS SAQ-A Compliance:** Hosted Stripe Elements / Apple Pay client-side tokenization with zero cardholder data touching application servers.
+- **Webhook Integrity:** Server-side raw body signature verification (`stripe-signature` header) with replay attack timestamp tolerance (max 300s).
+- **Idempotency:** Enforces `Idempotency-Key` header on all order creation and capture endpoints, backed by unique database index.
