@@ -8,12 +8,11 @@ import { POST as loginUser } from "../src/app/api/auth/login/route";
 import { NextRequest } from "next/server";
 
 describe("Typed Commerce & Auth API Integration Test Suite", () => {
-  it("1. Password Security: scrypt hashes and verifies passwords in constant time", async () => {
-    const rawPass = "LuxuryPinkLemon2026!";
+  it("1. Password Security: Argon2id hashes and verifies passwords in constant time", async () => {
+    const rawPass = "LuxuryZequee2026!";
     const hash = await hashPassword(rawPass);
 
-    expect(hash).toContain(":");
-    expect(hash.split(":")[0].length).toBe(32); // 16 bytes hex salt
+    expect(hash).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
 
     const isValid = await verifyPassword(rawPass, hash);
     expect(isValid).toBe(true);

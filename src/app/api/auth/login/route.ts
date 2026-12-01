@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyPassword } from "@/lib/auth/password";
+import {
+  AuthCapacityError,
+  hashPassword,
+  needsPasswordRehash,
+  verifyPassword,
+} from "@/lib/auth/password";
 import {
   attachSessionCookie,
   createCustomerSession,
+  CUSTOMER_SESSION_COOKIE,
   GUEST_CART_COOKIE,
   hashToken,
+  revokeCustomerSession,
 } from "@/lib/auth/session";
 import { dbQuery, withTransaction } from "@/lib/db/pool";
 import {
@@ -21,9 +28,9 @@ const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
-// Precomputed valid scrypt dummy hash for constant-time resistance when email does not exist
-const DUMMY_SCRYPT_HASH =
-  "00000000000000000000000000000000:" + "0".repeat(128);
+// Precomputed valid Argon2id dummy hash (m=19456,t=2,p=1) for constant-time resistance on unknown emails
+const DUMMY_ARGON2ID_HASH =
+  "$argon2id$v=19$m=19456,t=2,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
 export async function POST(req: NextRequest) {
   try {
@@ -62,7 +69,7 @@ export async function POST(req: NextRequest) {
 
     if (custRes.rows.length === 0) {
       // Constant-time mitigation against user enumeration timing side-channels
-      await verifyPassword(password, DUMMY_SCRYPT_HASH);
+      await verifyPassword(password, DUMMY_ARGON2ID_HASH);
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
@@ -99,14 +106,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
-    // Reset lockout counters and merge any active guest cart into customer cart
+    // Transparently upgrade legacy scrypt or weaker hashes to OWASP Argon2id on login
+    const shouldRehash = needsPasswordRehash(customerRow.password_hash);
+    const upgradedHash = shouldRehash ? await hashPassword(password) : null;
+
+    // Session fixation protection: revoke any pre-existing session token presented by caller
+    const priorToken = req.cookies.get(CUSTOMER_SESSION_COOKIE)?.value;
+    if (priorToken) {
+      await revokeCustomerSession(priorToken).catch(() => {});
+    }
+
+    // Reset lockout counters, upgrade hash if needed, and merge any active guest cart into customer cart
     const guestCartCookie = req.cookies.get(GUEST_CART_COOKIE)?.value;
     await withTransaction(async (tx) => {
       await tx.query(
         `UPDATE commerce.customer
-         SET failed_login_attempts = 0, locked_until = NULL, updated_at = NOW()
+         SET failed_login_attempts = 0,
+             locked_until = NULL,
+             password_hash = COALESCE($2, password_hash),
+             updated_at = NOW()
          WHERE id = $1;`,
-        [customerRow.id]
+        [customerRow.id, upgradedHash]
       );
 
       if (guestCartCookie) {
@@ -162,6 +182,17 @@ export async function POST(req: NextRequest) {
       req,
     }).catch(() => {});
 
+    if (upgradedHash) {
+      await writeAuditLog({
+        actorId: customerRow.id,
+        actorRole: "customer",
+        action: "PASSWORD_REHASHED_ARGON2ID",
+        resourceType: "customer",
+        resourceId: customerRow.id,
+        req,
+      }).catch(() => {});
+    }
+
     const response = NextResponse.json(
       {
         message: "Authentication successful",
@@ -180,6 +211,12 @@ export async function POST(req: NextRequest) {
     attachSessionCookie(response, rawToken, req);
     return response;
   } catch (err) {
+    if (err instanceof AuthCapacityError) {
+      return NextResponse.json(
+        { error: err.message, code: "AUTH_CAPACITY_EXCEEDED" },
+        { status: 503, headers: { "Retry-After": "2" } }
+      );
+    }
     console.error("[POST /api/auth/login] Failed:", err instanceof Error ? err.message : err);
     return NextResponse.json({ error: "Authentication service unavailable" }, { status: 503 });
   }

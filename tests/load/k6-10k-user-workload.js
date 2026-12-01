@@ -44,11 +44,11 @@ const SAMPLE_PRODUCTS = [
   "sculptural-silk-trench-coat",
   "architectural-wool-blazer",
   "column-crepe-maxi-dress",
-  "tailored-wool-trouser",
-  "heavyweight-loopback-hoodie",
-  "classic-poplin-shirt",
-  "junior-lightweight-jacket",
-  "cashmere-blend-knitwear",
+  "poplin-atelier-shirt",
+  "contemporary-wool-trench",
+  "heavyweight-streetwear-hoodie",
+  "japanese-selvedge-denim",
+  "complete-three-piece-suit",
 ];
 
 export default function () {

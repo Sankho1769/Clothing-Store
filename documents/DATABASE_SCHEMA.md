@@ -189,8 +189,12 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 | :--- | :--- | :--- | :--- | :--- |
 | **`postgres` / `service_role`** | Superuser / Cloud Administration | ALL | ALL | ALL |
 | **`zequee_migrator`** | Schema migrations (DDL) | ALL | ALL | ALL |
-| **`zequee_app`** | Storefront application runtime (DML)| USAGE | SELECT, INSERT, UPDATE, DELETE | EXECUTE |
-| **`zequee_worker`** | Asynchronous BullMQ background worker| USAGE | SELECT, UPDATE on inventory & audit | EXECUTE |
+| **`zequee_app`** | Customer-facing runtime | USAGE | `SELECT` on catalogue & inventory; DML on customer/cart/order; `INSERT` on `audit_log` | `EXECUTE` (`SECURITY DEFINER`) |
+| **`zequee_catalog_manager`** | Catalogue administration | USAGE | DML on `department`, `category`, `collection`, `product*` | None |
+| **`zequee_inventory_admin`** | Stock level administration | USAGE | `SELECT`/`INSERT`/`UPDATE` on `inventory_level` | None |
+| **`zequee_admin_auth`** | Admin auth & audit review | USAGE | `admin_user`, `audit_log` | None |
+| **`zequee_finance`** | Financial reconciliation | USAGE | `payment_record`, `payment_webhook_event`, `idempotency_record`, `"order"` | None |
+| **`zequee_worker`** | Background expiration worker | USAGE | `audit_log`, `inventory_reservation`, `inventory_level` | `release_expired_reservations` |
 | **`anon` / `authenticated`** | Public PostgREST clients | **REVOKED (DENY ALL)** | **DENY ALL** | **DENY ALL** |
 
 ---
@@ -208,4 +212,8 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
    - Provisions transactional functions `commerce.commit_inventory_reservation`, `commerce.release_cart_reservation`, and `commerce.check_rate_limit`, plus RLS grants for `zequee_app` and `zequee_worker` while keeping `anon`/`authenticated` blocked.
 3. **`20261201010000_product_sort_order.sql`** ([file link](../supabase/migrations/20261201010000_product_sort_order.sql)):
    - Adds deterministic editorial `sort_order` column and partial index on `commerce.product`.
-   - Repeatable execution and 36-product demonstration seed (`16 Women`, `14 Men`, `6 Kids`) verified in `tests/postgres-commerce-integration.test.ts`; live remote Supabase execution pending `.env.local` connection credentials.
+4. **`20261201020000_security_hardening_roles_search_path.sql`** ([file link](../supabase/migrations/20261201020000_security_hardening_roles_search_path.sql)):
+   - Locks `SET search_path = commerce, pg_catalog` and `SECURITY DEFINER` on all operational functions.
+   - Separates database grants across `zequee_app`, `zequee_catalog_manager`, `zequee_inventory_admin`, `zequee_admin_auth`, `zequee_finance`, and `zequee_worker`, revoking catalogue/stock mutations from `zequee_app`.
+   - Enforces `ALTER DEFAULT PRIVILEGES` lockdown for future objects.
+   - Repeatable execution and 36-product demonstration seed (`16 Women`, `14 Men`, `6 Kids`) verified in `tests/postgres-commerce-integration.test.ts` and `tests/phase8-security-hardening.test.ts`; live remote Supabase execution pending `.env.local` connection credentials.

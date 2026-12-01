@@ -142,7 +142,7 @@ Zequee is an international, single-brand luxury fashion direct-to-consumer (D2C)
 - **`NFR-SEC-003`**: Supabase Data API / PostgREST must be disabled for public roles (`REVOKE ALL ON SCHEMA commerce FROM anon, authenticated`).
 - **`NFR-SEC-004`**: Least-privilege database roles: `zequee_app` (DML only), `zequee_migrator` (DDL only), and `zequee_worker` (background tasks).
 - **`NFR-SEC-005`**: Immutable audit logs (`commerce.audit_log`) guarded by database triggers rejecting `UPDATE` and `DELETE`.
-- **`NFR-SEC-006`**: Passwords hashed with scrypt ($N=16384, r=8, p=1$) and verified in constant time.
+- **`NFR-SEC-006`**: Passwords hashed with OWASP Argon2id ($m=19456\text{ KiB}, t=2, p=1$) with 16-byte random salt, bounded concurrency, transparent legacy scrypt rehash-on-login, and constant-time comparison (`crypto.timingSafeEqual`).
 
 ### 4.2 Performance & Scalability (`NFR-PERF`)
 - **`NFR-PERF-001`**: Core Web Vitals targets: LCP $\le 2.5\text{s}$, INP $\le 200\text{ms}$, CLS $\le 0.1$.

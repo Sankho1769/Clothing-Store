@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { hashPassword } from "@/lib/auth/password";
+import { AuthCapacityError, hashPassword } from "@/lib/auth/password";
 import { generateOpaqueToken, hashToken } from "@/lib/auth/session";
 import { withTransaction } from "@/lib/db/pool";
 import {
@@ -124,6 +124,12 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (err) {
+    if (err instanceof AuthCapacityError) {
+      return NextResponse.json(
+        { error: err.message, code: "AUTH_CAPACITY_EXCEEDED" },
+        { status: 503, headers: { "Retry-After": "2" } }
+      );
+    }
     console.error("[POST /api/auth/register] Failed:", err instanceof Error ? err.message : err);
     return NextResponse.json({ error: "Registration service unavailable" }, { status: 503 });
   }

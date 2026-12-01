@@ -116,7 +116,7 @@ The **Zequee** digital platform utilizes a decoupled headless commerce architect
 | **pg (node-postgres)** | `8.23.1` | `8.23.x` | Supabase / PostgreSQL TCP driver | Strict TLS `verify-full`, pooled connections (`src/lib/db/pool.ts`), multi-connection concurrency. | `rejectUnauthorized: true` | MIT | **VERIFIED** |
 | **ioredis** | `5.x` | `5.x` | Optional Redis client | Distributed caching & rate limiting (`src/lib/cache/redis.ts`) when `REDIS_URL` is configured. | Password / TLS ready | MIT | **INSTALLED / STANDBY** |
 | **PGlite** | `0.6.1` | `0.6.x` | In-memory / local WASM PostgreSQL 16 engine | Executes real SQL migrations & triggers in Vitest and local dev without Docker dependency. | Isolated sandbox environment | Apache-2.0 | **VERIFIED** |
-| **Vitest** | `2.1.9` | `2.1.x` | Unit & integration test runner | Native ESM execution; **49 passed / 1 live-DB skipped**. | Developer dependency | MIT | **VERIFIED** |
+| **Vitest** | `2.1.9` | `2.1.x` | Unit & integration test runner | Native ESM execution; **54 passed / 1 live-DB skipped**. | Developer dependency | MIT | **VERIFIED** |
 | **Playwright** | `1.50.1` | `1.50.x` | Browser E2E automation | Cross-browser testing across Desktop Chrome and Pixel 5 mobile (**26 / 26 passed**). | Developer dependency | Apache-2.0 | **VERIFIED** |
 | **Medusa** | Not Installed | Deferred / Replaced | N/A | Codebase inspection verified 0 `@medusajs/*` packages; consolidated onto Next.js + PostgreSQL `commerce`. | N/A | BSL / MIT | **DEFERRED** |
 | **Redis** | Planned (Local Docker) | `7.x` | Caching & distributed mutex locks | Sub-millisecond latency for inventory holds and session tokens. | Password authenticated | BSD-3-Clause | **PLANNED** |

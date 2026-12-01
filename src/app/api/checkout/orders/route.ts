@@ -5,6 +5,7 @@ import { withTransaction } from "@/lib/db/pool";
 import { resolveCustomerFromRequest } from "@/lib/auth/session";
 import { getOrCreateActiveCart, resolvePromoDiscount } from "@/lib/commerce/cart-server";
 import { CommerceService } from "@/lib/commerce/commerce-service";
+import { calculateDevelopmentFixtureTotals } from "@/lib/commerce/pricing-fixtures";
 import {
   csrfForbiddenResponse,
   enforceRateLimit,
@@ -221,19 +222,23 @@ export async function POST(req: NextRequest) {
       // Commit reserved inventory atomically into deducted stocked_quantity
       await tx.query(`SELECT commerce.commit_inventory_reservation($1);`, [lockCartId]);
 
-      // 3. Server-authoritative monetary calculations (client prices ignored)
+      // 3. Server-authoritative monetary calculations (client prices ignored; explicit dev pricing fixture)
       const rawSubtotalCents = resolvedItems.reduce((acc, it) => acc + it.lineTotalUsdCents, 0);
       const promo = resolvePromoDiscount(input.discountCode ?? cartMeta.discountCode);
-      const discountedSubtotalCents = Math.round(rawSubtotalCents * promo.multiplier);
-      const discountUsdCents = rawSubtotalCents - discountedSubtotalCents;
-
-      const region = CommerceService.getRegionByCode(input.regionCode);
-      const shippingUsdCents =
-        promo.freeShipping || discountedSubtotalCents >= 25000 ? 0 : 2500;
-      const taxUsdCents = region.taxIncluded
-        ? 0
-        : Math.round(discountedSubtotalCents * region.taxRate);
-      const totalUsdCents = discountedSubtotalCents + shippingUsdCents + taxUsdCents;
+      const totals = calculateDevelopmentFixtureTotals({
+        rawSubtotalCents,
+        discountMultiplier: promo.multiplier,
+        freeShippingPromo: promo.freeShipping,
+        regionCode: input.regionCode,
+      });
+      const {
+        region,
+        discountUsdCents,
+        shippingUsdCents,
+        taxUsdCents,
+        totalUsdCents,
+        pricingMetadata,
+      } = totals;
 
       const orderId = `ZKQ-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
       const customerName = `${input.firstName} ${input.lastName}`.trim();
@@ -323,6 +328,7 @@ export async function POST(req: NextRequest) {
           idempotencyKey,
           status: "pending_payment",
           isDemoOrder: true,
+          pricingMetadata,
           currency: region.currency,
           regionCode: region.code,
           subtotalUsdCents: rawSubtotalCents,

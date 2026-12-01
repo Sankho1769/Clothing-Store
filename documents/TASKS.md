@@ -16,16 +16,16 @@
 | **04** | **Cinematic Hero & Motion Choreography**| **VERIFIED** | 100% | 7-campaign alternating runway hero, 7-phase continuous spin travel. |
 | **05** | **Frontend Stabilization & Freezing** | **VERIFIED** | 100% | 19 viewports verified, zero overflow, native smooth scrolling, PWA. |
 | **06** | **Backend Architecture & Threat Modeling**| **VERIFIED** | 100% | STRIDE threat model, OWASP ASVS Level 2 baseline, Supabase blueprint. |
-| **07** | **PostgreSQL Core Pool & TLS Layer** | **IMPLEMENTED** | 90% | `pg` pool with `sslmode=verify-full`, retries, PGlite local dev/test verified; remote Supabase `.env.local` creds pending. |
-| **08** | **Database & Catalogue Migration** | **IMPLEMENTED** | 85% | 3 SQL migrations + idempotent seed for 36 verified products (`is_demo_catalogue`) executed in PGlite; remote Supabase pending. |
-| **09** | **Authentication & Authorization** | **IMPLEMENTED** | 85% | DB-backed `customer`, hashed `customer_session`, logout revocation, verify-email, password-reset, rate limit; email SMTP/admin MFA pending. |
-| **10** | **Cart, Wishlist & Atomic Inventory** | **VERIFIED** | 95% | DB persistent carts (`/api/cart*`), isolated `/api/wishlist`, atomic reserve/commit (`chk_positive_available`) verified. |
-| **11** | **Checkout, Payments & Order Pipeline** | **IMPLEMENTED** | 75% | Server-authoritative `/api/checkout/orders` + idempotency + signed webhook boundary verified; live gateway approval pending. |
-| **12** | **Administrative Dashboard & Operations**| **PLANNED** | 20% | `commerce.admin_user` table & MFA columns provisioned; interactive admin UI & TOTP endpoint pending. |
-| **13** | **International Commerce & DDP Taxation** | **PLANNED** | 40% | Multi-currency client store verified; live Stripe Tax & DHL XML rates pending. |
+| **07** | **PostgreSQL Core Pool & TLS Layer** | **IMPLEMENTED** | 90% | `pg` pool (`sslmode=verify-full`), `npm run db:verify`, retries, PGlite verified; remote Supabase `.env.local` creds pending. |
+| **08** | **Database & Catalogue Migration** | **IMPLEMENTED** | 85% | 4 SQL migrations + idempotent seed for 36 verified products (`is_demo_catalogue`) executed in PGlite; remote Supabase pending. |
+| **09** | **Authentication & Authorization** | **IMPLEMENTED** | 90% | OWASP Argon2id + rehash-on-login, auth semaphore, fixation rotation, hashed sessions, verify/reset tokens; SMTP/admin MFA pending. |
+| **10** | **Cart, Wishlist & Atomic Inventory** | **VERIFIED** | 95% | DB persistent carts (`/api/cart*`), isolated `/api/wishlist`, expiration & atomic reserve/commit (`chk_positive_available`) verified. |
+| **11** | **Checkout, Payments & Order Pipeline** | **IMPLEMENTED** | 80% | Server-authoritative `/api/checkout/orders`, dev pricing fixtures (`pricing-fixtures.ts`), idempotency & signed webhooks verified. |
+| **12** | **Administrative Dashboard & Operations**| **PLANNED** | 25% | Separated DB roles (`zequee_catalog_manager`, `zequee_inventory_admin`, `zequee_admin_auth`, `zequee_finance`) verified; UI pending. |
+| **13** | **International Commerce & DDP Taxation** | **PLANNED** | 40% | Dev pricing/tax fixtures (`8% US` flagged as dev fixture); live tax nexus & DHL Express APIs pending. |
 | **14** | **Notifications, Returns & Customer RMA**| **PLANNED** | 10% | Support contact forms implemented; automated Resend / RMA returns pending. |
-| **15** | **Security Hardening & Penetration Prep**| **IN PROGRESS**| 80% | Schema postgREST lockdown, immutable audit log, TLS verify-full verified. |
-| **16** | **Performance & 10,000 Concurrent Testing**| **IN PROGRESS**| 60% | Staged k6 workload script created; live multi-instance execution pending. |
+| **15** | **Security Hardening & Penetration Prep**| **VERIFIED (CODE)**| 90% | Locked `search_path`, role separation, Redis `SCAN`/outage fallback, CSRF, `npm audit` findings logged; pentest pending. |
+| **16** | **Performance & 10,000 Concurrent Testing**| **IN PROGRESS**| 65% | 20-worker 10s smoke test passed (`118.54 RPS`, `0` 5xx); multi-node 10k k6 run pending staging cluster. |
 | **17** | **Production Cloud Deployment** | **PLANNED** | 20% | Docker compose local stack verified; cloud cluster orchestration pending. |
 | **18** | **Zequee Native Android Application** | **ROADMAP** | 0% | React Native / Expo architecture planned. |
 | **19** | **Zequee Native iOS Application** | **ROADMAP** | 0% | React Native / Expo architecture planned. |

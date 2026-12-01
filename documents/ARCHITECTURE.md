@@ -133,14 +133,10 @@ sequenceDiagram
 ## 3. AUTHENTICATION & AUTHORIZATION SPECIFICATION
 
 ### 3.1 Authentication Architecture
-- **Password Storage**: Standard Node.js `crypto.scrypt` with parameters $N=16384, r=8, p=1$. Cryptographically secure 16-byte random salt generated per user (`crypto.randomBytes(16)`).
-- **Constant-Time Verification**: Password verification uses `crypto.timingSafeEqual` over calculated buffers, preventing timing side-channel attacks.
-- **Session Cookie Architecture**: Session tokens stored in `zequee_session` cookie:
-  - `HttpOnly: true` (prevents XSS theft).
-  - `Secure: true` in production (enforces HTTPS transmission).
-  - `SameSite: strict` (blocks CSRF cross-origin leakage).
-  - `Path: /` with 7-day TTL (`maxAge: 604800`).
-- **Account Enumeration Prevention**: Authentication failures return a uniform generic error message (`"Invalid email or password"`) with identical timing profiles regardless of whether the email exists.
+- **Password Storage**: OWASP **Argon2id** (`m=19456 KiB` / 19 MiB, `t=2`, `p=1`, 16-byte CSPRNG salt, 32-byte tag) via native Node.js `crypto.argon2`, with strengthened `scrypt` (`N=32768, r=8, p=1`) fallback, bounded concurrency semaphore (`AUTH_MAX_CONCURRENT_HASHES=8`), and transparent rehash-on-login from legacy v1 `scrypt` hashes.
+- **Constant-Time Verification**: Password verification uses `crypto.timingSafeEqual` over derived key buffers, preventing timing side-channel attacks.
+- **Session Cookie & Fixation Architecture**: Opaque 256-bit tokens hashed with SHA-256 in `commerce.customer_session` and stored in `zequee_session` cookie (`HttpOnly`, `SameSite=Strict`, `Secure` on HTTPS, 7-day TTL). Prior session tokens presented on login are revoked automatically to prevent session fixation.
+- **Account Enumeration Prevention**: Authentication failures execute dummy Argon2id timing work and return uniform generic errors (`"Invalid email or password"`) regardless of whether the email exists.
 
 ### 3.2 Authorization & Least-Privilege Matrix
 | Resource / Action | Anonymous Visitor | Authenticated Customer | Support Agent | Merchandiser | Super Administrator |
@@ -168,9 +164,13 @@ sequenceDiagram
 - **Zero-Trust Client Access**: No browser client ever queries Supabase directly. All database interaction is mediated by server-side Next.js route handlers.
 
 ### 4.2 Database Roles & Least Privilege
-- **`zequee_app`**: Runtime application role granted DML access (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) on tables and execution on functions. Zero DDL privileges.
-- **`zequee_migrator`**: Administrative migration role granted DDL access (`CREATE`, `ALTER`, `DROP`) on schema `commerce`. Strictly forbidden from runtime application use.
-- **`zequee_worker`**: Background processing role granted targeted access to `commerce.inventory_reservation`, `commerce.audit_log`, and `commerce.inventory_level`.
+- **`zequee_app`**: Customer-facing runtime role granted `SELECT` only on catalogue and `inventory_level` tables, `SELECT`/`INSERT` only on `audit_log`, `EXECUTE` on locked `SECURITY DEFINER` (`search_path=commerce, pg_catalog`) functions, and DML on customer/cart/order tables. Strictly blocked from mutating catalogue prices, stocked quantities, `admin_user`, or `schema_migrations`.
+- **`zequee_catalog_manager`**: Catalogue administration (`SELECT`/`INSERT`/`UPDATE`/`DELETE` on product/category/collection tables; zero customer PII access).
+- **`zequee_inventory_admin`**: Warehouse inventory administration (`inventory_level`; zero customer order/PII access).
+- **`zequee_admin_auth`**: Administrative identity (`admin_user`) and audit review.
+- **`zequee_finance`**: Financial operations and payment reconciliation (`payment_record`, `payment_webhook_event`, `idempotency_record`, `"order"`).
+- **`zequee_migrator`**: Schema migrations (DDL) only.
+- **`zequee_worker`**: Background reservation expiry (`release_expired_reservations`) and audit logging.
 
 ### 4.3 Connection Strategy & Supavisor Pooler Sizing
 - **Runtime Application Queries**: Port **6543** (Supavisor Transaction Pooling mode). Prepared statement caching disabled (`prepare: false`) to avoid session collision.
