@@ -7,11 +7,12 @@ export function PwaRegister() {
   const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
-    // 1. Service Worker Registration
+    // 1. Service Worker Registration (bypass HTTP cache for sw.js so cache-version upgrades roll out cleanly)
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker
-        .register("/sw.js")
+        .register("/sw.js", { updateViaCache: "none" })
         .then((reg) => {
+          reg.update().catch(() => {});
           console.log("PWA Service Worker registered successfully:", reg.scope);
         })
         .catch((err) => {

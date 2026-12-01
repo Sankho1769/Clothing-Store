@@ -210,8 +210,15 @@ test.describe("Hero Seven-Campaign Asset, Scroll & Recovery Regression", () => {
     const badStatusResponses: Array<{ url: string; status: number; contentType: string | null }> = [];
     const consoleErrors: string[] = [];
 
-    page.on("requestfailed", (req) => {
+    const seenHeroRequestUrls: string[] = [];
+
+    page.on("request", (req) => {
       if (req.url().includes("/campaigns/")) {
+        seenHeroRequestUrls.push(req.url());
+      }
+    });
+    page.on("requestfailed", (req) => {
+      if (req.url().includes("/campaigns/") || req.url().includes("assets.mixkit.co")) {
         failedHeroRequests.push({
           url: req.url(),
           reason: req.failure()?.errorText || "unknown",
@@ -221,7 +228,9 @@ test.describe("Hero Seven-Campaign Asset, Scroll & Recovery Regression", () => {
     page.on("response", (res) => {
       if (res.url().includes("/campaigns/")) {
         const ct = res.headers()["content-type"] || null;
-        if (res.status() !== 200 || !ct?.startsWith("image/")) {
+        if (res.status() === 200 && !ct?.startsWith("image/")) {
+          badStatusResponses.push({ url: res.url(), status: res.status(), contentType: ct });
+        } else if (res.status() !== 200 && res.status() !== 304) {
           badStatusResponses.push({ url: res.url(), status: res.status(), contentType: ct });
         }
       }
@@ -274,6 +283,7 @@ test.describe("Hero Seven-Campaign Asset, Scroll & Recovery Regression", () => {
 
     expect(failedHeroRequests).toEqual([]);
     expect(badStatusResponses).toEqual([]);
+    expect(seenHeroRequestUrls.some((u) => u.includes(".png") || u.includes(".jpg"))).toBe(false);
     expect(consoleErrors.filter((e) => !e.includes("favicon"))).toEqual([]);
   });
 
@@ -291,6 +301,22 @@ test.describe("Hero Seven-Campaign Asset, Scroll & Recovery Regression", () => {
     );
     await expect(winterModelLocator).toHaveAttribute("src", "/campaigns/campaign-06-winterwear.png");
 
+    await expect
+      .poll(
+        () =>
+          winterModelLocator.evaluate((img: HTMLImageElement) => ({
+            src: img.getAttribute("src"),
+            complete: img.complete,
+            naturalWidth: img.naturalWidth,
+            naturalHeight: img.naturalHeight,
+          })),
+        { timeout: 10000 }
+      )
+      .toMatchObject({
+        src: "/campaigns/campaign-06-winterwear.png",
+        complete: true,
+      });
+
     const fallbackMetrics = await winterModelLocator.evaluate((img: HTMLImageElement) => ({
       src: img.getAttribute("src"),
       complete: img.complete,
@@ -298,8 +324,6 @@ test.describe("Hero Seven-Campaign Asset, Scroll & Recovery Regression", () => {
       naturalHeight: img.naturalHeight,
     }));
 
-    expect(fallbackMetrics.src).toBe("/campaigns/campaign-06-winterwear.png");
-    expect(fallbackMetrics.complete).toBe(true);
     expect(fallbackMetrics.naturalWidth).toBeGreaterThan(0);
     expect(fallbackMetrics.naturalHeight).toBeGreaterThan(0);
 

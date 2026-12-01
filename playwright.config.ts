@@ -23,6 +23,16 @@ export default defineConfig({
       name: "mobile-chrome",
       use: { ...devices["Pixel 5"] },
     },
+    {
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"] },
+      testMatch: /hero-visual-regression\.spec\.ts/,
+    },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"] },
+      testMatch: /hero-visual-regression\.spec\.ts/,
+    },
   ],
   webServer: {
     command: "npm run start -- -p 3000",

@@ -8,7 +8,7 @@
 [![React 18](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vitest](https://img.shields.io/badge/Vitest-74_Passed_(Local_DB)-00C853?style=for-the-badge&logo=vitest)](vitest.dev/)
-[![Playwright](https://img.shields.io/badge/Playwright_E2E-32_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
+[![Playwright](https://img.shields.io/badge/Playwright_E2E-38_Passed_(Cross_Browser)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_WASM_Verified-336791?style=for-the-badge&logo=postgresql&logoColor=white)](tests/postgres-security-integration.test.ts)
 [![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
 [![Routes](https://img.shields.io/badge/Next.js_Build-57_Static_Pages-black?style=for-the-badge)](nextjs.org/)
@@ -170,10 +170,10 @@ npm start
 | **Enterprise Milestone Suite** | Pipeline `413`/`415`/CSRF/proto, `__Host-` + Redis tombstones, AAL2 MFA, outbox, ETag | `npx vitest run tests/enterprise-milestone-verification.test.ts` | **7 / 7 passed (100%)** |
 | **PostgreSQL 16 Security Suite** | Schema isolation, least-privilege roles, audit trigger, atomic locks | `npx vitest run tests/postgres-security-integration.test.ts` | **6 / 6 passed (100%)** |
 | **PostgreSQL Commerce Suite** | 36-product seed, role grants, real cart/checkout/idempotency/webhooks | `npx vitest run tests/postgres-commerce-integration.test.ts` | **7 / 7 passed (100%)** |
-| **End-to-End User Journeys & Hero Visual Suite** | Storefront E2E + all 7 campaigns forward/reverse, Winterwear recovery, reduced motion, 14 desktop/mobile screenshots | `npx playwright test` | **32 / 32 passed (100%)** |
+| **Cross-Browser E2E & Hero Visual Suite** | Storefront E2E + all 7 campaigns across Chromium, Mobile Chrome, Firefox (`159.0`), WebKit (`27.2`), Mixkit ORB fix & recovery | `npx playwright test` | **38 / 38 passed (100%)** |
 | **7-Phase Spin Choreography** | Transition timing & headline occlusion (`T0`, `T5`: 0%–100%) | `node tests/verify-seven-phase-spin-checkpoints.mjs` | **14 / 14 checkpoints PASS** |
 | **Customer Journey Script** | 8 critical end-to-end interactions (swatches, bag, checkout) | `node tests/verify-complete-customer-journey.mjs` | **8 / 8 passed (100%)** |
-| **Header & Hero 19-Viewport Audit** | Sticky header + Stage 06 Winterwear zero clipping & zero overflow across `320px–3840px` | `node tests/header-responsive-audit.mjs` | **19 / 19 passed (100%)** |
+| **Header & Document 19-Viewport Audit** | Sticky header + document zero clipping & zero overflow across `320px–3840px` | `node tests/header-responsive-audit.mjs && node tests/responsive-audit.mjs` | **19 / 19 passed (100%)** |
 | **Separated Load Benchmarks** | Scenario A (`65.96 RPS`, `0` 429s), Scenario C (`105.68 RPS`, `0` 429s), Scenario D (`400`/`403`/`200`), Scenario B (`54` 429s) | `node tests/load/scenario-*.mjs` | **All 4 scenarios passed** |
 | **Supply-Chain, Lint & Secret Audit** | `npx tsc --noEmit`, `npm run lint`, `npm audit` (dev+prod), SBOM, secret scan | `npx tsc --noEmit && npm run lint && npm audit && npm audit --omit=dev && npm run security:sbom && npm run security:secrets` | **0 TS/ESLint errs / 0 dev+prod CVEs / 664 SBOM pkgs / 0 secrets** |
 | **Production Build** | Next.js 16.4.6 Turbopack compilation + `src/proxy.ts` + type check | `npm run build` | **0 errors (57 static pages)** |
@@ -197,6 +197,6 @@ npm start
 
 - **Previous Checkpoint**: `16c3d67` (`checkpoint-v9.2-zequee-backend-stabilization`)
 - **Active Checkpoint**: `checkpoint-v9.3-zequee-hero-regression-fix`
-- **Frontend Status**: **Strictly Frozen, Approved & Visual-Regression Hardened** (all 7 campaigns verified via desktop/mobile screenshots, deduplicated preloading, SSR pre-hydration recovery + `.png`/`.jpg` fallback, `zequee-cache-v3` `.webp` caching, `32/32` Playwright tests, `0` clipping across 19 viewports).
+- **Frontend Status**: **Strictly Frozen & Cross-Browser Verified** (all 7 campaigns verified across Chromium, Mobile Chrome, Firefox, WebKit emulation; deduplicated preloading, SSR pre-hydration recovery + `.png`/`.jpg` fallback, `zequee-cache-v3` `.webp` migration with `{ updateViaCache: "none" }`, `WatchAndShop` poster fallback eliminating `403 ERR_BLOCKED_BY_ORB`, `38/38` Playwright tests, `0` clipping across 19 viewports; ready to resume Phase 10.0).
 - **Backend Status**: **Phase 9.2 Supply-Chain Clean & Stabilized Locally** (`Next 16.4.6` / `Vitest 5.1.2` / `Vite 7.3.8` / `ESLint 9` / `Zod 4.6.7` = `0` dev & `0` prod CVEs, Argon2id concurrency `4`, shared-NAT actor-scoped + strict IP rate limiting, ownership-checked cache lease renewal/Lua release, `pg_cancel_backend` + `lock_timeout` + `query_timeout`, windowless `ProductRepository` listing, deterministic outbox `idempotencyKey`, and separated Scenarios A–D verified).
 - **Open External Gates**: Remote Supabase `.env.local` connection (`npm run db:verify`), live Redis runtime verification, external cloud 10k load cluster, third-party pentest, and merchant payment authorization (`ZEQUEE_PAYMENTS_APPROVED=false`).

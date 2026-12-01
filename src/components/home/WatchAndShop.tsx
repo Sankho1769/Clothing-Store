@@ -11,7 +11,7 @@ interface VideoLook {
   id: string;
   title: string;
   subtitle: string;
-  videoUrl: string;
+  videoUrl: string | null;
   posterUrl: string;
   productSlug: string;
   productTitle: string;
@@ -20,12 +20,15 @@ interface VideoLook {
   durationLabel: string;
 }
 
+// External Mixkit preview URLs return HTTP 403 (application/xml -> ERR_BLOCKED_BY_ORB).
+// Keep videoUrl null until first-party/approved CDN MP4 assets are configured, rendering
+// high-resolution editorial poster lookbooks with graceful motion fallback and zero ORB errors.
 const VIDEO_LOOKS: VideoLook[] = [
   {
     id: "look-1",
     title: "Atelier Trench in Motion",
     subtitle: "Spring / Summer 2026",
-    videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-fashion-model-in-a-pink-coat-40742-large.mp4",
+    videoUrl: process.env.NEXT_PUBLIC_WATCH_LOOK_1_VIDEO || null,
     posterUrl: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80",
     productSlug: "sculptural-silk-trench-coat",
     productTitle: "Belted Trench Coat",
@@ -37,7 +40,7 @@ const VIDEO_LOOKS: VideoLook[] = [
     id: "look-2",
     title: "Relaxed Sartorial Architecture",
     subtitle: "Tailoring Capsule",
-    videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-man-posing-in-a-gray-suit-40741-large.mp4",
+    videoUrl: process.env.NEXT_PUBLIC_WATCH_LOOK_2_VIDEO || null,
     posterUrl: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80",
     productSlug: "architectural-wool-blazer",
     productTitle: "Relaxed Wool-Style Blazer",
@@ -49,7 +52,7 @@ const VIDEO_LOOKS: VideoLook[] = [
     id: "look-3",
     title: "Fluid Drapery & Motion",
     subtitle: "Evening Atelier",
-    videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-young-woman-in-a-black-dress-walking-40738-large.mp4",
+    videoUrl: process.env.NEXT_PUBLIC_WATCH_LOOK_3_VIDEO || null,
     posterUrl: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80",
     productSlug: "column-crepe-maxi-dress",
     productTitle: "Column Crepe Maxi Dress",
@@ -61,7 +64,7 @@ const VIDEO_LOOKS: VideoLook[] = [
     id: "look-4",
     title: "Junior Gabardine Lightweight Jacket",
     subtitle: "Kids' Atelier",
-    videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-little-girl-smiling-in-a-park-40745-large.mp4",
+    videoUrl: process.env.NEXT_PUBLIC_WATCH_LOOK_4_VIDEO || null,
     posterUrl: "https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?auto=format&fit=crop&w=800&q=80",
     productSlug: "junior-organic-trench-mini",
     productTitle: "Kids' Lightweight Jacket",
@@ -73,7 +76,7 @@ const VIDEO_LOOKS: VideoLook[] = [
     id: "look-5",
     title: "Double-Breasted Heritage Outerwear",
     subtitle: "Outerwear Capsule",
-    videoUrl: "https://assets.mixkit.co/videos/preview/mixkit-woman-in-winter-clothes-looking-at-camera-40744-large.mp4",
+    videoUrl: process.env.NEXT_PUBLIC_WATCH_LOOK_5_VIDEO || null,
     posterUrl: "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?auto=format&fit=crop&w=800&q=80",
     productSlug: "women-outerwear-01",
     productTitle: "Double-Breasted Wool-Style Coat",
@@ -91,6 +94,8 @@ export function WatchAndShop({ onQuickView }: WatchAndShopProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(true);
+  const [failedVideos, setFailedVideos] = useState<Record<string, boolean>>({});
+  const [failedPosters, setFailedPosters] = useState<Record<string, boolean>>({});
   const { currentRegion } = useMarketStore();
   const videoRefs = useRef<{ [key: string]: HTMLVideoElement | null }>({});
 
@@ -102,22 +107,23 @@ export function WatchAndShop({ onQuickView }: WatchAndShopProps) {
   };
 
   const togglePlay = (id: string) => {
-    const video = videoRefs.current[id];
-    if (!video) return;
-
     if (playingId === id) {
-      video.pause();
+      videoRefs.current[id]?.pause();
       setPlayingId(null);
-    } else {
-      // Pause any previously playing video
-      if (playingId && videoRefs.current[playingId]) {
-        videoRefs.current[playingId]?.pause();
-      }
-      video.play().catch(() => {
-        // Fallback gracefully if browser policy blocks autoplay
-      });
-      setPlayingId(id);
+      return;
     }
+
+    if (playingId && videoRefs.current[playingId]) {
+      videoRefs.current[playingId]?.pause();
+    }
+
+    const video = videoRefs.current[id];
+    if (video && !failedVideos[id]) {
+      video.play().catch(() => {
+        // Fallback gracefully to animated poster preview if playback is blocked or unavailable
+      });
+    }
+    setPlayingId(id);
   };
 
   const toggleMute = (e: React.MouseEvent) => {
@@ -212,18 +218,41 @@ export function WatchAndShop({ onQuickView }: WatchAndShopProps) {
                 key={look.id}
                 className="group relative flex-none w-[260px] sm:w-[300px] aspect-[9/16] bg-neutral-900 overflow-hidden shadow-subtle border border-brand-border transition-transform hover:-translate-y-1 duration-300"
               >
-                {/* HTML5 Video Layer */}
-                <video
-                  ref={(el) => {
-                    videoRefs.current[look.id] = el;
-                  }}
-                  src={look.videoUrl}
-                  poster={look.posterUrl}
-                  loop
-                  playsInline
-                  muted={isMuted}
-                  className="w-full h-full object-cover"
-                />
+                {/* Graceful Poster-Image Backdrop + Conditional Video Layer */}
+                {!failedPosters[look.id] ? (
+                  <img
+                    src={look.posterUrl}
+                    alt={look.title}
+                    loading="lazy"
+                    decoding="async"
+                    onError={() =>
+                      setFailedPosters((prev) => ({ ...prev, [look.id]: true }))
+                    }
+                    className={`absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out ${
+                      isCurrentPlaying ? "scale-105" : "scale-100"
+                    }`}
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 via-neutral-900 to-black" />
+                )}
+
+                {look.videoUrl && !failedVideos[look.id] && (
+                  <video
+                    ref={(el) => {
+                      videoRefs.current[look.id] = el;
+                    }}
+                    src={look.videoUrl}
+                    poster={look.posterUrl}
+                    preload="metadata"
+                    loop
+                    playsInline
+                    muted={isMuted}
+                    onError={() =>
+                      setFailedVideos((prev) => ({ ...prev, [look.id]: true }))
+                    }
+                    className="relative z-[1] w-full h-full object-cover"
+                  />
+                )}
 
                 {/* Dark Gradient Overlay for Readability */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/30 pointer-events-none" />
