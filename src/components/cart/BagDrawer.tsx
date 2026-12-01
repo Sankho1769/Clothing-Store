@@ -144,7 +144,7 @@ export function BagDrawer() {
                   type="text"
                   value={promoInput}
                   onChange={(e) => setPromoInput(e.target.value)}
-                  placeholder="VIP Promo (e.g. PINKLEMON10)"
+                  placeholder="VIP Promo (e.g. ZEQUEE10)"
                   className="w-full text-xs pl-8 pr-3 py-2 bg-white border border-brand-border rounded-none focus:outline-none focus:border-brand-pink"
                 />
               </div>

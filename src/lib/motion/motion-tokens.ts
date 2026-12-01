@@ -1,6 +1,6 @@
 /**
  * Centralized Motion Design System Tokens & Animation Principles
- * Pink & Lemon Luxury Fashion Platform
+ * Zequee Luxury Fashion Platform
  *
  * Implements the 10 approved motion design principles across a Multi-Garment Runway:
  * 01. Squash & Stretch — Controlled deformation preserving physical garment volume & micro-interaction tactile feedback
@@ -588,6 +588,6 @@ export const TWENTY_PRINCIPLES = {
     { id: "U07", name: "Jakob's Law", description: "Standard e-commerce mental models for navigation, cart drawer, breadcrumbs, and browser history" },
     { id: "U08", name: "Miller's Law", description: "Chunked information architecture into 5-7 digestible items (accordions, filter sections, stages)" },
     { id: "U09", name: "Solid Drawing in 3D", description: "Physically grounded proportions, PBR materials, rim lighting, contact ground shadows" },
-    { id: "U10", name: "Overall Appeal", description: "Signature Pink & Lemon luxury art direction, editorial typography, zero fabricated customer data" },
+    { id: "U10", name: "Overall Appeal", description: "Signature Zequee luxury art direction, editorial typography, zero fabricated customer data" },
   ],
 } as const;

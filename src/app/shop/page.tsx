@@ -6,7 +6,7 @@ import { ShopClient } from "./ShopClient";
 export const metadata: Metadata = {
   title: "Shop All Collections | Zequee",
   description:
-    "Explore the complete Pink & Lemon clothing store. Shop Women, Men, and Kids ready-to-wear, tailoring, dresses, shirts, and accessories with instant filtering and localized checkout.",
+    "Explore the complete Zequee clothing store. Shop Women, Men, and Kids ready-to-wear, tailoring, dresses, shirts, and accessories with instant filtering and localized checkout.",
 };
 
 export default function ShopPage() {

@@ -1,5 +1,5 @@
 -- =============================================================================
--- PINK & LEMON — ENTERPRISE DATABASE SCHEMA & SECURITY CONTROLS
+-- ZEQUEE — ENTERPRISE DATABASE SCHEMA & SECURITY CONTROLS
 -- Infrastructure: Supabase PostgreSQL 16
 -- Schema Isolation: 'commerce' (Isolated from default client PostgREST Data API)
 -- =============================================================================

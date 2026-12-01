@@ -95,7 +95,7 @@ export function StickyStorytelling() {
             Anatomy of Contemporary Tailoring
           </h2>
           <p className="text-xs sm:text-sm text-brand-muted mt-3 leading-relaxed">
-            Every Pink &amp; Lemon garment balances structural silhouette, intentional proportions, and honest material design.
+            Every Zequee garment balances structural silhouette, intentional proportions, and honest material design.
           </p>
         </div>
 

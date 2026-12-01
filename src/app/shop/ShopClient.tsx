@@ -79,7 +79,7 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
   // Load recently viewed products from localStorage
   useEffect(() => {
     try {
-      const stored = localStorage.getItem("pink_lemon_recently_viewed");
+      const stored = localStorage.getItem("zequee_recently_viewed");
       if (stored) {
         const ids: string[] = JSON.parse(stored);
         const matches = ids

@@ -156,10 +156,10 @@ export function Navbar({ onOpenSearch }: NavbarProps) {
           <Link
             href="/"
             className="group focus-visible:ring-2 focus-visible:ring-brand-pink outline-none py-1"
-            aria-label="Pink & Lemon Home"
+            aria-label="Zequee Home"
           >
             <span className="font-serif text-base sm:text-xl lg:text-2xl font-black tracking-tight text-brand-black group-hover:text-brand-pink transition-colors whitespace-nowrap block">
-              PINK &amp; LEMON
+              ZEQUEE
             </span>
           </Link>
         </div>

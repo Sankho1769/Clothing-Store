@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
+test.describe("Zequee Storefront E2E User Journeys", () => {
   test("Homepage renders with luxury editorial styling and 3D hero", async ({ page }) => {
     // Collect console errors
     const consoleErrors: string[] = [];
@@ -11,10 +11,10 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     });
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page).toHaveTitle(/Zequee|PINK & LEMON/);
+    await expect(page).toHaveTitle(/Zequee/);
 
     // Verify Brand Logo in header
-    const logo = page.locator("header").getByText("PINK & LEMON");
+    const logo = page.locator("header").getByText("ZEQUEE");
     await expect(logo).toBeVisible();
 
     // Verify Department Portals in main body (Original Assertion preserved)
@@ -266,6 +266,6 @@ test.describe("Pink & Lemon Storefront E2E User Journeys", () => {
     await submitBtn.click();
 
     // Verify success feedback
-    await expect(page.getByText("Welcome to Pink & Lemon")).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText("Welcome to Zequee")).toBeVisible({ timeout: 5000 });
   });
 });

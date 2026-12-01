@@ -18,7 +18,7 @@ export function Footer() {
           {/* Col 1 & 2: Brand Story & Market */}
           <div className="col-span-2 space-y-4">
             <span className="font-serif text-2xl font-bold tracking-tight text-white block">
-              PINK &amp; LEMON
+              ZEQUEE
             </span>
             <p className="text-neutral-400 leading-relaxed max-w-sm font-light">
               An international fashion atelier rooted in contemporary proportion, architectural tailoring, and uncompromised fabric selection across Women, Men, and Kids.
@@ -113,7 +113,7 @@ export function Footer() {
         {/* Development Disclosure & Copyright */}
         <div className="pt-6 pb-6 flex flex-col md:flex-row items-center justify-between text-[11px] text-neutral-500 gap-4">
           <div>
-            <p>© {new Date().getFullYear()} PINK &amp; LEMON FLAGSHIP ATELIER. ALL RIGHTS RESERVED.</p>
+            <p>© {new Date().getFullYear()} ZEQUEE FLAGSHIP ATELIER. ALL RIGHTS RESERVED.</p>
             <p className="text-neutral-400 mt-1">
               Development Preview. Products, pricing, and checkout are currently for demonstration purposes.
             </p>
@@ -133,7 +133,7 @@ export function Footer() {
         <div className="mt-10 pt-8 pb-6 select-none pointer-events-none text-center overflow-hidden w-full border-t border-neutral-800">
           <div className="py-6 px-4 bg-gradient-to-r from-neutral-900 via-neutral-950 to-neutral-900 border border-neutral-800/80 shadow-2xl relative">
             <span className="font-serif text-[clamp(2.2rem,9.8vw,8rem)] font-black tracking-widest leading-none uppercase block whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-brand-pink via-white to-brand-lemon drop-shadow-md">
-              PINK &amp; LEMON
+              ZEQUEE
             </span>
             <div className="mt-3 flex items-center justify-center gap-3 text-[10px] sm:text-xs font-bold tracking-[0.25em] text-neutral-400 uppercase">
               <span className="w-8 h-[1px] bg-brand-pink/60" />

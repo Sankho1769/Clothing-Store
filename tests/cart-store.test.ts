@@ -79,7 +79,7 @@ describe("Cart Store State & Undo Toasts (Pattern 02 & 05)", () => {
     expect(useCartStore.getState().showUndoToast).toBe(false);
   });
 
-  it("should apply 10% discount correctly with code PINKLEMON10", () => {
+  it("should apply 10% discount correctly with code ZEQUEE10", () => {
     const store = useCartStore.getState();
     store.addItem({
       productId: "PKLM-W-001",
@@ -96,7 +96,7 @@ describe("Cart Store State & Undo Toasts (Pattern 02 & 05)", () => {
 
     expect(store.getSubtotalUSD()).toBe(10000);
 
-    const res = store.applyDiscount("PINKLEMON10");
+    const res = store.applyDiscount("ZEQUEE10");
     expect(res.success).toBe(true);
     expect(useCartStore.getState().getSubtotalUSD()).toBe(9000); // 10% off -> $90.00
   });

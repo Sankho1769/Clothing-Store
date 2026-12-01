@@ -18,7 +18,7 @@ export default function OfflinePage() {
         Connectivity Interrupted
       </h1>
       <p className="text-xs text-brand-muted max-w-md mx-auto leading-relaxed mb-6">
-        You are currently browsing the Pink &amp; Lemon archive offline. Previously cached collections remain available.
+        You are currently browsing the Zequee archive offline. Previously cached collections remain available.
         Prices and live inventory will revalidate as soon as your internet connection is restored.
       </p>
 

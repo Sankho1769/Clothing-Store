@@ -29,7 +29,7 @@ async function main() {
       const header = document.querySelector('header');
       const nav = header.querySelector('nav');
       const bagBtn = header.querySelector('button[aria-label*="Shopping bag"]');
-      const logo = header.querySelector('a[aria-label="Pink & Lemon Home"]');
+      const logo = header.querySelector('a[aria-label="Zequee Home"]');
       const exploreBtn = header.querySelector('button[aria-haspopup="true"]');
 
       const headerRect = header.getBoundingClientRect();

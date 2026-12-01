@@ -15,17 +15,17 @@ export function ProductJsonLd({ product }: ProductJsonLdProps) {
     sku: product.id,
     brand: {
       "@type": "Brand",
-      name: "Pink & Lemon",
+      name: "Zequee",
     },
     offers: {
       "@type": "Offer",
-      url: `https://pinklemon.fashion/products/${product.slug}`,
+      url: `https://zequee.fashion/products/${product.slug}`,
       priceCurrency: "USD",
       price: (product.basePriceUSD / 100).toFixed(2),
       availability: "https://schema.org/InStock",
       seller: {
         "@type": "Organization",
-        name: "Pink & Lemon Flagship Atelier",
+        name: "Zequee Flagship Atelier",
       },
     },
   };
@@ -42,9 +42,9 @@ export function OrganizationJsonLd() {
   const schema = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "Pink & Lemon",
-    url: "https://pinklemon.fashion",
-    logo: "https://pinklemon.fashion/icons/icon-512.svg",
+    name: "Zequee",
+    url: "https://zequee.fashion",
+    logo: "https://zequee.fashion/icons/icon-512.svg",
     description: "International direct-to-consumer luxury fashion atelier.",
     contactPoint: {
       "@type": "ContactPoint",

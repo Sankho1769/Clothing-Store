@@ -12,7 +12,7 @@
 The official engineering and application system name is **Zequee**. The platform represents contemporary luxury tailoring, architectural outerwear, and elevated essentials. The editorial visual language bridges high-fashion magazine art direction with reference-driven commercial usability.
 
 ### 1.2 Public-Facing Visual Styling
-- **Frozen Visual Design**: The customer-facing visual identity, editorial brand wordmark (*Pink & Lemon*), logos, and photographic assets remain strictly frozen. The Zequee system update does not authorize any unapproved alterations to the public storefront branding.
+- **Frozen Visual Layout**: The customer-facing layout, typography, signature color tokens (`brand-pink`, `brand-lemon`), and photographic assets remain strictly frozen, while all brand wordmarks and metadata reflect the official **Zequee** identity.
 - **Minimalist Luxury Canvas**: Solid white backgrounds (`#FFFFFF`) and delicate neutral framing (`#FAFAFA`) eliminate heavy dark backgrounds, allowing vibrant textile photography and high-contrast editorial typography to lead.
 
 ### 1.3 Core Color Palette
@@ -82,7 +82,7 @@ The official engineering and application system name is **Zequee**. The platform
 - **Dimensions**: Full height, right-anchored drawer (width: 100vw on mobile, 420px on desktop).
 - **Behavior**: Smooth slide-in via Framer Motion with backdrop dimming (`rgba(0,0,0,0.5)`). Escape key closes drawer.
 - **Line Items**: Image thumbnail (64x80px), title, variant tags, quantity stepper (`-`, `qty`, `+`), line total, remove button.
-- **Summary**: Subtotal, shipping calculation indicator, promotional voucher input (`PINKLEMON10`), and primary checkout CTA.
+- **Summary**: Subtotal, shipping calculation indicator, promotional voucher input (`ZEQUEE10`), and primary checkout CTA.
 
 ---
 

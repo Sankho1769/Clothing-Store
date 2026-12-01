@@ -1,5 +1,5 @@
 /**
- * Pink & Lemon Service Worker
+ * Zequee Service Worker
  * Progressive Web App Caching & Offline Fallback Subsystem
  * Follows PCI-DSS & OWASP Safe Storage Directives:
  * - CACHES: Static shell, stylesheets, icons, fonts, public catalogue

@@ -6,7 +6,7 @@ export default function SupportPage() {
   const faqs = [
     {
       q: "What are the shipping charges for international orders?",
-      a: "Pink & Lemon provides complimentary DHL Express Worldwide shipping on all orders over $250. Orders under $250 carry a flat delivery fee of $25.",
+      a: "Zequee provides complimentary DHL Express Worldwide shipping on all orders over $250. Orders under $250 carry a flat delivery fee of $25.",
     },
     {
       q: "Are import duties and taxes included?",
@@ -43,7 +43,7 @@ export default function SupportPage() {
             <Mail size={22} className="mx-auto text-brand-pink mb-3" />
             <h3 className="font-serif text-sm font-bold text-brand-black mb-1">Email Concierge</h3>
             <p className="text-xs text-brand-muted mb-3">Response within 4 hours</p>
-            <span className="text-xs font-bold text-brand-black">concierge@pinklemon.fashion</span>
+            <span className="text-xs font-bold text-brand-black">concierge@zequee.fashion</span>
           </div>
 
           <div className="p-6 border border-brand-border bg-white shadow-subtle">

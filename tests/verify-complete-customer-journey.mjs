@@ -173,7 +173,7 @@ async function run() {
   await page.waitForSelector("input#email", { timeout: 4000 });
 
   // Fill sample checkout form
-  await page.fill("input#email", "client@pinklemon.com");
+  await page.fill("input#email", "client@zequee.com");
   await page.fill("input#firstName", "Sankho");
   await page.fill("input#lastName", "Roy");
   await page.fill("input#address", "10 Rue de la Paix");

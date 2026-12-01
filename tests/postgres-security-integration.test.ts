@@ -5,7 +5,7 @@ import * as path from "path";
 
 /**
  * ============================================================================
- * PINK & LEMON — POSTGRESQL 16 ENTERPRISE INTEGRATION TEST SUITE
+ * ZEQUEE — POSTGRESQL 16 ENTERPRISE INTEGRATION TEST SUITE
  * Executes actual SQL against real embedded PostgreSQL engine (PGlite WASM)
  * Validates schema, constraints, triggers, atomic concurrency, and permissions
  * ============================================================================

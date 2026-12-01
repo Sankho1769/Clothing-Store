@@ -24,7 +24,7 @@ function ConfirmationContent() {
         Thank You for Your Order
       </h1>
       <p className="text-xs text-brand-muted max-w-md mx-auto mb-8">
-        Your demonstration order has been successfully placed in the Pink &amp; Lemon archive system.
+        Your demonstration order has been successfully placed in the Zequee archive system.
       </p>
 
       {/* Order Card */}

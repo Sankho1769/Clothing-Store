@@ -60,7 +60,7 @@ export function NewsletterSection() {
               <Check size={20} />
             </div>
             <h4 className="font-serif text-lg font-bold text-white mb-1">
-              Welcome to Pink &amp; Lemon
+              Welcome to Zequee
             </h4>
             <p className="text-xs text-neutral-400">
               Your subscription is confirmed. You will receive private collection notifications prior to public drops.

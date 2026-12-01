@@ -2,7 +2,7 @@ import crypto from "crypto";
 
 /**
  * ============================================================================
- * PINK & LEMON — PASSWORD SECURITY & HASHING ENGINE
+ * ZEQUEE — PASSWORD SECURITY & HASHING ENGINE
  * Algorithm: Node.js crypto.scrypt (Matching Medusa Auth v2 specification)
  * Cost Parameters: N=16384, r=8, p=1, keylen=64, salt=16 bytes
  * ============================================================================

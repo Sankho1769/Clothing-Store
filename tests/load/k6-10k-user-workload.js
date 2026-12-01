@@ -4,7 +4,7 @@ import { Rate, Trend } from "k6/metrics";
 
 /**
  * ============================================================================
- * PINK & LEMON — 10,000 CONCURRENT USER CAPACITY LOAD TEST SUITE
+ * ZEQUEE — 10,000 CONCURRENT USER CAPACITY LOAD TEST SUITE
  * Workload: Realistic International Luxury E-Commerce Shopping Behavior
  * Tool: Grafana k6
  * ============================================================================

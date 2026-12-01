@@ -384,7 +384,7 @@ export function StyleInMotion3D() {
                 </h2>
 
                 <p className="text-xs sm:text-sm text-brand-muted leading-relaxed font-normal max-w-md">
-                  Seamlessly shifting through Pink &amp; Lemon brand colorways. Click below or keep scrolling to preview each tint with coordinated background washes.
+                  Seamlessly shifting through Zequee brand colorways. Click below or keep scrolling to preview each tint with coordinated background washes.
                 </p>
 
                 {/* Color Selector Pills */}

@@ -103,14 +103,14 @@ export const useCartStore = create<CartState>()(
 
       applyDiscount: (code: string) => {
         const clean = code.trim().toUpperCase();
-        if (clean === "PINKLEMON10" || clean === "LUXURY10") {
+        if (clean === "ZEQUEE10" || clean === "PINKLEMON10" || clean === "LUXURY10") {
           set({ discountCode: clean, discountMultiplier: 0.9 });
           return { success: true, message: "10% VIP Private client discount applied." };
         } else if (clean === "FREESHIP") {
           set({ discountCode: clean, discountMultiplier: 1.0 });
           return { success: true, message: "Complimentary global express shipping unlocked." };
         }
-        return { success: false, message: "Invalid promotional code. Please try PINKLEMON10." };
+        return { success: false, message: "Invalid promotional code. Please try ZEQUEE10." };
       },
 
       removeDiscount: () => set({ discountCode: null, discountMultiplier: 1.0 }),

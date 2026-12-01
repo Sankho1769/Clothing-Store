@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/checkout/", "/account/", "/api/"],
     },
-    sitemap: "https://pinklemon.fashion/sitemap.xml",
+    sitemap: "https://zequee.fashion/sitemap.xml",
   };
 }

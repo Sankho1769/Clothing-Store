@@ -1,5 +1,5 @@
 /**
- * Pink & Lemon Centralized Motion Tokens
+ * Zequee Centralized Motion Tokens
  * Follows Section 6 of Master Engineering Specification
  */
 

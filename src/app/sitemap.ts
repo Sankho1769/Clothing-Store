@@ -2,7 +2,7 @@ import { MetadataRoute } from "next";
 import { PRODUCTS } from "@/lib/commerce/products-data";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://pinklemon.fashion";
+  const baseUrl = "https://zequee.fashion";
 
   // Static core routes
   const staticRoutes: MetadataRoute.Sitemap = [
