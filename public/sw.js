@@ -2,12 +2,14 @@
  * Zequee Service Worker
  * Progressive Web App Caching & Offline Fallback Subsystem
  * Follows OWASP Safe Storage Directives:
- * - CACHES: Same-origin public static shell, stylesheets, icons, fonts, public pages
+ * - CACHES: Same-origin public static shell, stylesheets, icons, fonts, public pages,
+ *   and verified public hero campaign media (.webp/.png/.jpg/.svg)
  * - NEVER CACHES: cross-origin fetches, RSC private prefetches, /api/*, /checkout*,
- *   /account*, /bag*, /wishlist*, /admin*, responses with Set-Cookie/private/no-store
+ *   /account*, /bag*, /wishlist*, /admin*, non-200 errors, MIME-mismatched responses,
+ *   or responses with Set-Cookie/private/no-store headers
  */
 
-const CACHE_NAME = "zequee-cache-v2";
+const CACHE_NAME = "zequee-cache-v3";
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_ASSETS = [
@@ -18,6 +20,8 @@ const PRECACHE_ASSETS = [
   "/women",
   "/men",
   "/kids",
+  "/campaigns/campaign-01-partywear.webp",
+  "/campaigns/environments/env-01-partywear.webp",
 ];
 
 const SENSITIVE_PATH_PREFIXES = [
@@ -29,11 +33,29 @@ const SENSITIVE_PATH_PREFIXES = [
   "/admin",
 ];
 
+const IMAGE_EXTENSIONS = [".svg", ".png", ".webp", ".jpg", ".jpeg", ".ico"];
+
 function isSensitivePath(pathname) {
   return SENSITIVE_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
-function isCacheablePublicResponse(response) {
+function isImagePath(pathname) {
+  const lower = pathname.toLowerCase();
+  return IMAGE_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
+
+function isStaticPublicAsset(pathname) {
+  const lower = pathname.toLowerCase();
+  return (
+    lower.startsWith("/_next/static/") ||
+    lower.startsWith("/icons/") ||
+    lower.startsWith("/campaigns/") ||
+    lower.endsWith(".woff2") ||
+    isImagePath(lower)
+  );
+}
+
+function isCacheablePublicResponse(response, pathname) {
   if (!response || response.status !== 200 || response.type !== "basic") return false;
   const cacheControl = (response.headers.get("cache-control") || "").toLowerCase();
   if (
@@ -44,6 +66,13 @@ function isCacheablePublicResponse(response) {
   ) {
     return false;
   }
+  // Never poison image cache entries with HTML 404/error documents
+  if (isImagePath(pathname)) {
+    const contentType = (response.headers.get("content-type") || "").toLowerCase();
+    if (!contentType.startsWith("image/")) {
+      return false;
+    }
+  }
   return true;
 }
 
@@ -51,13 +80,19 @@ function isCacheablePublicResponse(response) {
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS);
+      return Promise.all(
+        PRECACHE_ASSETS.map((assetUrl) =>
+          cache.add(assetUrl).catch(() => {
+            // Do not fail entire SW install if a non-critical shell asset temporarily fails
+          })
+        )
+      );
     })
   );
   self.skipWaiting();
 });
 
-// 2. Activate Event: Clean up outdated caches (including legacy pklm-cache-v1)
+// 2. Activate Event: Clean up outdated caches (v1, v2)
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -109,7 +144,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          if (isCacheablePublicResponse(response)) {
+          if (isCacheablePublicResponse(response, url.pathname)) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
@@ -124,33 +159,31 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static public assets (CSS, JS, Fonts, Images)
-  if (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/") ||
-    url.pathname.endsWith(".svg") ||
-    url.pathname.endsWith(".png")
-  ) {
+  // Static public assets (CSS, JS, Fonts, Hero & Storefront Images)
+  if (isStaticPublicAsset(url.pathname)) {
+    const cacheKey = new Request(url.origin + url.pathname, { method: "GET" });
     event.respondWith(
-      caches.match(event.request).then((cachedResponse) => {
+      caches.match(cacheKey).then((cachedResponse) => {
         if (cachedResponse) {
           fetch(event.request)
             .then((networkResponse) => {
-              if (isCacheablePublicResponse(networkResponse)) {
-                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
+              if (isCacheablePublicResponse(networkResponse, url.pathname)) {
+                caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, networkResponse));
               }
             })
             .catch(() => {});
           return cachedResponse;
         }
 
-        return fetch(event.request).then((networkResponse) => {
-          if (isCacheablePublicResponse(networkResponse)) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
-          }
-          return networkResponse;
-        });
+        return fetch(event.request)
+          .then((networkResponse) => {
+            if (isCacheablePublicResponse(networkResponse, url.pathname)) {
+              const responseClone = networkResponse.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, responseClone));
+            }
+            return networkResponse;
+          })
+          .catch(() => new Response(null, { status: 504, statusText: "Asset unavailable offline" }));
       })
     );
   }

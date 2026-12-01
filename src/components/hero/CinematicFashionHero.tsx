@@ -1,10 +1,146 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform, useMotionValueEvent } from "framer-motion";
 import { ArrowDown, ArrowRight, Sparkles, Star, Cloud } from "lucide-react";
 import { useMarketStore } from "@/lib/store/useMarketStore";
+
+function resolveCampaignFallbackSrc(primarySrc: string, fallbackExt: "png" | "jpg"): string {
+  return primarySrc.endsWith(".webp")
+    ? `${primarySrc.slice(0, -5)}.${fallbackExt}`
+    : primarySrc;
+}
+
+interface ResilientHeroImageProps {
+  primarySrc: string;
+  fallbackSrc: string;
+  alt: string;
+  className: string;
+  loading?: "eager" | "lazy";
+  decoding?: "sync" | "async" | "auto";
+  fetchPriority?: "high" | "low" | "auto";
+  role?: "presentation";
+  stageId: string;
+  assetKind: "model" | "environment";
+  onBrokenChange?: (isBroken: boolean) => void;
+}
+
+type AssetLoadPhase = "primary" | "retry" | "fallback" | "broken";
+
+function ResilientHeroImage({
+  primarySrc,
+  fallbackSrc,
+  alt,
+  className,
+  loading = "eager",
+  decoding = "async",
+  fetchPriority = "auto",
+  role,
+  stageId,
+  assetKind,
+  onBrokenChange,
+}: ResilientHeroImageProps) {
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const handledFailedSrcsRef = useRef<Set<string>>(new Set());
+  const [loadState, setLoadState] = useState<{ phase: AssetLoadPhase; retryCount: number }>({
+    phase: "primary",
+    retryCount: 0,
+  });
+
+  const activeSrc =
+    loadState.phase === "primary"
+      ? primarySrc
+      : loadState.phase === "retry"
+      ? `${primarySrc}?retry=${loadState.retryCount}`
+      : fallbackSrc;
+
+  const advanceRecovery = useCallback(
+    (failedSrc: string) => {
+      if (!failedSrc || handledFailedSrcsRef.current.has(failedSrc)) {
+        return;
+      }
+      handledFailedSrcsRef.current.add(failedSrc);
+
+      setLoadState((prev) => {
+        if (prev.phase === "primary") {
+          console.warn(
+            `[zequee-hero] Transient error loading ${assetKind} "${primarySrc}" (${stageId}); retrying.`
+          );
+          return { phase: "retry", retryCount: prev.retryCount + 1 };
+        }
+        if (prev.phase === "retry" && fallbackSrc && fallbackSrc !== primarySrc) {
+          console.warn(
+            `[zequee-hero] Switching ${assetKind} "${stageId}" to fallback "${fallbackSrc}".`
+          );
+          return { phase: "fallback", retryCount: prev.retryCount };
+        }
+        console.error(
+          `[zequee-hero] Unrecoverable ${assetKind} load failure for stage "${stageId}": primary="${primarySrc}", fallback="${fallbackSrc}".`
+        );
+        return { phase: "broken", retryCount: prev.retryCount };
+      });
+    },
+    [assetKind, fallbackSrc, primarySrc, stageId]
+  );
+
+  useEffect(() => {
+    onBrokenChange?.(loadState.phase === "broken");
+    if (loadState.phase === "broken") {
+      const handleOnline = () => {
+        handledFailedSrcsRef.current.clear();
+        setLoadState((prev) => ({ phase: "primary", retryCount: prev.retryCount + 1 }));
+      };
+      window.addEventListener("online", handleOnline);
+      return () => window.removeEventListener("online", handleOnline);
+    }
+
+    // Recover from SSR pre-hydration image errors whose native error event fired before React attached onError
+    const el = imgRef.current;
+    if (
+      el &&
+      el.complete &&
+      el.naturalWidth === 0 &&
+      el.getAttribute("src") === activeSrc &&
+      !handledFailedSrcsRef.current.has(activeSrc)
+    ) {
+      const t = window.setTimeout(() => advanceRecovery(activeSrc), 0);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadState.phase, loadState.retryCount, activeSrc, advanceRecovery]);
+
+  const handleLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const el = e.currentTarget;
+    if (el.naturalWidth > 0 && el.naturalHeight > 0) {
+      onBrokenChange?.(false);
+    } else {
+      advanceRecovery(activeSrc);
+    }
+  };
+
+  if (loadState.phase === "broken") {
+    return null;
+  }
+
+  return (
+    <img
+      ref={imgRef}
+      src={activeSrc}
+      alt={alt}
+      role={role}
+      className={className}
+      loading={loading}
+      decoding={decoding}
+      fetchPriority={fetchPriority}
+      data-hero-stage={stageId}
+      data-hero-kind={assetKind}
+      onLoad={handleLoad}
+      onError={(e) => advanceRecovery(e.currentTarget.getAttribute("src") || activeSrc)}
+    />
+  );
+}
 
 export interface CinematicCampaign {
   id: string;
@@ -191,7 +327,16 @@ export function CinematicFashionHero() {
   const [activeStageIndex, setActiveStageIndex] = useState(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [brokenModels, setBrokenModels] = useState<Record<string, boolean>>({});
+  const preloadedUrlsRef = useRef<Set<string>>(new Set());
   const { currentRegion } = useMarketStore();
+
+  const handleModelBrokenChange = useCallback((stageId: string, isBroken: boolean) => {
+    setBrokenModels((prev) => {
+      if (Boolean(prev[stageId]) === isBroken) return prev;
+      return { ...prev, [stageId]: isBroken };
+    });
+  }, []);
 
   // Screen width observer for calibrated responsive movement
   useEffect(() => {
@@ -201,17 +346,46 @@ export function CinematicFashionHero() {
     return () => window.removeEventListener("resize", updateSize);
   }, []);
 
-  // Preload and decode all 7 high-res campaign models and environments into GPU memory immediately
+  // Prioritized, deduplicated campaign asset preloading (avoids 28-request mount burst
+  // while keeping current +/-2 upcoming and reverse-scroll stages pre-decoded)
   useEffect(() => {
-    SEVEN_CAMPAIGNS.forEach((c) => {
-      const imgModel = new Image();
-      imgModel.src = c.imageSrc;
-      imgModel.decode?.().catch(() => {});
-      const imgEnv = new Image();
-      imgEnv.src = c.envImage;
-      imgEnv.decode?.().catch(() => {});
+    const preloadAsset = (url: string, priority: "high" | "low") => {
+      if (!url || preloadedUrlsRef.current.has(url)) return;
+      preloadedUrlsRef.current.add(url);
+      const img = new window.Image();
+      img.decoding = "async";
+      (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = priority;
+      img.onerror = () => {
+        // Allow retry if preloading failed transiently before the user scrolled here
+        preloadedUrlsRef.current.delete(url);
+      };
+      img.src = url;
+      img.decode?.().catch(() => {});
+    };
+
+    const nearIndices = [
+      activeStageIndex,
+      activeStageIndex + 1,
+      activeStageIndex - 1,
+      activeStageIndex + 2,
+    ].filter((i) => i >= 0 && i < SEVEN_CAMPAIGNS.length);
+
+    nearIndices.forEach((i, order) => {
+      const c = SEVEN_CAMPAIGNS[i];
+      const priority = order === 0 ? "high" : "low";
+      preloadAsset(c.imageSrc, priority);
+      preloadAsset(c.envImage, priority);
     });
-  }, []);
+
+    const idleTimer = window.setTimeout(() => {
+      SEVEN_CAMPAIGNS.forEach((c) => {
+        preloadAsset(c.imageSrc, "low");
+        preloadAsset(c.envImage, "low");
+      });
+    }, 220);
+
+    return () => window.clearTimeout(idleTimer);
+  }, [activeStageIndex]);
 
   // Listen for reduced motion preference
   useEffect(() => {
@@ -553,11 +727,18 @@ export function CinematicFashionHero() {
         <div className="relative w-full min-h-[680px] flex flex-col justify-between">
           <div className="relative flex-1 w-full min-h-[600px] flex items-center overflow-hidden">
             <div className="absolute inset-0 z-0">
-              <img
-                src={activeStage.envImage}
+              <ResilientHeroImage
+                key={`rm-env-${activeStage.id}`}
+                primarySrc={activeStage.envImage}
+                fallbackSrc={resolveCampaignFallbackSrc(activeStage.envImage, "jpg")}
                 alt=""
                 role="presentation"
+                stageId={activeStage.id}
+                assetKind="environment"
                 className="w-full h-full object-cover object-center filter brightness-[0.78] contrast-[1.03]"
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
               />
               <div className={`absolute inset-0 ${activeStage.envOverlay}`} />
             </div>
@@ -571,13 +752,21 @@ export function CinematicFashionHero() {
                 }`}
               >
                 <div className="relative flex flex-col items-center justify-end h-full">
-                  <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[72%] h-6 bg-black/60 blur-md rounded-[100%] pointer-events-none" />
-                  <img
-                    src={activeStage.imageSrc}
+                  {!brokenModels[activeStage.id] && (
+                    <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[72%] h-6 bg-black/60 blur-md rounded-[100%] pointer-events-none" />
+                  )}
+                  <ResilientHeroImage
+                    key={`rm-model-${activeStage.id}`}
+                    primarySrc={activeStage.imageSrc}
+                    fallbackSrc={resolveCampaignFallbackSrc(activeStage.imageSrc, "png")}
                     alt={activeStage.imageAlt}
+                    stageId={activeStage.id}
+                    assetKind="model"
                     className="relative z-10 h-full w-auto max-h-[640px] object-contain object-bottom drop-shadow-[0_20px_35px_rgba(0,0,0,0.6)]"
                     loading="eager"
-                    decoding="async"
+                    decoding="sync"
+                    fetchPriority="high"
+                    onBrokenChange={(isBroken) => handleModelBrokenChange(activeStage.id, isBroken)}
                   />
                 </div>
               </div>
@@ -671,7 +860,9 @@ export function CinematicFashionHero() {
           {/* 1. LAYERED ARCHITECTURAL ENVIRONMENTS (Continuous Crossfades)    */}
           {/* ================================================================= */}
           {SEVEN_CAMPAIGNS.map((stage, idx) => {
-            const isNearActive = Math.abs(activeStageIndex - idx) <= 1;
+            const stageDistance = Math.abs(activeStageIndex - idx);
+            const isNearActive = stageDistance <= 1;
+            const shouldLoadEager = idx === 0 || stageDistance <= 2;
             return (
               <motion.div
                 key={`env-${stage.id}`}
@@ -682,13 +873,17 @@ export function CinematicFashionHero() {
                   style={{ y: envParallax }}
                   className="absolute -inset-y-[10%] inset-x-0 w-full h-[120%]"
                 >
-                  <img
-                    src={stage.envImage}
+                  <ResilientHeroImage
+                    primarySrc={stage.envImage}
+                    fallbackSrc={resolveCampaignFallbackSrc(stage.envImage, "jpg")}
                     alt=""
                     role="presentation"
+                    stageId={stage.id}
+                    assetKind="environment"
                     className="w-full h-full object-cover object-center filter brightness-[0.88] contrast-[1.02]"
-                    loading="eager"
-                    decoding="async"
+                    loading={shouldLoadEager ? "eager" : "lazy"}
+                    decoding={idx === 0 ? "sync" : "async"}
+                    fetchPriority={idx === 0 ? "high" : isNearActive ? "auto" : "low"}
                   />
                 </motion.div>
                 <div className={`absolute inset-0 ${stage.envOverlay}`} />
@@ -793,6 +988,9 @@ export function CinematicFashionHero() {
             {SEVEN_CAMPAIGNS.map((stage, idx) => {
               const isKids = stage.id === "kids-fashion";
               const isWinter = stage.id === "winterwear";
+              const stageDistance = Math.abs(activeStageIndex - idx);
+              const shouldLoadEager = idx === 0 || stageDistance <= 2;
+              const isBroken = Boolean(brokenModels[stage.id]);
 
               return (
                 <motion.div
@@ -808,23 +1006,27 @@ export function CinematicFashionHero() {
                   }}
                   className="absolute inset-y-0 flex flex-col items-center justify-end select-none will-change-transform"
                 >
-                  {/* Realistic Ground Contact Shadows */}
-                  {isKids ? (
-                    <>
-                      <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[88%] max-w-[560px] h-8 bg-black/70 blur-lg rounded-[100%] pointer-events-none z-0" />
-                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[70%] max-w-[400px] h-4 bg-black/90 blur-[3px] rounded-[100%] pointer-events-none z-0" />
-                    </>
-                  ) : (
-                    <>
-                      <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[82%] max-w-[440px] h-7 bg-black/65 blur-lg rounded-[100%] pointer-events-none z-0" />
-                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[58%] max-w-[300px] h-3.5 bg-black/85 blur-[2.5px] rounded-[100%] pointer-events-none z-0" />
-                    </>
-                  )}
+                  {/* Realistic Ground Contact Shadows (Suppressed automatically if asset fails) */}
+                  {!isBroken &&
+                    (isKids ? (
+                      <>
+                        <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[88%] max-w-[560px] h-8 bg-black/70 blur-lg rounded-[100%] pointer-events-none z-0" />
+                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[70%] max-w-[400px] h-4 bg-black/90 blur-[3px] rounded-[100%] pointer-events-none z-0" />
+                      </>
+                    ) : (
+                      <>
+                        <div className="absolute bottom-1 left-1/2 -translate-x-1/2 w-[82%] max-w-[440px] h-7 bg-black/65 blur-lg rounded-[100%] pointer-events-none z-0" />
+                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[58%] max-w-[300px] h-3.5 bg-black/85 blur-[2.5px] rounded-[100%] pointer-events-none z-0" />
+                      </>
+                    ))}
 
                   {/* High-Resolution Model Image: 85-95% Content Height Prominence with Safe Headroom */}
-                  <img
-                    src={stage.imageSrc}
+                  <ResilientHeroImage
+                    primarySrc={stage.imageSrc}
+                    fallbackSrc={resolveCampaignFallbackSrc(stage.imageSrc, "png")}
                     alt={stage.imageAlt}
+                    stageId={stage.id}
+                    assetKind="model"
                     className={`relative z-10 w-auto object-contain object-bottom select-none pointer-events-none ${
                       isKids
                         ? "h-[88%] sm:h-[91%] lg:h-[94%] max-w-[95vw] sm:max-w-[66vw] lg:max-w-[58vw] xl:max-w-[54vw]"
@@ -832,8 +1034,10 @@ export function CinematicFashionHero() {
                         ? "h-[91%] sm:h-[94%] lg:h-[96%] max-w-[85vw] sm:max-w-[52vw] lg:max-w-[48vw]"
                         : "h-[91%] sm:h-[94%] lg:h-[96%] max-w-[85vw] sm:max-w-[50vw] lg:max-w-[46vw]"
                     }`}
-                    loading="eager"
-                    decoding="async"
+                    loading={shouldLoadEager ? "eager" : "lazy"}
+                    decoding={idx === 0 ? "sync" : "async"}
+                    fetchPriority={idx === 0 ? "high" : stageDistance <= 1 ? "auto" : "low"}
+                    onBrokenChange={(broken) => handleModelBrokenChange(stage.id, broken)}
                   />
                 </motion.div>
               );

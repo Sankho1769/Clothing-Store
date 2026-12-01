@@ -1,8 +1,8 @@
 # UI, UX & DESIGN SYSTEM GUIDELINES
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `DSGN-ZKQ-2026-V6.1`
-### Status: APPROVED & FROZEN • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-11-30
+### Document ID: `DSGN-ZKQ-2026-V9.3`
+### Status: APPROVED & FROZEN (PHASE 9.3 HERO RESILIENCE VERIFIED) • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-12-01
 
 ---
 
@@ -205,3 +205,11 @@ Zequee is verified across **19 distinct viewports** with zero horizontal overflo
 3. **Screen Reader Semantics**: Interactive buttons include descriptive `aria-label` attributes (`"Add to bag"`, `"Toggle wishlist"`, `"Close bag drawer"`).
 4. **Form Labels & Error Associations**: Inputs in Checkout and Authentication feature explicit `<label>` tags and `aria-describedby` error associations.
 5. **Reduced Motion**: Respects `@media (prefers-reduced-motion: reduce)`, disabling hero spins, marquee continuous animations, and parallax shifts.
+
+---
+
+## 10. PHASE 9.3 HERO ASSET RESILIENCE & VISUAL REGRESSION VERIFICATION
+
+- **Frozen Visual Preservation**: All 7 original campaigns (`01 Partywear` through `07 The Kids Edit`), alternating `left`/`right` flanks, original outfits, alpine/studio/lounge/street/playground environments, contact shadows, and 7-phase scroll choreography (`0–15%`, `15–30%`, `30–50%`, `~50%`, `50–80%`, `80–90%`, `90–100%`) remain unchanged.
+- **Root Cause & Fix**: Replaced unprioritized 28-request mount preloading with deduplicated proximity preloading (`idx ± 2` + idle warmup), eliminated SSR pre-hydration broken-image gaps via `img.complete && img.naturalWidth === 0` detection + bounded retry + verified `.png`/`.jpg` fallback + orphaned-shadow suppression (`ResilientHeroImage`), and updated `public/sw.js` (`zequee-cache-v3`) to cache `.webp`/`.jpg` hero assets with MIME `image/` checks and `.catch()` cache fallbacks.
+- **Visual & Automated Proof**: Verified across Desktop (`1440x900`), Mobile (`390x844`), 19 responsive viewports (`320px–3840px`), forward/reverse scroll passes, Stage 06 (`Winterwear`) reloads, `Skip to Store` & return, reduced-motion fallback, and **32 / 32** passing Playwright E2E tests (`tests/e2e/storefront.spec.ts` + `tests/e2e/hero-visual-regression.spec.ts`).

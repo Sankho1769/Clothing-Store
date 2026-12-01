@@ -1,7 +1,7 @@
 # DEVELOPMENT ROADMAP & ENGINEERING TASK TRACKER
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `TSK-ZKQ-2026-V9.2`
-### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `TSK-ZKQ-2026-V9.3`
+### Status: PHASE 9.3 HERO REGRESSION FIXED • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
@@ -99,7 +99,11 @@
 - **`TASK-FE-007`**: Progressive Web App (PWA) Manifest & Service Worker Caching.
   - *Priority*: P1 | *Status*: **VERIFIED** | *Reqs*: `FR-ED-001`, `NFR-SEC-001`.
   - *Files*: `public/manifest.webmanifest`, `public/sw.js`.
-  - *Evidence*: `tests/pwa-sw.test.ts` (2 tests passing).
+  - *Evidence*: `tests/pwa-sw.test.ts` (2 tests passing; `zequee-cache-v3` `.webp`/image MIME cache safety).
+- **`TASK-FE-010`**: Phase 9.3 Critical Hero Asset Resilience & Winterwear Regression Remediation.
+  - *Priority*: P0 | *Status*: **VERIFIED** | *Reqs*: `FR-HERO-001`, `FR-HERO-002`, `NFR-PERF-001`.
+  - *Files*: `src/components/hero/CinematicFashionHero.tsx`, `public/sw.js`, `next.config.mjs`, `tests/e2e/hero-visual-regression.spec.ts`.
+  - *Evidence*: Fixed unprioritized 28-request mount stampede, SSR pre-hydration `naturalWidth === 0` error miss, and SW `.webp` omission; verified **32 / 32** Playwright tests + 14 desktop/mobile campaign screenshots + 19-viewport Winterwear audit.
 
 ### Phase 06: Backend Architecture & Threat Modeling
 - **`TASK-SEC-001`**: STRIDE Threat Model & OWASP ASVS Level 2 Verification Matrix.

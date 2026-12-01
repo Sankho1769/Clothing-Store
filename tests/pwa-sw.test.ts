@@ -26,7 +26,9 @@ describe("Phase 2: Progressive Web App (PWA) Manifest & Cache Security", () => {
     expect(swContent).toContain("/bag");
     expect(swContent).toContain("/wishlist");
     expect(swContent).toContain("/admin");
-    expect(swContent).toContain("zequee-cache-v2");
+    expect(swContent).toContain("zequee-cache-v3");
+    expect(swContent).toContain(".webp");
+    expect(swContent).toContain('contentType.startsWith("image/")');
     expect(swContent).toContain("_rsc");
     expect(swContent).toContain("CLEAR_PRIVATE_CACHES");
     expect(swContent).toContain("set-cookie");

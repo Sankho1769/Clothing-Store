@@ -1,7 +1,7 @@
 # PRODUCT, ENGINEERING & RELEASE ACCEPTANCE CRITERIA
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `AC-ZKQ-2026-V9.2`
-### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `AC-ZKQ-2026-V9.3`
+### Status: PHASE 9.3 HERO REGRESSION FIXED • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
@@ -146,7 +146,7 @@
 Before any production commercial deployment, Zequee must pass the following release gates:
 
 - [x] **Gate 1: Functional Completeness** — 14-section homepage, dedicated `/shop`, department portals, PDP galleries, shopping bag, DB-backed `/api/products`, `/api/search`, `/api/auth/*`, `/api/admin/auth/*`, `/api/cart*`, `/api/checkout/orders` operational (Verified by **8/8** customer journeys).
-- [x] **Gate 2: Frontend Visual Freeze** — 7-campaign hero, alternating choreography, and luxury colorway preserved with zero clipping across 19 viewports (Verified by **26/26** Playwright tests and **19/19** header audit).
+- [x] **Gate 2: Frontend Visual Freeze & Hero Asset Resilience** — All 7 original campaigns (`01`–`07`, including `06 Winterwear`), alternating choreography, luxury colorway, and PWA `.webp`/`.jpg` caching (`zequee-cache-v3`) verified with zero broken images, zero orphaned shadows, zero clipping, and `0px` horizontal overflow across 19 viewports (**32 / 32** Playwright E2E tests, **19 / 19** header & Winterwear viewport audits, and **14 / 14** 7-phase spin checkpoints passing).
 - [x] **Gate 3: Unit, Remediation & Local PostgreSQL Integration** — **74 passed / 1 skipped** (live remote Supabase test skipped without credentials) across 14 Vitest files (`Vitest 5.1.2`, `Vite 7.3.8`, `Next 16.4.6`, `Zod 4.6.7`, `ESLint 9`), verifying **0 dev & 0 prod CVEs**, Argon2id `c=4` bound, shared-NAT actor-scoped rate limiting (`natip`/`ip`), lease ownership Lua renewal & release, `pg_cancel_backend` + `lock_timeout` + `query_timeout`, windowless catalog SQL (`COUNT(*) OVER()` removed), deterministic outbox `idempotencyKey`, multi-worker `SKIP LOCKED`, CycloneDX SBOM (**664 packages**) & secret scan (`0` findings).
 - [ ] **Gate 4: Remote Supabase & Redis Integration** — Live TLS `verify-full` Supabase execution (`npm run db:verify`, `tests/live-postgres-supabase.test.ts`) and live Docker/cloud Redis runtime verification blocked until credentials/runtime services are configured. (*Status: BLOCKED ON CREDENTIALS / INFRASTRUCTURE*).
 - [x] **Gate 5: Clean Next.js Build & Lint** — Next.js **16.4.6 (Turbopack)** production build (`npm run build`, 57 static pages) and `npm run lint` (0 errors) succeed cleanly.
