@@ -1,25 +1,9 @@
 import fs from "fs";
-import path from "path";
 import pg from "pg";
+import Redis from "ioredis";
+import { loadEnvLocal } from "./env-loader.mjs";
 
 const { Pool } = pg;
-
-function loadEnvLocal() {
-  const envPath = path.resolve(process.cwd(), ".env.local");
-  if (!fs.existsSync(envPath)) return false;
-  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq > 0) {
-      const k = trimmed.slice(0, eq).trim();
-      const v = trimmed.slice(eq + 1).trim();
-      if (!process.env[k]) process.env[k] = v;
-    }
-  }
-  return true;
-}
 
 function buildTlsOptions(urlStr) {
   const parsed = new URL(urlStr);
@@ -43,18 +27,48 @@ function buildTlsOptions(urlStr) {
     connectionString: parsed.toString(),
     hostname: parsed.hostname,
     port: parsed.port || "5432",
+    isLocal,
     ssl: !isLocal || sslMode === "verify-full" ? { rejectUnauthorized: true, ...(ca ? { ca } : {}) } : false,
     hasCustomCa: Boolean(ca),
   };
+}
+
+async function verifyRedis(redisUrl) {
+  const parsed = new URL(redisUrl);
+  const client = new Redis(redisUrl, {
+    connectTimeout: Number(process.env.REDIS_CONNECT_TIMEOUT_MS || 2000),
+    commandTimeout: Number(process.env.REDIS_COMMAND_TIMEOUT_MS || 1500),
+    maxRetriesPerRequest: 1,
+    enableOfflineQueue: false,
+    lazyConnect: true,
+    ...(parsed.protocol === "rediss:" ? { tls: { rejectUnauthorized: true } } : {}),
+  });
+
+  try {
+    const t0 = performance.now();
+    await client.connect();
+    const pong = await client.ping();
+    const pingMs = Number((performance.now() - t0).toFixed(2));
+    console.log(
+      `PASS [REDIS] host=${parsed.hostname}:${parsed.port || (parsed.protocol === "rediss:" ? "6380" : "6379")} tls=${parsed.protocol === "rediss:"} ping=${pong} rttMs=${pingMs}`
+    );
+    return true;
+  } finally {
+    await client.quit().catch(() => client.disconnect());
+  }
 }
 
 async function main() {
   const hasEnvLocal = loadEnvLocal();
   const directUrl = process.env.POSTGRES_DIRECT_URL?.trim();
   const poolerUrl = process.env.POSTGRES_POOLER_URL?.trim();
+  const redisUrl = process.env.REDIS_URL?.trim();
 
-  console.log("=== ZEQUEE SUPABASE DEVELOPMENT CONNECTIVITY & TLS VERIFIER ===");
+  console.log("=== ZEQUEE INFRASTRUCTURE CONNECTIVITY, TLS & REDIS VERIFIER ===");
   console.log(`.env.local present: ${hasEnvLocal}`);
+  console.log(
+    `POSTGRES_SSL_CA_PATH: ${process.env.POSTGRES_SSL_CA_PATH ? `${process.env.POSTGRES_SSL_CA_PATH} (exists=${fs.existsSync(process.env.POSTGRES_SSL_CA_PATH)})` : "unset"}`
+  );
 
   if (!directUrl && !poolerUrl) {
     console.error("BLOCKED: Neither POSTGRES_DIRECT_URL nor POSTGRES_POOLER_URL is configured.");
@@ -74,20 +88,31 @@ async function main() {
       max: 2,
       connectionTimeoutMillis: 6000,
       statement_timeout: 10000,
+      lock_timeout: 5000,
     });
 
     try {
+      const t0 = performance.now();
       const res = await pool.query(`
         SELECT current_database() AS db,
                current_user AS role_name,
                version() AS pg_version,
-               inet_server_port() AS server_port;
+               inet_server_port() AS server_port,
+               (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS is_superuser;
       `);
-      console.log(`PASS [${label}] host=${cfg.hostname} tls=verify-full customCA=${cfg.hasCustomCa}`, res.rows[0]);
+      const queryMs = Number((performance.now() - t0).toFixed(2));
+      console.log(
+        `PASS [${label}] host=${cfg.hostname} port=${cfg.port} tls=${cfg.ssl ? "verify-full" : "local-no-tls"} customCA=${cfg.hasCustomCa} queryMs=${queryMs}`,
+        res.rows[0]
+      );
 
-      const prodCount = await pool.query(
-        `SELECT COUNT(*)::int AS count FROM commerce.product WHERE is_demo_catalogue = TRUE;`
-      ).catch(() => null);
+      if (label.startsWith("POOLER") && res.rows[0]?.is_superuser) {
+        console.warn("WARNING: Runtime POSTGRES_POOLER_URL is using a superuser role; switch to least-privilege zequee_app.");
+      }
+
+      const prodCount = await pool
+        .query(`SELECT COUNT(*)::int AS count FROM commerce.product WHERE is_demo_catalogue = TRUE;`)
+        .catch(() => null);
       if (prodCount) {
         console.log(`  Seeded commerce.product count: ${prodCount.rows[0].count}`);
       }
@@ -95,6 +120,13 @@ async function main() {
       await pool.end();
     }
   }
+
+  if (!redisUrl) {
+    console.error("BLOCKED: REDIS_URL is not configured.");
+    process.exit(2);
+  }
+
+  await verifyRedis(redisUrl);
 }
 
 main().catch((err) => {

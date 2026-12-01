@@ -227,8 +227,12 @@
 
 ## 4. KNOWN DEFECTS, BLOCKERS & TECHNICAL DEBT
 
-1. **Live Cloud Infrastructure & Credentials Pending External Provisioning**:
-   - *Supabase (`npm run db:verify`, `tests/live-postgres-supabase.test.ts`)*: Blocked locally until authorized Supabase `.env.local` credentials (`POSTGRES_DIRECT_URL`, `POSTGRES_POOLER_URL`) are provisioned.
-   - *Redis Cluster Runtime (`REDIS_URL`)*: Docker daemon is inactive locally and `redis-server` is absent; multi-process live Redis failover verified via Lua-capable mocks cleanly, live TCP cluster pending container/cloud runtime.
+1. **Phase 10.0 Live Cloud Infrastructure & Credentials Pending Owner Provisioning (Active Blocker)**:
+   - *Supabase Credentials & CA Cert (`.env.local`, `.certs/prod-ca-2021.crt`)*: Neither `.env.local`, `POSTGRES_DIRECT_URL`, `POSTGRES_POOLER_URL`, `POSTGRES_SSL_CA_PATH`, nor Supabase CLI/plugin account is configured locally (`npm run db:verify` exits cleanly with code `2`; `tests/live-postgres-supabase.test.ts` skips without fabrication).
+   - *Redis Runtime (`REDIS_URL`)*: Docker Desktop daemon (`npipe:////./pipe/dockerDesktopLinuxEngine`) is stopped and native `redis-server` / Memurai / cloud Redis is not running (`REDIS_URL` unset).
    - *Distributed 10,000 Concurrent-User Cluster Benchmark*: Local separated Scenarios A–D verified cleanly against PGlite; multi-node k6 10k cluster run requires remote Supabase + Redis + multi-worker load generators.
    - *Payment Gateway Boundary (`ZEQUEE_PAYMENTS_APPROVED=false`)*: Unapproved sandbox boundary only until commercial PSP onboarding completes.
+2. **Deferred Frontend Physical-Hardware & Media Items (Post-Freeze Validation Queue)**:
+   - *Physical Apple Hardware Testing*: Playwright Desktop Safari (`WebKit 27.2`) emulation passed `3/3`; physical macOS Safari, iPhone/iPad iOS Safari, and Android hardware validation remain pending real device availability.
+   - *Mobile-Network Real-Device Performance Measurements*: Throttled cellular (`3G`/`4G`) field Core Web Vitals (LCP/INP/CLS) remain pending physical device telemetry.
+   - *Licensed Watch & Shop Videos (`NEXT_PUBLIC_WATCH_LOOK_*_VIDEO`)*: Legacy external Mixkit preview URLs failed with HTTP `403 application/xml` (`ERR_BLOCKED_BY_ORB`) and were replaced with graceful high-resolution poster-image lookbooks until first-party licensed MP4/WebM assets or approved CDN URLs are provisioned.

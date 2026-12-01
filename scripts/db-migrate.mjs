@@ -2,24 +2,9 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import pg from "pg";
+import { loadEnvLocal } from "./env-loader.mjs";
 
 const { Client } = pg;
-
-function loadEnvLocal() {
-  const envPath = path.resolve(process.cwd(), ".env.local");
-  if (!fs.existsSync(envPath)) return;
-  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq > 0) {
-      const k = trimmed.slice(0, eq).trim();
-      const v = trimmed.slice(eq + 1).trim();
-      if (!process.env[k]) process.env[k] = v;
-    }
-  }
-}
 
 async function main() {
   loadEnvLocal();
