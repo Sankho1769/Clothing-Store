@@ -1,8 +1,8 @@
 # CUSTOMER, ADMINISTRATIVE & SYSTEM USER FLOWS
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `FLOW-ZKQ-2026-V6.1`
-### Status: APPROVED & VERIFIED • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-11-30
+### Document ID: `FLOW-ZKQ-2026-V9.0`
+### Status: ENTERPRISE HARDENED & LOCALLY VERIFIED • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-12-01
 
 ---
 
@@ -34,7 +34,7 @@ flowchart TD
     
     CheckoutNav --> AuthChoice{Checkout Mode}
     AuthChoice -->|Guest Checkout| GuestForm[Enter Email & Shipping Address]
-    AuthChoice -->|Sign In| LoginForm[Authenticate with Scrypt Session]
+    AuthChoice -->|Sign In| LoginForm[Authenticate with Argon2id + __Host- Session]
     
     LoginForm --> SavedAddress[Select Saved Address]
     GuestForm --> ShippingSelect[Select Standard / DHL Express]

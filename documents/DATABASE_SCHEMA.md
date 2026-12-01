@@ -1,8 +1,8 @@
 # DATABASE DESIGN, DATA DICTIONARY & SECURITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `DB-ZKQ-2026-V6.1`
-### Status: APPROVED & VERIFIED • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-11-30
+### Document ID: `DB-ZKQ-2026-V9.0`
+### Status: ENTERPRISE HARDENED & LOCALLY VERIFIED • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-12-01
 
 ---
 
@@ -216,4 +216,9 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
    - Locks `SET search_path = commerce, pg_catalog` and `SECURITY DEFINER` on all operational functions.
    - Separates database grants across `zequee_app`, `zequee_catalog_manager`, `zequee_inventory_admin`, `zequee_admin_auth`, `zequee_finance`, and `zequee_worker`, revoking catalogue/stock mutations from `zequee_app`.
    - Enforces `ALTER DEFAULT PRIVILEGES` lockdown for future objects.
-   - Repeatable execution and 36-product demonstration seed (`16 Women`, `14 Men`, `6 Kids`) verified in `tests/postgres-commerce-integration.test.ts` and `tests/phase8-security-hardening.test.ts`; live remote Supabase execution pending `.env.local` connection credentials.
+5. **`20261201030000_sessions_outbox_idempotency.sql`** ([file link](../supabase/migrations/20261201030000_sessions_outbox_idempotency.sql)):
+   - Enhances `commerce.customer_session` with server-enforced `idle_expires_at`, `absolute_expires_at`, `last_active_at`, `session_version`, `aal`, `auth_time`, and `device_label`.
+   - Creates `commerce.admin_session` with `aal` (`aal1`/`aal2`) MFA tracking and strict expiry indices.
+   - Upgrades `commerce.idempotency_record` with `actor_id` + `state` (`processing`/`completed`/`failed`) and unique constraint `uq_idempotency_actor_key_scope` preventing cross-actor key collisions.
+   - Provisions durable `commerce.outbox_event` queue (`status`, `attempts`, `max_attempts`, `next_attempt_at`, `locked_until`, `last_error`) with RLS and `zequee_app`/`zequee_worker` grants, plus catalog search indexes.
+   - Repeatable execution across all 5 migrations and 36-product demonstration seed (`16 Women`, `14 Men`, `6 Kids`) verified in local PGlite across Vitest integration suites; live remote Supabase execution pending `.env.local` connection credentials.

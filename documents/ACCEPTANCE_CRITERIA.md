@@ -1,8 +1,8 @@
 # PRODUCT, ENGINEERING & RELEASE ACCEPTANCE CRITERIA
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `AC-ZKQ-2026-V6.1`
-### Status: APPROVED & VERIFIED • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-11-30
+### Document ID: `AC-ZKQ-2026-V9.0`
+### Status: ENTERPRISE HARDENED & LOCALLY VERIFIED • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-12-01
 
 ---
 
@@ -145,11 +145,11 @@
 
 Before any production commercial deployment, Zequee must pass the following release gates:
 
-- [x] **Gate 1: Functional Completeness** — 14-section homepage, dedicated `/shop`, department portals, PDP galleries, shopping bag, DB-backed `/api/products`, `/api/search`, `/api/auth/*`, `/api/cart*`, `/api/checkout/orders` operational (Verified by **8/8** customer journeys).
+- [x] **Gate 1: Functional Completeness** — 14-section homepage, dedicated `/shop`, department portals, PDP galleries, shopping bag, DB-backed `/api/products`, `/api/search`, `/api/auth/*`, `/api/admin/auth/*`, `/api/cart*`, `/api/checkout/orders` operational (Verified by **8/8** customer journeys).
 - [x] **Gate 2: Frontend Visual Freeze** — 7-campaign hero, alternating choreography, and luxury colorway preserved with zero clipping across 19 viewports (Verified by **26/26** Playwright tests and **19/19** header audit).
-- [x] **Gate 3: Unit & Local PostgreSQL Integration** — **54/54** local Vitest tests passing (including security, Argon2id/rehash, separated DB roles, search_path, concurrency, reservation expiration, Redis SCAN/outage fallback, and signed webhook tests).
+- [x] **Gate 3: Unit & Local PostgreSQL Integration** — **61 passed / 1 skipped** (live remote Supabase test skipped without credentials) across 12 Vitest suites covering SQL optimization, `?summary=true`, ETag, RFC 9457 pipeline, `413`/`415`/CSRF/prototype scrubbing, `__Host-` session & idle/absolute expiry, race-safe Redis revocation tombstones, admin AAL2 TOTP MFA, actor-scoped idempotency, durable `outbox_event` retries/dead-letter, and CycloneDX SBOM + secret scan (`0` findings).
 - [ ] **Gate 4: Remote Supabase Development Verification** — TLS connection (`sslmode=verify-full`), remote migration run, and dual-pool concurrency (`tests/live-postgres-supabase.test.ts`, `npm run db:verify`) blocked until Supabase dev `.env.local` credentials are supplied. (*Status: BLOCKED ON CREDENTIALS*).
-- [x] **Gate 5: Clean Next.js Build** — Production build succeeds cleanly across **67 routes** (Verified via `npm run build`).
-- [ ] **Gate 6: Live 10,000 User Load Test** — Controlled local 20-worker 10s smoke test verified (**1,206 requests, 118.54 RPS, 0 server errors, p95 211.34 ms**); full multi-node distributed 10k k6 run not executed (*Status: SMOKE VERIFIED / 10K NOT TESTED*).
+- [x] **Gate 5: Clean Next.js Build** — Production build succeeds cleanly across **65 static/dynamic app routes + Middleware** (`npm run build`).
+- [ ] **Gate 6: Live 10,000 User Load Test** — Controlled local 20-worker 10s smoke test verified after v9.0 optimizations (**2,486 requests, 247.17 RPS [+108% vs 118.54 baseline], 0 server 5xx errors, p50 64.89 ms, p95 140.55 ms**); full multi-node distributed 10k k6 run not executed (*Status: SMOKE VERIFIED / 10K NOT TESTED*).
 - [ ] **Gate 7: Independent Penetration Test** — Third-party application security review covering OWASP ASVS Level 2 controls. (*Status: NOT TESTED*).
 - [ ] **Gate 8: Merchant Gateway Authorization** — Formal business approval and sandbox/production payment provider credentials configured (`ZEQUEE_PAYMENTS_APPROVED=false`). (*Status: UNAPPROVED / SANDBOX BOUNDARY ONLY*).

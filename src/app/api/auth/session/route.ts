@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withApiPipeline } from "@/lib/api/pipeline";
 import { resolveCustomerFromRequest } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
-  try {
+export const GET = withApiPipeline(
+  {
+    routeName: "GET /api/auth/session",
+    privateResponse: true,
+    rateLimit: { scope: "auth_session", maxPerWindow: 120, windowSeconds: 60 },
+  },
+  async (req: NextRequest) => {
     const customer = await resolveCustomerFromRequest(req);
 
     if (!customer) {
@@ -18,8 +24,5 @@ export async function GET(req: NextRequest) {
       },
       { status: 200 }
     );
-  } catch (err) {
-    console.error("[GET /api/auth/session] Failed:", err instanceof Error ? err.message : err);
-    return NextResponse.json({ error: "Session service unavailable" }, { status: 503 });
   }
-}
+);

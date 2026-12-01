@@ -19,9 +19,12 @@ describe("Phase 2: Progressive Web App (PWA) Manifest & Cache Security", () => {
     expect(fs.existsSync(swPath)).toBe(true);
 
     const swContent = fs.readFileSync(swPath, "utf-8");
-    // Security check: Must explicitly prevent caching /checkout and /account
+    // Security check: Must explicitly prevent caching /api/, /checkout, /account, /bag, /wishlist, /admin
+    expect(swContent).toContain("/api/");
     expect(swContent).toContain("/checkout");
     expect(swContent).toContain("/account");
-    expect(swContent).toContain("pklm-cache-v1");
+    expect(swContent).toContain("/bag");
+    expect(swContent).toContain("/wishlist");
+    expect(swContent).toContain("zequee-cache-v2");
   });
 });

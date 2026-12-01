@@ -70,7 +70,7 @@ test.describe("Zequee Storefront E2E User Journeys", () => {
     await expect(multiGarmentHero.getByRole("link", { name: /Shop Partywear/i })).toBeVisible();
 
     // Test natural scrolling to Stage 2 updates the campaign counter and headline
-    const heroHeight = await multiGarmentHero.evaluate((el) => el.offsetHeight);
+    const heroHeight = await multiGarmentHero.evaluate((el) => (el as HTMLElement).offsetHeight);
     await page.evaluate((h) => window.scrollTo(0, h * 0.20), heroHeight);
     await page.waitForTimeout(600);
     await expect(page.getByRole("heading", { name: /Dress to/i })).toBeVisible();

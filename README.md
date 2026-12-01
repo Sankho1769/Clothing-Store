@@ -7,11 +7,11 @@
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2.35_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 18](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-54_Passed_(Local_DB)-00C853?style=for-the-badge&logo=vitest)](vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-61_Passed_(Local_DB)-00C853?style=for-the-badge&logo=vitest)](vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright_E2E-26_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_WASM_Verified-336791?style=for-the-badge&logo=postgresql&logoColor=white)](tests/postgres-security-integration.test.ts)
 [![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
-[![Routes](https://img.shields.io/badge/Next.js_Build-67_Routes-black?style=for-the-badge)](nextjs.org/)
+[![Routes](https://img.shields.io/badge/Next.js_Build-65_App_Routes-black?style=for-the-badge)](nextjs.org/)
 
 <br/>
 
@@ -164,12 +164,15 @@ npm start
 
 | Verification Suite | Target & Scope | Command | Verified Result |
 | :--- | :--- | :--- | :---: |
-| **Unit & Integration Tests** | Argon2id auth, PWA, cart, PostgreSQL roles, concurrency, Redis, webhooks | `npm test` | **54 passed / 1 live-DB skipped** |
+| **Unit & Integration Tests** | Argon2id, sessions, MFA, outbox, SQL optimization, roles, concurrency, webhooks | `npm test` | **61 passed / 1 live-DB skipped** |
+| **Enterprise Milestone Suite** | Pipeline `413`/`415`/CSRF/proto, `__Host-` + Redis tombstones, AAL2 MFA, outbox, ETag | `npx vitest run tests/enterprise-milestone-verification.test.ts` | **7 / 7 passed (100%)** |
 | **PostgreSQL 16 Security Suite** | Schema isolation, least-privilege roles, audit trigger, atomic locks | `npx vitest run tests/postgres-security-integration.test.ts` | **6 / 6 passed (100%)** |
 | **PostgreSQL Commerce Suite** | 36-product seed, role grants, real cart/checkout/idempotency/webhooks | `npx vitest run tests/postgres-commerce-integration.test.ts` | **7 / 7 passed (100%)** |
 | **End-to-End User Journeys** | Playwright multi-platform desktop & mobile user journeys | `npx playwright test` | **26 / 26 passed (100%)** |
 | **Customer Journey Script** | 8 critical end-to-end interactions (swatches, bag, checkout) | `node tests/verify-complete-customer-journey.mjs` | **8 / 8 passed (100%)** |
-| **Production Build** | Static & dynamic route compilation + type check | `npm run build` | **0 errors (67 routes)** |
+| **Header Viewport Audit** | Sticky header alignment & zero overflow across 19 viewports | `node tests/header-responsive-audit.mjs` | **19 / 19 passed (100%)** |
+| **Security Tooling** | CycloneDX SBOM generation & repository secret scan | `npm run security:sbom && npm run security:secrets` | **393 packages / 0 leaked secrets** |
+| **Production Build** | Static & dynamic route compilation + middleware + type check | `npm run build` | **0 errors (65 routes + Middleware)** |
 
 ---
 
@@ -180,7 +183,7 @@ npm start
    - Schema Migrations (DDL): Directed through **Port 5432** (Direct Connection).
    - TLS Requirement: **`sslmode=verify-full`**.
 2. **Schema & Permissions**:
-   - Sensitive tables reside in the isolated `commerce` schema.
+   - Sensitive tables reside in the isolated `commerce` schema across 5 ordered SQL migrations (`20261130000000`–`20261201030000`).
    - Public PostgREST access is permanently revoked (`REVOKE ALL ON SCHEMA commerce FROM anon, authenticated`).
    - Server-side Next.js route handlers connect with `zequee_app` least-privilege credentials.
 
@@ -188,8 +191,8 @@ npm start
 
 ## 7. CURRENT PROJECT STATUS & STABLE CHECKPOINTS
 
-- **Latest Verified Checkpoint**: `af9516f`
-- **Active Git Tag**: `checkpoint-v7.2-zequee-app-name-verified`
+- **Previous Checkpoint**: `7c497de` (`checkpoint-v8.1-zequee-security-hardening-verified`)
+- **Active Enterprise Milestone**: `checkpoint-v9.0-zequee-enterprise-hardening-verified`
 - **Frontend Status**: **Strictly Frozen & Approved** (7 campaigns, alternating choreography, luxury colorway, 0 clipping).
-- **Backend Status**: **Verified Schema & Typed API Routes** (PostgreSQL 16 schema, least-privilege roles, scrypt password hashing, atomic inventory reservation).
-- **Production Server**: Active on `http://localhost:3000` with official title `<title>Zequee | International Luxury Fashion Flagship</title>`.
+- **Backend Status**: **Enterprise Hardened & Locally Verified** (`withApiPipeline`, Edge middleware, RFC 9457, `__Host-` idle/absolute sessions, race-safe Redis revocation tombstones, Admin TOTP MFA, single-query catalog CTE + `?summary=true` + ETag, durable `outbox_event` worker).
+- **Open External Gates**: Remote Supabase `.env.local` connection (`npm run db:verify`), live Redis runtime verification, external cloud 10k load cluster, third-party pentest, and merchant payment authorization (`ZEQUEE_PAYMENTS_APPROVED=false`).

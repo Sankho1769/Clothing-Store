@@ -13,7 +13,7 @@ import { POST as loginUser } from "../src/app/api/auth/login/route";
 import { POST as logoutUser } from "../src/app/api/auth/logout/route";
 import { GET as getSession } from "../src/app/api/auth/session/route";
 import { GET as getAccount } from "../src/app/api/account/route";
-import { POST as addCartItem, GET as getCart } from "../src/app/api/cart/items/route";
+import { POST as addCartItem } from "../src/app/api/cart/items/route";
 import { GET as fetchCart } from "../src/app/api/cart/route";
 import { POST as addWishlist, GET as getWishlist, DELETE as deleteWishlist } from "../src/app/api/wishlist/route";
 import { POST as submitOrder } from "../src/app/api/checkout/orders/route";
@@ -116,6 +116,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     const regA = await registerUser(
       new NextRequest("http://localhost:3000/api/auth/register", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ email: emailA, password: pass, firstName: "Alice", lastName: "One" }),
       })
     );
@@ -124,6 +125,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     const regB = await registerUser(
       new NextRequest("http://localhost:3000/api/auth/register", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ email: emailB, password: pass, firstName: "Bob", lastName: "Two" }),
       })
     );
@@ -133,6 +135,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     const loginA = await loginUser(
       new NextRequest("http://localhost:3000/api/auth/login", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ email: emailA, password: pass }),
       })
     );
@@ -145,7 +148,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     // Check active session resolves Customer A
     const sessResA = await getSession(
       new NextRequest("http://localhost:3000/api/auth/session", {
-        headers: { cookie: `zequee_session=${tokenA}` },
+        headers: { "content-type": "application/json", cookie: `zequee_session=${tokenA}` },
       })
     );
     const sessDataA = await sessResA.json();
@@ -156,7 +159,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     const wishAdd = await addWishlist(
       new NextRequest("http://localhost:3000/api/wishlist", {
         method: "POST",
-        headers: { cookie: `zequee_session=${tokenA}` },
+        headers: { "content-type": "application/json", cookie: `zequee_session=${tokenA}` },
         body: JSON.stringify({ productId: "PKLM-W-TR-001" }),
       })
     );
@@ -165,6 +168,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     const loginB = await loginUser(
       new NextRequest("http://localhost:3000/api/auth/login", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ email: emailB, password: pass }),
       })
     );
@@ -181,7 +185,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     await deleteWishlist(
       new NextRequest("http://localhost:3000/api/wishlist?productId=PKLM-W-TR-001", {
         method: "DELETE",
-        headers: { cookie: `zequee_session=${tokenA}` },
+        headers: { "content-type": "application/json", cookie: `zequee_session=${tokenA}` },
       })
     );
 
@@ -193,12 +197,12 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     await logoutUser(
       new NextRequest("http://localhost:3000/api/auth/logout", {
         method: "POST",
-        headers: { cookie: `zequee_session=${tokenA}` },
+        headers: { "content-type": "application/json", cookie: `zequee_session=${tokenA}` },
       })
     );
     const revokedSess = await getSession(
       new NextRequest("http://localhost:3000/api/auth/session", {
-        headers: { cookie: `zequee_session=${tokenA}` },
+        headers: { "content-type": "application/json", cookie: `zequee_session=${tokenA}` },
       })
     );
     expect((await revokedSess.json()).authenticated).toBe(false);
@@ -237,14 +241,14 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
       submitOrder(
         new NextRequest("http://localhost:3000/api/checkout/orders", {
           method: "POST",
-          headers: { "Idempotency-Key": idemp1 },
+          headers: { "content-type": "application/json", "Idempotency-Key": idemp1 },
           body: JSON.stringify(orderPayload),
         })
       ),
       submitOrder(
         new NextRequest("http://localhost:3000/api/checkout/orders", {
           method: "POST",
-          headers: { "Idempotency-Key": idemp2 },
+          headers: { "content-type": "application/json", "Idempotency-Key": idemp2 },
           body: JSON.stringify(orderPayload),
         })
       ),
@@ -274,7 +278,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     const replayRes = await submitOrder(
       new NextRequest("http://localhost:3000/api/checkout/orders", {
         method: "POST",
-        headers: { "Idempotency-Key": successIdemp },
+        headers: { "content-type": "application/json", "Idempotency-Key": successIdemp },
         body: JSON.stringify(orderPayload),
       })
     );
@@ -287,7 +291,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     const mismatchRes = await submitOrder(
       new NextRequest("http://localhost:3000/api/checkout/orders", {
         method: "POST",
-        headers: { "Idempotency-Key": successIdemp },
+        headers: { "content-type": "application/json", "Idempotency-Key": successIdemp },
         body: JSON.stringify({ ...orderPayload, items: [{ variantId, quantity: 1 }] }),
       })
     );
@@ -304,7 +308,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     const orderRes = await submitOrder(
       new NextRequest("http://localhost:3000/api/checkout/orders", {
         method: "POST",
-        headers: { "Idempotency-Key": `idemp-pay-${Date.now()}` },
+        headers: { "content-type": "application/json", "Idempotency-Key": `idemp-pay-${Date.now()}` },
         body: JSON.stringify({
           email: "pay@zequee-test.com",
           firstName: "Marco",
@@ -325,7 +329,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     const intentRes = await createPaymentIntent(
       new NextRequest("http://localhost:3000/api/payments/intent", {
         method: "POST",
-        headers: { "Idempotency-Key": `idemp-pi-${Date.now()}` },
+        headers: { "content-type": "application/json", "Idempotency-Key": `idemp-pi-${Date.now()}` },
         body: JSON.stringify({ orderId: order.id }),
       })
     );
@@ -435,7 +439,7 @@ describe("Zequee Real PostgreSQL Commerce, Security & Concurrency Suite", () => 
     const cartAdd = await addCartItem(
       new NextRequest("http://localhost:3000/api/cart/items", {
         method: "POST",
-        headers: { host: "localhost:3000", origin: "http://localhost:3000" },
+        headers: { "content-type": "application/json", host: "localhost:3000", origin: "http://localhost:3000" },
         body: JSON.stringify({
           productId: "PKLM-W-TR-001",
           variantId: "var-pklm-w-tr-001-sig-s",

@@ -1,28 +1,34 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { ProductRepository } from "@/lib/commerce/product-repository";
-import { enforceRateLimit, rateLimitedResponse } from "@/lib/security/http";
+import { withApiPipeline } from "@/lib/api/pipeline";
+import { AppApiError } from "@/lib/api/problem";
 
 export const dynamic = "force-dynamic";
 
-const querySchema = z.object({
-  department: z.enum(["women", "men", "kids"]).optional(),
-  category: z.string().max(50).optional(),
-  collection: z.string().max(80).optional(),
-  size: z.string().max(10).optional(),
-  color: z.string().max(30).optional(),
-  minPrice: z.coerce.number().min(0).optional(),
-  maxPrice: z.coerce.number().min(0).optional(),
-  sortBy: z.enum(["featured", "price-asc", "price-desc", "newest"]).optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(16),
-});
+const querySchema = z
+  .object({
+    department: z.enum(["women", "men", "kids"]).optional(),
+    category: z.string().max(50).optional(),
+    collection: z.string().max(80).optional(),
+    size: z.string().max(10).optional(),
+    color: z.string().max(30).optional(),
+    minPrice: z.coerce.number().min(0).optional(),
+    maxPrice: z.coerce.number().min(0).optional(),
+    sortBy: z.enum(["featured", "price-asc", "price-desc", "newest"]).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(16),
+    summary: z.enum(["true", "false"]).optional(),
+  })
+  .strict();
 
-export async function GET(req: NextRequest) {
-  try {
-    const rl = await enforceRateLimit(req, "products_list", 120, 60);
-    if (!rl.allowed) return rateLimitedResponse(rl.retryAfterSeconds);
-
+export const GET = withApiPipeline(
+  {
+    routeName: "GET /api/products",
+    rateLimit: { scope: "products_list", maxPerWindow: 240, windowSeconds: 60 },
+  },
+  async (req: NextRequest) => {
     const { searchParams } = new URL(req.url);
     const parsed = querySchema.safeParse({
       department: searchParams.get("department") || undefined,
@@ -35,28 +41,42 @@ export async function GET(req: NextRequest) {
       sortBy: searchParams.get("sortBy") || undefined,
       page: searchParams.get("page") || 1,
       limit: searchParams.get("limit") || 16,
+      summary: searchParams.get("summary") || undefined,
     });
 
     if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Invalid query parameters", details: parsed.error.issues },
-        { status: 400 }
+      throw new AppApiError(
+        400,
+        "INVALID_QUERY_PARAMETERS",
+        "Invalid query parameters",
+        parsed.error.issues.map((i) => i.message).join("; ")
       );
     }
 
-    const data = await ProductRepository.listProducts(parsed.data);
+    const data = await ProductRepository.listProducts({
+      ...parsed.data,
+      summary: parsed.data.summary === "true",
+    });
 
-    return NextResponse.json(data, {
+    const jsonString = JSON.stringify(data);
+    const etag = `W/"${crypto.createHash("sha256").update(jsonString).digest("hex").slice(0, 16)}"`;
+    if (req.headers.get("if-none-match") === etag) {
+      return new NextResponse(null, {
+        status: 304,
+        headers: {
+          ETag: etag,
+          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        },
+      });
+    }
+
+    return new NextResponse(jsonString, {
       status: 200,
       headers: {
+        "Content-Type": "application/json",
+        ETag: etag,
         "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
       },
     });
-  } catch (err) {
-    console.error("[GET /api/products] Database query failed:", err instanceof Error ? err.message : err);
-    return NextResponse.json(
-      { error: "Catalogue service unavailable", code: "DB_UNAVAILABLE", status: 503 },
-      { status: 503 }
-    );
   }
-}
+);

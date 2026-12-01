@@ -3,6 +3,7 @@ import path from "path";
 import { buildVerifiedPgPoolConfig } from "./tls";
 import { applyMigrations, type SqlExecutor } from "./migrations";
 import { seedCatalog } from "./seed-catalog";
+import { logStructured, Metrics } from "@/lib/observability/logger";
 
 /**
  * ============================================================================
@@ -154,6 +155,8 @@ async function getPgliteInstance(): Promise<import("@electric-sql/pglite").PGlit
   }
 }
 
+const SLOW_QUERY_THRESHOLD_MS = Number(process.env.SLOW_QUERY_THRESHOLD_MS || 250);
+
 /**
  * Executes a single parameterized SQL query with transient retry recovery for read-safe operations.
  */
@@ -163,6 +166,8 @@ export async function dbQuery<T = Record<string, unknown>>(
   options: { retryTransient?: boolean } = { retryTransient: true }
 ): Promise<{ rows: T[]; rowCount: number }> {
   const mode = getDatabaseMode();
+  const start = performance.now();
+  Metrics.incDbQuery();
 
   if (mode === "postgres") {
     const pool = getPgPool();
@@ -172,6 +177,13 @@ export async function dbQuery<T = Record<string, unknown>>(
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         const res = await pool.query(sql, params);
+        const durationMs = Math.round((performance.now() - start) * 100) / 100;
+        if (durationMs > SLOW_QUERY_THRESHOLD_MS) {
+          logStructured("warn", "db.slow_query", {
+            durationMs,
+            statement: sql.slice(0, 120).replace(/\s+/g, " "),
+          });
+        }
         return { rows: res.rows as T[], rowCount: res.rowCount ?? res.rows.length };
       } catch (err) {
         lastErr = err;
@@ -187,6 +199,13 @@ export async function dbQuery<T = Record<string, unknown>>(
 
   const db = await getPgliteInstance();
   const res = await db.query<T>(sql, params);
+  const durationMs = Math.round((performance.now() - start) * 100) / 100;
+  if (durationMs > SLOW_QUERY_THRESHOLD_MS) {
+    logStructured("warn", "db.slow_query", {
+      durationMs,
+      statement: sql.slice(0, 120).replace(/\s+/g, " "),
+    });
+  }
   return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
 }
 
@@ -203,6 +222,7 @@ export async function withTransaction<T>(fn: (tx: TxClient) => Promise<T>): Prom
       await client.query("BEGIN");
       const tx: TxClient = {
         async query<R = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+          Metrics.incDbQuery();
           const res = await client.query(sql, params);
           return { rows: res.rows as R[], rowCount: res.rowCount ?? res.rows.length };
         },
@@ -222,6 +242,7 @@ export async function withTransaction<T>(fn: (tx: TxClient) => Promise<T>): Prom
   return db.transaction(async (pgTx) => {
     const tx: TxClient = {
       async query<R = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+        Metrics.incDbQuery();
         const res = await pgTx.query<R>(sql, params);
         return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
       },
@@ -263,4 +284,16 @@ export async function resetLocalTestDb(): Promise<void> {
     registry.pgliteDb = undefined;
   }
   registry.pgliteInitPromise = undefined;
+}
+
+/**
+ * Gracefully drains active database pools/handles on SIGTERM/SIGINT shutdown.
+ */
+export async function shutdownDatabasePools(): Promise<void> {
+  if (registry.pgPool) {
+    await registry.pgPool.end().catch(() => {});
+    registry.pgPool = undefined;
+    registry.pgBootstrapped = undefined;
+  }
+  await resetLocalTestDb();
 }

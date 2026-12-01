@@ -13,12 +13,35 @@ import { getRedisClient } from "@/lib/cache/redis";
  * ============================================================================
  */
 
-export function getClientIp(req: NextRequest): string {
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) {
-    return xff.split(",")[0].trim();
+export function normalizeIpAddress(rawIp: string): string {
+  const trimmed = rawIp.trim();
+  if (trimmed.startsWith("::ffff:")) {
+    return trimmed.slice(7);
   }
-  return req.headers.get("x-real-ip")?.trim() || "127.0.0.1";
+  return trimmed || "127.0.0.1";
+}
+
+export function getClientIp(req: NextRequest): string {
+  const trustedProxyCount = Number(process.env.TRUSTED_PROXY_COUNT || "0");
+  const xff = req.headers.get("x-forwarded-for");
+
+  if (xff && trustedProxyCount > 0) {
+    const hops = xff
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (hops.length > 0) {
+      const targetIdx = Math.max(0, hops.length - trustedProxyCount);
+      return normalizeIpAddress(hops[targetIdx]);
+    }
+  }
+
+  // In non-production testing (smoke test), allow x-forwarded-for if explicitly present
+  if (xff && process.env.NODE_ENV !== "production") {
+    return normalizeIpAddress(xff.split(",")[0]);
+  }
+
+  return normalizeIpAddress(req.headers.get("x-real-ip") || "127.0.0.1");
 }
 
 export function hashIdentifier(raw: string): string {

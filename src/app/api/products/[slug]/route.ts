@@ -1,35 +1,51 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { ProductRepository } from "@/lib/commerce/product-repository";
+import { withApiPipeline } from "@/lib/api/pipeline";
+import { AppApiError } from "@/lib/api/problem";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(
-  _req: NextRequest,
-  { params }: { params: { slug: string } }
+  req: NextRequest,
+  context: { params: { slug: string } }
 ) {
-  try {
-    const slug = params.slug?.toLowerCase().trim();
-    if (!slug || slug.length > 100 || !/^[a-z0-9-]+$/.test(slug)) {
-      return NextResponse.json({ error: "Invalid product identifier" }, { status: 400 });
-    }
+  return withApiPipeline(
+    {
+      routeName: "GET /api/products/[slug]",
+      rateLimit: { scope: "products_detail", maxPerWindow: 240, windowSeconds: 60 },
+    },
+    async () => {
+      const slug = context.params.slug?.toLowerCase().trim();
+      if (!slug || slug.length > 100 || !/^[a-z0-9-]+$/.test(slug)) {
+        throw new AppApiError(400, "INVALID_PRODUCT_SLUG", "Invalid product identifier");
+      }
 
-    const product = await ProductRepository.getProductBySlug(slug);
-    if (!product) {
-      return NextResponse.json({ error: "Product not found" }, { status: 404 });
-    }
+      const product = await ProductRepository.getProductBySlug(slug);
+      if (!product) {
+        throw new AppApiError(404, "PRODUCT_NOT_FOUND", "Product not found");
+      }
 
-    return NextResponse.json(
-      { product },
-      {
+      const jsonString = JSON.stringify({ product });
+      const etag = `W/"${crypto.createHash("sha256").update(jsonString).digest("hex").slice(0, 16)}"`;
+      if (req.headers.get("if-none-match") === etag) {
+        return new NextResponse(null, {
+          status: 304,
+          headers: {
+            ETag: etag,
+            "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1200",
+          },
+        });
+      }
+
+      return new NextResponse(jsonString, {
         status: 200,
         headers: {
+          "Content-Type": "application/json",
+          ETag: etag,
           "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1200",
         },
-      }
-    );
-  } catch (err) {
-    console.error("[GET /api/products/[slug]] Database query failed:", err instanceof Error ? err.message : err);
-    return NextResponse.json(
-      { error: "Catalogue service unavailable", code: "DB_UNAVAILABLE", status: 503 },
-      { status: 503 }
-    );
-  }
+      });
+    }
+  )(req);
 }

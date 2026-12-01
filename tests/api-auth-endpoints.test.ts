@@ -57,6 +57,7 @@ describe("Typed Commerce & Auth API Integration Test Suite", () => {
   it("5. Registration Security: rejects weak passwords (<10 chars, missing uppercase/number)", async () => {
     const weakReq = new NextRequest("http://localhost:3000/api/auth/register", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({
         email: "test@luxury.com",
         password: "weak",
@@ -69,6 +70,7 @@ describe("Typed Commerce & Auth API Integration Test Suite", () => {
 
     const validReq = new NextRequest("http://localhost:3000/api/auth/register", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({
         email: "newclient@luxury.com",
         password: "ValidStrongPass123!",
@@ -86,6 +88,7 @@ describe("Typed Commerce & Auth API Integration Test Suite", () => {
   it("6. Login Security: rejects invalid credentials with uniform error (no account enumeration)", async () => {
     const failReq = new NextRequest("http://localhost:3000/api/auth/login", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({
         email: "unknown@luxury.com",
         password: "WrongPassword123!",
@@ -98,6 +101,7 @@ describe("Typed Commerce & Auth API Integration Test Suite", () => {
 
     const successReq = new NextRequest("http://localhost:3000/api/auth/login", {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: JSON.stringify({
         email: "elena@fashionatelier.com",
         password: "Password123!",

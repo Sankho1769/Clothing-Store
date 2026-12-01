@@ -1,25 +1,26 @@
 # API REFERENCE & INTEGRATION CONTRACT SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `API-ZKQ-2026-V6.1`
-### Status: APPROVED & VERIFIED • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-11-30
+### Document ID: `API-ZKQ-2026-V9.0`
+### Status: ENTERPRISE HARDENED & LOCALLY VERIFIED • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-12-01
 
 ---
 
 ## 1. API STANDARDS & INTEGRATION CONVENTIONS
 
-### 1.1 Architectural Scope
-Zequee standardizes on a unified Next.js App Router server API layer backed directly by PostgreSQL (`commerce` schema):
-1. **Storefront & Catalogue APIs (`/api/health`, `/api/products`, `/api/products/[slug]`, `/api/search`)**: PostgreSQL-backed catalog querying with Zod validation, HTTP caching, and optional Redis acceleration.
-2. **Identity & Account APIs (`/api/auth/*`, `/api/account`)**: Scrypt hashing, constant-time verification, hashed DB sessions (`commerce.customer_session`) with real revocation, email verification, password reset, and customer-isolated profile/orders/addresses.
-3. **Cart, Wishlist, Checkout & Payment Boundary APIs (`/api/cart*`, `/api/wishlist`, `/api/checkout/*`, `/api/payments/intent`, `/api/webhooks/payment`)**: Persistent guest/customer carts, server-authoritative pricing, atomic stock reservation/commit, idempotent order creation, and signed HMAC webhook processing.
+### 1.1 Architectural Scope & Hardened Pipeline
+All Zequee Next.js App Router API routes run through `src/lib/api/pipeline.ts` (`withApiPipeline`) and `src/middleware.ts`:
+1. **Storefront & Catalogue APIs (`/api/health`, `/api/health/ready`, `/api/openapi.json`, `/api/products`, `/api/products/[slug]`, `/api/search`)**: Single-query SQL CTE + `json_agg` repository (`src/lib/commerce/product-repository.ts`), `?summary=true` compact DTO, `ETag`/`304 Not Modified`, single-flight stampede coalescing, and optional Redis acceleration.
+2. **Identity, Sessions & Admin MFA APIs (`/api/auth/*`, `/api/admin/auth/*`, `/api/account`)**: Argon2id hashing + legacy rehash-on-login, `__Host-zequee_session` (HTTPS), idle/absolute timeouts, device session management (`/api/auth/sessions`, `/api/auth/logout-all`), race-safe Redis revocation markers, and two-step admin TOTP MFA elevation (`AAL1 -> AAL2`).
+3. **Cart, Wishlist, Checkout & Outbox Boundary (`/api/cart*`, `/api/wishlist`, `/api/checkout/*`, `/api/payments/intent`, `/api/webhooks/payment`)**: Persistent guest/customer carts, server-authoritative pricing, actor-scoped idempotency, atomic row-locked inventory reservation/commit, durable `commerce.outbox_event` persistence, and signed HMAC webhook processing.
 
-### 1.2 Common HTTP Headers
-- `Content-Type: application/json`
+### 1.2 Common HTTP Headers & Safety Contracts
+- `Content-Type: application/json` (strictly enforced on JSON write endpoints; rejects unsupported media types with HTTP `415`)
 - `Accept: application/json`
-- `Idempotency-Key: <UUID>` (Required for all order creation, reservation, and payment mutations)
-- `X-Correlation-ID: <UUID>` (Distributed tracing identifier)
-- `Cookie: zequee_session=sess_<ID>_<Timestamp>` (Stateful authentication session cookie)
+- `Idempotency-Key: <UUID>` (Required on checkout order creation & payment intent mutations; actor-scoped)
+- `X-Correlation-ID: <UUID>` (Propagated end-to-end by `src/middleware.ts` and `withApiPipeline`)
+- `Cache-Control: private, no-store, max-age=0` & `Vary: Cookie` (Enforced automatically on all private/authenticated/transactional API routes)
+- `Cookie: __Host-zequee_session=...` (HTTPS production) / `zequee_session=...` (HTTP localhost development)
 
 ### 1.3 Financial Monetary Conventions
 All monetary values across request payloads, database persistence, and response bodies are represented in **minor currency units** (e.g., integer cents) to prevent floating-point rounding errors:
@@ -27,15 +28,18 @@ All monetary values across request payloads, database persistence, and response 
 - `€520.00 EUR` $\to$ `52000`
 - `¥98,000 JPY` $\to$ `98000` (zero-decimal currency)
 
-### 1.4 Standardized Error Response Format
-All error responses adhere to RFC 7807 problem details:
+### 1.4 Standardized Error Response Format (RFC 9457)
+All errors return RFC 9457 `application/problem+json` via `src/lib/api/problem.ts` (preserving backward-compatible `.error` string alongside `type`, `title`, `code`, `status`, `detail`, `correlationId`, and `timestamp`):
 ```json
 {
-  "error": "Short human-readable error title",
-  "code": "ERROR_CONSTANT_CODE",
+  "type": "https://zequee.fashion/problems/validation_error",
+  "title": "Input validation failed",
+  "error": "Password must be at least 10 characters",
+  "code": "VALIDATION_ERROR",
   "status": 400,
-  "details": ["Specific validation issue 1", "Specific validation issue 2"],
-  "timestamp": "2026-11-30T19:00:00.000Z"
+  "detail": "Password must be at least 10 characters",
+  "correlationId": "corr_a1b2c3d4",
+  "timestamp": "2026-12-01T10:50:00.000Z"
 }
 ```
 
@@ -239,9 +243,16 @@ All error responses adhere to RFC 7807 problem details:
 
 | Endpoint ID | Method | Route | Purpose | Implementation File | Auth / Guard |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| **`EP-SYS-001`** | `GET` | `/api/health` | DB connectivity & seeded product count check | `src/app/api/health/route.ts` | Public |
+| **`EP-SYS-001`** | `GET` | `/api/health` | Public liveness probe (`{ status: "ok", timestamp }`, zero DB/topology leakage) | `src/app/api/health/route.ts` | Public |
+| **`EP-SYS-002`** | `GET` | `/api/health/ready` | Readiness probe executing lightweight `SELECT 1` check | `src/app/api/health/ready/route.ts` | Public |
+| **`EP-SYS-003`** | `GET` | `/api/openapi.json` | Machine-readable OpenAPI 3.1 contract specification | `src/app/api/openapi.json/route.ts` | Public |
 | **`EP-AUTH-005`** | `POST` | `/api/auth/verify-email` | Consume single-use verification token | `src/app/api/auth/verify-email/route.ts` | Rate-limited / CSRF |
-| **`EP-AUTH-006`** | `POST` | `/api/auth/password-reset` | Request or confirm password reset + revoke sessions | `src/app/api/auth/password-reset/route.ts` | Anti-enumeration / CSRF |
+| **`EP-AUTH-006`** | `POST` | `/api/auth/password-reset` | Request or confirm password reset + revoke all sessions & tombstones | `src/app/api/auth/password-reset/route.ts` | Anti-enumeration / CSRF |
+| **`EP-AUTH-007`** | `GET/DELETE` | `/api/auth/sessions` | List active device sessions or revoke individual session | `src/app/api/auth/sessions/route.ts` | Authoritative Session |
+| **`EP-AUTH-008`** | `POST` | `/api/auth/logout-all` | Revoke all active customer sessions across devices + Redis markers | `src/app/api/auth/logout-all/route.ts` | Authoritative Session / CSRF |
+| **`EP-ADM-001`** | `POST` | `/api/admin/auth/login` | Admin primary authentication issuing AAL1 `zequee_admin_session` | `src/app/api/admin/auth/login/route.ts` | Rate-limited / CSRF |
+| **`EP-ADM-002`** | `POST` | `/api/admin/auth/mfa` | Admin RFC 6238 TOTP verification elevating `AAL1 -> AAL2` & rotating token | `src/app/api/admin/auth/mfa/route.ts` | Admin AAL1 + TOTP |
+| **`EP-ADM-003`** | `POST` | `/api/admin/auth/logout` | Terminate active administrative session | `src/app/api/admin/auth/logout/route.ts` | CSRF |
 | **`EP-ACCT-001`** | `GET/POST` | `/api/account` | Customer profile, orders & saved addresses | `src/app/api/account/route.ts` | Session Required (ID-isolated) |
 | **`EP-CART-001`** | `GET/PATCH` | `/api/cart` | Resolve persistent cart, promo code & region | `src/app/api/cart/route.ts` | Guest Cookie / Session |
 | **`EP-CART-002`** | `POST/PATCH/DELETE` | `/api/cart/items` | Server-validated stock add/update/remove | `src/app/api/cart/items/route.ts` | Guest Cookie / Session / CSRF |

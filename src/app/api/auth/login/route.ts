@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  AuthCapacityError,
   hashPassword,
   needsPasswordRehash,
   verifyPassword,
@@ -9,44 +8,37 @@ import {
 import {
   attachSessionCookie,
   createCustomerSession,
-  CUSTOMER_SESSION_COOKIE,
+  extractRawSessionToken,
   GUEST_CART_COOKIE,
   hashToken,
   revokeCustomerSession,
 } from "@/lib/auth/session";
 import { dbQuery, withTransaction } from "@/lib/db/pool";
-import {
-  csrfForbiddenResponse,
-  enforceRateLimit,
-  rateLimitedResponse,
-  verifyAllowedOrigin,
-  writeAuditLog,
-} from "@/lib/security/http";
+import { withApiPipeline, parseBoundedJsonBody } from "@/lib/api/pipeline";
+import { AppApiError } from "@/lib/api/problem";
+import { writeAuditLog } from "@/lib/security/http";
 
-const loginSchema = z.object({
-  email: z.string().email().max(100),
-  password: z.string().min(1).max(128),
-});
+const loginSchema = z
+  .object({
+    email: z.string().email().max(100),
+    password: z.string().min(1).max(128),
+    rememberMe: z.boolean().optional(),
+  })
+  .strict();
 
-// Precomputed valid Argon2id dummy hash (m=19456,t=2,p=1) for constant-time resistance on unknown emails
 const DUMMY_ARGON2ID_HASH =
   "$argon2id$v=19$m=19456,t=2,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
-export async function POST(req: NextRequest) {
-  try {
-    if (!verifyAllowedOrigin(req)) return csrfForbiddenResponse();
-
-    const rl = await enforceRateLimit(req, "auth_login", 15, 60);
-    if (!rl.allowed) return rateLimitedResponse(rl.retryAfterSeconds);
-
-    const body = await req.json().catch(() => null);
-    const parsed = loginSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid email or password" }, { status: 400 });
-    }
-
-    const normalizedEmail = parsed.data.email.toLowerCase().trim();
-    const { password } = parsed.data;
+export const POST = withApiPipeline(
+  {
+    routeName: "POST /api/auth/login",
+    requireCsrf: true,
+    privateResponse: true,
+    rateLimit: { scope: "auth_login", maxPerWindow: 15, windowSeconds: 60 },
+  },
+  async (req: NextRequest) => {
+    const { email, password, rememberMe } = await parseBoundedJsonBody(req, loginSchema);
+    const normalizedEmail = email.toLowerCase().trim();
 
     const custRes = await dbQuery<{
       id: string;
@@ -68,9 +60,8 @@ export async function POST(req: NextRequest) {
     );
 
     if (custRes.rows.length === 0) {
-      // Constant-time mitigation against user enumeration timing side-channels
       await verifyPassword(password, DUMMY_ARGON2ID_HASH);
-      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+      throw new AppApiError(401, "INVALID_CREDENTIALS", "Invalid email or password");
     }
 
     const customerRow = custRes.rows[0];
@@ -102,21 +93,18 @@ export async function POST(req: NextRequest) {
         req,
       }).catch(() => {});
 
-      // Uniform generic error to prevent account enumeration
-      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+      throw new AppApiError(401, "INVALID_CREDENTIALS", "Invalid email or password");
     }
 
-    // Transparently upgrade legacy scrypt or weaker hashes to OWASP Argon2id on login
     const shouldRehash = needsPasswordRehash(customerRow.password_hash);
     const upgradedHash = shouldRehash ? await hashPassword(password) : null;
 
     // Session fixation protection: revoke any pre-existing session token presented by caller
-    const priorToken = req.cookies.get(CUSTOMER_SESSION_COOKIE)?.value;
+    const priorToken = extractRawSessionToken(req);
     if (priorToken) {
       await revokeCustomerSession(priorToken).catch(() => {});
     }
 
-    // Reset lockout counters, upgrade hash if needed, and merge any active guest cart into customer cart
     const guestCartCookie = req.cookies.get(GUEST_CART_COOKIE)?.value;
     await withTransaction(async (tx) => {
       await tx.query(
@@ -171,7 +159,7 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    const { rawToken } = await createCustomerSession(customerRow.id, req);
+    const { rawToken } = await createCustomerSession(customerRow.id, req, { rememberMe });
 
     await writeAuditLog({
       actorId: customerRow.id,
@@ -208,16 +196,7 @@ export async function POST(req: NextRequest) {
       { status: 200 }
     );
 
-    attachSessionCookie(response, rawToken, req);
+    attachSessionCookie(response, rawToken, req, { rememberMe });
     return response;
-  } catch (err) {
-    if (err instanceof AuthCapacityError) {
-      return NextResponse.json(
-        { error: err.message, code: "AUTH_CAPACITY_EXCEEDED" },
-        { status: 503, headers: { "Retry-After": "2" } }
-      );
-    }
-    console.error("[POST /api/auth/login] Failed:", err instanceof Error ? err.message : err);
-    return NextResponse.json({ error: "Authentication service unavailable" }, { status: 503 });
   }
-}
+);

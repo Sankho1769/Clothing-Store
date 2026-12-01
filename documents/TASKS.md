@@ -1,8 +1,8 @@
 # DEVELOPMENT ROADMAP & ENGINEERING TASK TRACKER
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `TSK-ZKQ-2026-V6.1`
+### Document ID: `TSK-ZKQ-2026-V9.0`
 ### Status: ACTIVE SPRINT TRACKER • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-11-30
+### Last Updated: 2026-12-01
 
 ---
 
@@ -17,15 +17,15 @@
 | **05** | **Frontend Stabilization & Freezing** | **VERIFIED** | 100% | 19 viewports verified, zero overflow, native smooth scrolling, PWA. |
 | **06** | **Backend Architecture & Threat Modeling**| **VERIFIED** | 100% | STRIDE threat model, OWASP ASVS Level 2 baseline, Supabase blueprint. |
 | **07** | **PostgreSQL Core Pool & TLS Layer** | **IMPLEMENTED** | 90% | `pg` pool (`sslmode=verify-full`), `npm run db:verify`, retries, PGlite verified; remote Supabase `.env.local` creds pending. |
-| **08** | **Database & Catalogue Migration** | **IMPLEMENTED** | 85% | 4 SQL migrations + idempotent seed for 36 verified products (`is_demo_catalogue`) executed in PGlite; remote Supabase pending. |
-| **09** | **Authentication & Authorization** | **IMPLEMENTED** | 90% | OWASP Argon2id + rehash-on-login, auth semaphore, fixation rotation, hashed sessions, verify/reset tokens; SMTP/admin MFA pending. |
-| **10** | **Cart, Wishlist & Atomic Inventory** | **VERIFIED** | 95% | DB persistent carts (`/api/cart*`), isolated `/api/wishlist`, expiration & atomic reserve/commit (`chk_positive_available`) verified. |
-| **11** | **Checkout, Payments & Order Pipeline** | **IMPLEMENTED** | 80% | Server-authoritative `/api/checkout/orders`, dev pricing fixtures (`pricing-fixtures.ts`), idempotency & signed webhooks verified. |
-| **12** | **Administrative Dashboard & Operations**| **PLANNED** | 25% | Separated DB roles (`zequee_catalog_manager`, `zequee_inventory_admin`, `zequee_admin_auth`, `zequee_finance`) verified; UI pending. |
+| **08** | **Database & Catalogue Migration** | **VERIFIED (LOCAL)** | 90% | 5 SQL migrations (`20261130000000`–`20261201030000`) + idempotent 36-product seed executed in PGlite; remote Supabase pending `.env.local`. |
+| **09** | **Authentication, Sessions & Admin MFA** | **VERIFIED (CODE)** | 95% | OWASP Argon2id + rehash-on-login, `__Host-` sessions, idle/absolute timeouts, device management, logout-all, race-safe Redis revocation tombstones, admin AAL2 TOTP MFA verified; external SMTP pending. |
+| **10** | **Cart, Wishlist & Atomic Inventory** | **VERIFIED** | 95% | DB persistent carts (`/api/cart*`), isolated `/api/wishlist`, expiration sweep & atomic reserve/commit (`chk_positive_available`) verified. |
+| **11** | **Checkout, Outbox, Payments & Orders** | **VERIFIED (LOCAL)** | 90% | Actor-scoped idempotency, durable `commerce.outbox_event` + `FOR UPDATE SKIP LOCKED` worker (`dead_letter`/retries), server-authoritative pricing & signed webhooks verified; live gateway approval (`ZEQUEE_PAYMENTS_APPROVED=false`) pending. |
+| **12** | **Administrative Auth & DB Operations** | **IN PROGRESS** | 50% | Admin login (`/api/admin/auth/login`), TOTP MFA (`/api/admin/auth/mfa`), session rotation & separated RBAC DB roles verified; back-office UI pending. |
 | **13** | **International Commerce & DDP Taxation** | **PLANNED** | 40% | Dev pricing/tax fixtures (`8% US` flagged as dev fixture); live tax nexus & DHL Express APIs pending. |
-| **14** | **Notifications, Returns & Customer RMA**| **PLANNED** | 10% | Support contact forms implemented; automated Resend / RMA returns pending. |
-| **15** | **Security Hardening & Penetration Prep**| **VERIFIED (CODE)**| 90% | Locked `search_path`, role separation, Redis `SCAN`/outage fallback, CSRF, `npm audit` findings logged; pentest pending. |
-| **16** | **Performance & 10,000 Concurrent Testing**| **IN PROGRESS**| 65% | 20-worker 10s smoke test passed (`118.54 RPS`, `0` 5xx); multi-node 10k k6 run pending staging cluster. |
+| **14** | **Notifications, Returns & Customer RMA**| **PLANNED** | 25% | Durable outbox delivery contract persisted at checkout; automated Resend dispatch & RMA returns UI pending. |
+| **15** | **Security Hardening & Pipeline Gates**| **VERIFIED (CODE)**| 95% | Centralized `withApiPipeline`, Edge middleware, RFC 9457, `413`/`415`/CSRF/prototype scrubbing, private `no-store` cache headers, locked `search_path`, safe `/api/health`, hardened PWA SW (`zequee-cache-v2`), CycloneDX SBOM & secret scanner (`0` findings); external pentest pending. |
+| **16** | **API Optimization & Load Verification**| **SMOKE VERIFIED**| 80% | Single-query SQL CTE (`5->1` queries, catalog p95 `76.79ms -> 20.96ms`), `?summary=true` (`-76.6%` payload), SQL search (`-77.3%` payload, `-38%` latency), ETag `304`, single-flight coalescing; 20-worker smoke load (**247.17 RPS**, `0` 5xx); distributed 10k cluster pending. |
 | **17** | **Production Cloud Deployment** | **PLANNED** | 20% | Docker compose local stack verified; cloud cluster orchestration pending. |
 | **18** | **Zequee Native Android Application** | **ROADMAP** | 0% | React Native / Expo architecture planned. |
 | **19** | **Zequee Native iOS Application** | **ROADMAP** | 0% | React Native / Expo architecture planned. |

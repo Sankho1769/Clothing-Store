@@ -1,8 +1,8 @@
 # SYSTEM ARCHITECTURE, SECURITY & SCALABILITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `ARCH-ZKQ-2026-V6.1`
-### Status: APPROVED & VERIFIED • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-11-30
+### Document ID: `ARCH-ZKQ-2026-V9.0`
+### Status: ENTERPRISE HARDENED & LOCALLY VERIFIED • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-12-01
 
 ---
 
@@ -11,85 +11,77 @@
 ### 1.1 System Context Diagram (C4 Level 1)
 ```mermaid
 flowchart TD
-    Customer["Fashion Customer (Web / PWA / Mobile)"]
-    Admin["Staff & Merchandiser (Admin Portal)"]
+    Customer["Fashion Customer (Web / PWA)"]
+    Admin["Administrator (AAL2 TOTP MFA)"]
     
     subgraph ZequeeSystem["Zequee Commerce Platform"]
-        Storefront["Next.js 14 Storefront & API Layer"]
-        CommerceEngine["Medusa v2 Commerce Core"]
-        Database[("Supabase PostgreSQL 16")]
-        CacheStore[("Redis 7 Cache & Locks")]
-        ObjectStore[("Supabase S3 Storage")]
+        Storefront["Next.js 14 Storefront & Edge Middleware"]
+        CommerceAPI["Zequee Server API Pipeline (/api/*)"]
+        OutboxWorker["Transactional Outbox & Sweep Workers"]
+        Database[("Supabase PostgreSQL 16 (Schema: commerce)")]
+        CacheStore[("Redis 7 Cache, Revocation & Rate Limits")]
     end
     
-    Stripe["Stripe Payments (SAQ-A)"]
-    DHL["DHL Express Logistics"]
-    Resend["Resend Transactional Email"]
+    PaymentBoundary["Payment Gateway Boundary (Unapproved / Sandbox)"]
+    EmailBoundary["Transactional Email Boundary (Pending Approval)"]
     
-    Customer -->|HTTPS / Browsing & Checkout| Storefront
-    Admin -->|HTTPS / Operations| CommerceEngine
-    Storefront -->|Server API / Direct DB| Database
-    Storefront -->|Session & Cart State| CacheStore
-    Storefront -->|Media Delivery| ObjectStore
-    CommerceEngine -->|Transactional Queries| Database
-    Storefront -.->|Client Tokenization| Stripe
-    CommerceEngine -->|Payment Capture| Stripe
-    CommerceEngine -->|Live Rates & Dispatch| DHL
-    CommerceEngine -->|Order Confirmation| Resend
+    Customer -->|HTTPS / Storefront & Checkout| Storefront
+    Admin -->|HTTPS / AAL1 + TOTP MFA| CommerceAPI
+    Storefront --> CommerceAPI
+    CommerceAPI -->|Pooled Queries & Transactions| Database
+    CommerceAPI -->|Single-Flight Cache & Revocations| CacheStore
+    OutboxWorker -->|FOR UPDATE SKIP LOCKED| Database
+    CommerceAPI -.->|Server Boundary| PaymentBoundary
+    OutboxWorker -.->|Future Dispatch| EmailBoundary
 ```
 
 ### 1.2 Container Diagram (C4 Level 2)
 ```mermaid
 flowchart LR
-    Browser["Client Browser / PWA"] -->|HTTPS / Port 443| CDN["Cloudflare Edge CDN / WAF"]
+    Browser["Client Browser / PWA"] -->|HTTPS / Port 443| CDN["Edge Middleware & CDN / WAF"]
     CDN -->|Dynamic API & Pages| NextApp["Next.js 14 Application Cluster"]
     
     subgraph AppCluster["Application Tier"]
         NextApp -->|App Router SSR & SSG| NextStorefront["Storefront Server"]
-        NextApp -->|Zod Validated Endpoints| NextAPI["Typed API Route Handlers (/api/*)"]
-    end
-    
-    subgraph BackendTier["Commerce Backend Tier"]
-        MedusaServer["Medusa v2 Core Cluster"]
-        WorkerService["BullMQ Asynchronous Workers"]
+        NextApp -->|Pipeline + Zod .strict + RFC 9457| NextAPI["Typed API Route Handlers (/api/*)"]
+        NextApp -->|FOR UPDATE SKIP LOCKED| WorkerMod["Durable Outbox & Expiration Workers"]
     end
     
     subgraph PersistenceTier["Persistence & Data Tier"]
         Supavisor["Supavisor Pooler (Port 6543)"]
+        DirectConn["Migration Direct Pool (Port 5432)"]
         PostgresDB[("Supabase PostgreSQL 16\nSchema: 'commerce'")]
-        RedisCluster[("Redis 7 In-Memory Cluster\nLocks & Cache")]
-        SupabaseS3[("Supabase Storage\nS3-Compatible Media")]
+        RedisCluster[("Redis 7 Cache\nSingle-Flight & Tombstones")]
     end
     
-    NextAPI -->|Pooler Queries| Supavisor
-    NextAPI -->|Session & Cache| RedisCluster
-    MedusaServer -->|Transactional Workflows| Supavisor
-    Supavisor -->|Dedicated Connections (50)| PostgresDB
-    WorkerService -->|Queue Processing| RedisCluster
-    WorkerService -->|Audit & Inventory Updates| Supavisor
-    NextStorefront -->|Cached Assets| SupabaseS3
+    NextAPI -->|Runtime Pooled Queries| Supavisor
+    NextAPI -->|Session, Revocation & Single-Flight| RedisCluster
+    Supavisor -->|Dedicated Connections| PostgresDB
+    WorkerMod -->|Leased Event Batching| Supavisor
+    DirectConn -->|DDL Migrations Only| PostgresDB
 ```
 
-### 1.3 Authentication Sequence Diagram
+### 1.3 Authentication & Race-Safe Session Sequence Diagram
 ```mermaid
 sequenceDiagram
     autonumber
     actor Customer as Customer Browser
     participant API as /api/auth/login
-    participant DB as Supabase PostgreSQL
-    participant Crypto as Node crypto.scrypt
+    participant DB as PostgreSQL (commerce)
+    participant Redis as Redis Revocation & Cache
+    participant Crypto as Node crypto.argon2id
     
     Customer->>API: POST /api/auth/login { email, password }
-    API->>API: Validate input schema via Zod
+    API->>API: Pipeline: Admission Control, Origin/Fetch-Metadata CSRF, Bounded JSON
     API->>DB: Query customer by email (commerce.customer)
     DB-->>API: Return customer ID & stored password_hash
-    API->>Crypto: Verify password using scrypt in constant time
-    Crypto-->>API: crypto.timingSafeEqual result (true / false)
+    API->>Crypto: Verify Argon2id (or scrypt legacy + transparent rehash)
     alt Invalid Password or User Not Found
-        API-->>Customer: HTTP 401 { error: "Invalid email or password" } (Uniform error)
+        API-->>Customer: HTTP 401 RFC 9457 Problem Details (Uniform error)
     else Verification Successful
-        API->>API: Generate secure session token (sess_...)
-        API-->>Customer: HTTP 200 { customer profile }\nSet-Cookie: zequee_session=...; HttpOnly; Secure; SameSite=Strict; Path=/
+        API->>DB: Revoke prior session + INSERT hashed idle/absolute session
+        API->>Redis: Tombstone previous token if rotated
+        API-->>Customer: HTTP 200\nSet-Cookie: __Host-zequee_session=...; HttpOnly; Secure; SameSite=Lax; Path=/
     end
 ```
 
@@ -132,11 +124,12 @@ sequenceDiagram
 
 ## 3. AUTHENTICATION & AUTHORIZATION SPECIFICATION
 
-### 3.1 Authentication Architecture
-- **Password Storage**: OWASP **Argon2id** (`m=19456 KiB` / 19 MiB, `t=2`, `p=1`, 16-byte CSPRNG salt, 32-byte tag) via native Node.js `crypto.argon2`, with strengthened `scrypt` (`N=32768, r=8, p=1`) fallback, bounded concurrency semaphore (`AUTH_MAX_CONCURRENT_HASHES=8`), and transparent rehash-on-login from legacy v1 `scrypt` hashes.
+### 3.1 Authentication & Session Architecture
+- **Password Storage**: OWASP **Argon2id** (`m=19456 KiB` / 19 MiB, `t=2`, `p=1`, 16-byte CSPRNG salt, 32-byte tag) via native Node.js `crypto.argon2`, with strengthened `scrypt` (`N=32768, r=8, p=1`) fallback, bounded concurrency semaphore (`AUTH_MAX_CONCURRENT_HASHES=8`), and transparent rehash-on-login from legacy `scrypt` hashes.
 - **Constant-Time Verification**: Password verification uses `crypto.timingSafeEqual` over derived key buffers, preventing timing side-channel attacks.
-- **Session Cookie & Fixation Architecture**: Opaque 256-bit tokens hashed with SHA-256 in `commerce.customer_session` and stored in `zequee_session` cookie (`HttpOnly`, `SameSite=Strict`, `Secure` on HTTPS, 7-day TTL). Prior session tokens presented on login are revoked automatically to prevent session fixation.
-- **Account Enumeration Prevention**: Authentication failures execute dummy Argon2id timing work and return uniform generic errors (`"Invalid email or password"`) regardless of whether the email exists.
+- **Server-Managed Session Cookies & Revocation**: Opaque 256-bit tokens hashed with SHA-256 in `commerce.customer_session`, stored in `__Host-zequee_session` on HTTPS (`zequee_session` on HTTP localhost, `HttpOnly`, `SameSite=Lax`, `Path=/`). Enforces idle timeout (30 min), absolute timeout (24h standard / 30d remember-me), throttled activity persistence (>= 5m write interval), device session listing/revocation (`GET/DELETE /api/auth/sessions`), `POST /api/auth/logout-all`, and race-safe Redis revocation tombstones (`zequee:revoked:*`, `zequee:custrev:*`) with authoritative DB bypass on sensitive mutations.
+- **Administrative Two-Step TOTP MFA**: Admin authentication requires primary credentials (AAL1, `/api/admin/auth/login`) followed by RFC 6238 HMAC-SHA1 6-digit TOTP elevation (`/api/admin/auth/mfa`) that rotates the admin session token (`AAL1 -> AAL2`).
+- **Account Enumeration Prevention**: Authentication failures execute dummy Argon2id timing work and return uniform generic errors regardless of whether the email exists.
 
 ### 3.2 Authorization & Least-Privilege Matrix
 | Resource / Action | Anonymous Visitor | Authenticated Customer | Support Agent | Merchandiser | Super Administrator |
@@ -250,11 +243,11 @@ To support **10,000 concurrent active users** during peak flash collections:
 - **Decision**: Provision tables in isolated `commerce` schema; revoke public PostgREST access; route all queries through server API.
 - **Trade-off**: Disables client-side Supabase SDK querying in favor of zero-trust server API routing.
 
-### ADR-003: Node.js crypto.scrypt for Customer Password Hashing
+### ADR-003: Node.js OWASP Argon2id for Password Hashing
 - **Status**: **ACCEPTED & VERIFIED**
-- **Context**: Need cryptographically robust password hashing compatible with Medusa v2 default authentication standards without native C++ compilation dependencies.
-- **Decision**: Implement `crypto.scrypt` with $N=16384, r=8, p=1$, 16-byte random salt, and constant-time equality check in `src/lib/auth/password.ts`.
-- **Trade-off**: Higher CPU usage per hash, naturally mitigating brute-force and credential-stuffing attacks.
+- **Context**: Need memory-hard OWASP ASVS password hashing without third-party native binding build fragility.
+- **Decision**: Implement native Node `crypto.argon2` (`argon2id`, 19 MiB, `t=2`, `p=1`) guarded by bounded concurrency semaphore (`AUTH_MAX_CONCURRENT_HASHES=8`), with transparent rehash-on-login from legacy `scrypt` hashes.
+- **Trade-off**: Bounded hashing semaphore prevents CPU/memory DoS during credential-stuffing surges, returning clean `503 Retry-After: 2` when saturated.
 
 ### ADR-004: Supavisor Transaction Pooling on Port 6543
 - **Status**: **ACCEPTED & VERIFIED**

@@ -67,6 +67,7 @@ describe("Phase 8.1: Security Hardening, Role Separation, Concurrency & Redis", 
     const loginRes = await loginUser(
       new NextRequest("http://localhost:3000/api/auth/login", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ email: legacyEmail, password: plain }),
       })
     );
@@ -87,6 +88,7 @@ describe("Phase 8.1: Security Hardening, Role Separation, Concurrency & Redis", 
     const regRes = await registerUser(
       new NextRequest("http://localhost:3000/api/auth/register", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, password: pass, firstName: "Fix", lastName: "Guard" }),
       })
     );
@@ -98,6 +100,7 @@ describe("Phase 8.1: Security Hardening, Role Separation, Concurrency & Redis", 
     const login1 = await loginUser(
       new NextRequest("http://localhost:3000/api/auth/login", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, password: pass }),
       })
     );
@@ -107,7 +110,7 @@ describe("Phase 8.1: Security Hardening, Role Separation, Concurrency & Redis", 
     const login2 = await loginUser(
       new NextRequest("http://localhost:3000/api/auth/login", {
         method: "POST",
-        headers: { cookie: `zequee_session=${tok1}` },
+        headers: { "content-type": "application/json", cookie: `zequee_session=${tok1}` },
         body: JSON.stringify({ email, password: pass }),
       })
     );
@@ -116,7 +119,7 @@ describe("Phase 8.1: Security Hardening, Role Separation, Concurrency & Redis", 
 
     const check1 = await getSession(
       new NextRequest("http://localhost:3000/api/auth/session", {
-        headers: { cookie: `zequee_session=${tok1}` },
+        headers: { "content-type": "application/json", cookie: `zequee_session=${tok1}` },
       })
     );
     expect((await check1.json()).authenticated).toBe(false);
@@ -202,6 +205,7 @@ describe("Phase 8.1: Security Hardening, Role Separation, Concurrency & Redis", 
     const resA = await reserveCheckout(
       new NextRequest("http://localhost:3000/api/checkout/reserve", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ items: [{ variantId: vLimited, quantity: 2 }] }),
       })
     );
@@ -236,7 +240,7 @@ describe("Phase 8.1: Security Hardening, Role Separation, Concurrency & Redis", 
     const failOrder = await submitOrder(
       new NextRequest("http://localhost:3000/api/checkout/orders", {
         method: "POST",
-        headers: { "Idempotency-Key": `idemp-rollback-${Date.now()}` },
+        headers: { "content-type": "application/json", "Idempotency-Key": `idemp-rollback-${Date.now()}` },
         body: JSON.stringify({
           email: "rollback@zequee-test.com",
           firstName: "Test",
@@ -267,7 +271,7 @@ describe("Phase 8.1: Security Hardening, Role Separation, Concurrency & Redis", 
     const okOrder = await submitOrder(
       new NextRequest("http://localhost:3000/api/checkout/orders", {
         method: "POST",
-        headers: { "Idempotency-Key": `idemp-fixture-${Date.now()}` },
+        headers: { "content-type": "application/json", "Idempotency-Key": `idemp-fixture-${Date.now()}` },
         body: JSON.stringify({
           email: "fixture@zequee-test.com",
           firstName: "Test",

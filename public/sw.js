@@ -1,12 +1,12 @@
 /**
  * Zequee Service Worker
  * Progressive Web App Caching & Offline Fallback Subsystem
- * Follows PCI-DSS & OWASP Safe Storage Directives:
- * - CACHES: Static shell, stylesheets, icons, fonts, public catalogue
- * - NEVER CACHES: /checkout, /account, auth tokens, personal data
+ * Follows OWASP Safe Storage Directives:
+ * - CACHES: Public static shell, stylesheets, icons, fonts, public catalogue pages
+ * - NEVER CACHES: /api/*, /checkout*, /account*, /bag*, /wishlist*, /admin*, non-GET mutations
  */
 
-const CACHE_NAME = "pklm-cache-v1";
+const CACHE_NAME = "zequee-cache-v2";
 const OFFLINE_URL = "/offline";
 
 const PRECACHE_ASSETS = [
@@ -19,7 +19,20 @@ const PRECACHE_ASSETS = [
   "/kids",
 ];
 
-// 1. Install Event: Pre-cache App Shell & Offline Page
+const SENSITIVE_PATH_PREFIXES = [
+  "/api/",
+  "/checkout",
+  "/account",
+  "/bag",
+  "/wishlist",
+  "/admin",
+];
+
+function isSensitivePath(pathname) {
+  return SENSITIVE_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+// 1. Install Event: Pre-cache Public App Shell & Offline Page
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -29,7 +42,7 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
-// 2. Activate Event: Clean up outdated caches
+// 2. Activate Event: Clean up outdated caches (including legacy pklm-cache-v1)
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -45,32 +58,36 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// 3. Fetch Event: Stale-While-Revalidate for public assets; Network-First for navigation
+// 3. Fetch Event: Network-only for sensitive routes & APIs; safe public asset caching
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
-  // Security Gate: NEVER intercept or cache checkout or sensitive customer accounts
   if (
-    url.pathname.startsWith("/checkout") ||
-    url.pathname.startsWith("/account") ||
-    event.request.method !== "GET"
+    isSensitivePath(url.pathname) ||
+    event.request.method !== "GET" ||
+    event.request.headers.has("authorization")
   ) {
-    return; // Pass through directly to network
+    return;
   }
 
-  // Navigation requests (HTML documents)
+  // Navigation requests (public HTML documents only)
   if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          if (response && response.status === 200) {
+          const cacheControl = response.headers.get("cache-control") || "";
+          if (
+            response &&
+            response.status === 200 &&
+            !cacheControl.includes("no-store") &&
+            !cacheControl.includes("private")
+          ) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
           return response;
         })
         .catch(() => {
-          // Return cached document if available, otherwise return dedicated offline page
           return caches.match(event.request).then((cached) => {
             return cached || caches.match(OFFLINE_URL);
           });
@@ -79,7 +96,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets (CSS, JS, Fonts, Images)
+  // Static public assets (CSS, JS, Fonts, Images)
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
@@ -89,12 +106,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
         if (cachedResponse) {
-          // Revalidate in background
-          fetch(event.request).then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
-            }
-          }).catch(() => {});
+          fetch(event.request)
+            .then((networkResponse) => {
+              if (networkResponse && networkResponse.status === 200) {
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
+              }
+            })
+            .catch(() => {});
           return cachedResponse;
         }
 

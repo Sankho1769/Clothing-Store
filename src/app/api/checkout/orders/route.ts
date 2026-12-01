@@ -2,111 +2,107 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withTransaction } from "@/lib/db/pool";
-import { resolveCustomerFromRequest } from "@/lib/auth/session";
+import { GUEST_CART_COOKIE, hashToken, resolveCustomerFromRequest } from "@/lib/auth/session";
 import { getOrCreateActiveCart, resolvePromoDiscount } from "@/lib/commerce/cart-server";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 import { calculateDevelopmentFixtureTotals } from "@/lib/commerce/pricing-fixtures";
-import {
-  csrfForbiddenResponse,
-  enforceRateLimit,
-  rateLimitedResponse,
-  verifyAllowedOrigin,
-  writeAuditLog,
-} from "@/lib/security/http";
+import { withApiPipeline, parseBoundedJsonBody } from "@/lib/api/pipeline";
+import { AppApiError } from "@/lib/api/problem";
+import { getClientIp, hashIdentifier, writeAuditLog } from "@/lib/security/http";
 
-const orderItemInputSchema = z.object({
-  variantId: z.string().min(1).max(80),
-  quantity: z.number().int().min(1).max(20),
-});
+const orderItemInputSchema = z
+  .object({
+    variantId: z.string().min(1).max(80),
+    quantity: z.number().int().min(1).max(20),
+  })
+  .strict();
 
-const createOrderSchema = z.object({
-  email: z.string().email().max(120),
-  firstName: z.string().trim().min(1).max(60),
-  lastName: z.string().trim().min(1).max(60),
-  address: z.string().trim().min(3).max(180),
-  city: z.string().trim().min(1).max(80),
-  postalCode: z.string().trim().min(2).max(24),
-  country: z.string().trim().min(2).max(60).default("US"),
-  regionCode: z.enum(["US", "GB", "EU", "IN", "JP", "AE", "AU", "CA"]).default("US"),
-  discountCode: z.string().max(32).nullable().optional(),
-  items: z.array(orderItemInputSchema).min(1).max(50).optional(),
-});
+const createOrderSchema = z
+  .object({
+    email: z.string().email().max(120),
+    firstName: z.string().trim().min(1).max(60),
+    lastName: z.string().trim().min(1).max(60),
+    address: z.string().trim().min(3).max(180),
+    city: z.string().trim().min(1).max(80),
+    postalCode: z.string().trim().min(2).max(24),
+    country: z.string().trim().min(2).max(60).default("US"),
+    regionCode: z.enum(["US", "GB", "EU", "IN", "JP", "AE", "AU", "CA"]).default("US"),
+    discountCode: z.string().max(32).nullable().optional(),
+    items: z.array(orderItemInputSchema).min(1).max(50).optional(),
+  });
 
-class OrderStockError extends Error {
-  constructor(public variantId: string) {
-    super(`Insufficient inventory for variant ${variantId}`);
-  }
-}
-
-class VariantNotFoundError extends Error {
-  constructor(public variantId: string) {
-    super(`Variant ${variantId} not found`);
-  }
-}
-
-class IdempotencyMismatchError extends Error {}
-
-export async function POST(req: NextRequest) {
-  try {
-    if (!verifyAllowedOrigin(req)) return csrfForbiddenResponse();
-
-    const maxPerMin = Number(process.env.RATE_LIMIT_CHECKOUT_PER_MINUTE || 5);
-    const rl = await enforceRateLimit(req, "checkout_orders", Math.max(maxPerMin, 15), 60);
-    if (!rl.allowed) return rateLimitedResponse(rl.retryAfterSeconds);
-
+export const POST = withApiPipeline(
+  {
+    routeName: "POST /api/checkout/orders",
+    requireCsrf: true,
+    privateResponse: true,
+    rateLimit: {
+      scope: "checkout_orders",
+      maxPerWindow: Math.max(Number(process.env.RATE_LIMIT_CHECKOUT_PER_MINUTE || 5), 15),
+      windowSeconds: 60,
+    },
+  },
+  async (req: NextRequest) => {
     const idempotencyKey = req.headers.get("idempotency-key")?.trim();
     if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
-      return NextResponse.json(
-        { error: "Idempotency-Key header (8-128 chars) is required", code: "MISSING_IDEMPOTENCY_KEY" },
-        { status: 400 }
+      throw new AppApiError(
+        400,
+        "MISSING_IDEMPOTENCY_KEY",
+        "Idempotency-Key header (8-128 chars) is required"
       );
     }
 
-    const body = await req.json().catch(() => null);
-    const parsed = createOrderSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Invalid checkout payload", details: parsed.error.issues },
-        { status: 400 }
-      );
-    }
-
-    const input = parsed.data;
-    const customer = await resolveCustomerFromRequest(req);
+    const input = await parseBoundedJsonBody(req, createOrderSchema, { maxBytes: 48 * 1024 });
+    const customer = await resolveCustomerFromRequest(req, { authoritative: true });
     const cartMeta = await getOrCreateActiveCart(req, { createIfMissing: false });
+
+    // Actor-scoped idempotency binding prevents cross-customer key collisions
+    const guestCookie = req.cookies.get(GUEST_CART_COOKIE)?.value;
+    const actorScopeId = customer?.id
+      ? `cust:${customer.id}`
+      : guestCookie
+      ? `guest:${hashToken(guestCookie).slice(0, 24)}`
+      : `anon:${hashIdentifier(getClientIp(req)).slice(0, 24)}`;
+
     const requestHash = crypto
       .createHash("sha256")
-      .update(JSON.stringify({ ...input, customerId: customer?.id ?? null }))
+      .update(JSON.stringify({ ...input, actorScopeId }))
       .digest("hex");
 
     const timeoutMinutes = Number(process.env.INVENTORY_RESERVATION_TIMEOUT_MINUTES || 15);
 
     const txOutcome = await withTransaction(async (tx) => {
-      // 1. Lock / inspect idempotency record
+      // 1. Actor-scoped durable idempotency check & lock
       await tx.query(
-        `INSERT INTO commerce.idempotency_record (idempotency_key, scope, request_hash)
-         VALUES ($1, 'checkout_submit', $2)
-         ON CONFLICT (idempotency_key, scope) DO NOTHING;`,
-        [idempotencyKey, requestHash]
+        `INSERT INTO commerce.idempotency_record (
+           actor_id, idempotency_key, scope, request_hash, state
+         ) VALUES ($1, $2, 'checkout_submit', $3, 'processing')
+         ON CONFLICT (actor_id, idempotency_key, scope) DO NOTHING;`,
+        [actorScopeId, idempotencyKey, requestHash]
       );
 
       const idempRowRes = await tx.query<{
         id: string;
         request_hash: string;
+        state: string;
         response_status: number | null;
         response_body: Record<string, unknown> | null;
       }>(
-        `SELECT id, request_hash, response_status, response_body
+        `SELECT id, request_hash, state, response_status, response_body
          FROM commerce.idempotency_record
-         WHERE idempotency_key = $1 AND scope = 'checkout_submit'
+         WHERE actor_id = $1 AND idempotency_key = $2 AND scope = 'checkout_submit'
          FOR UPDATE;`,
-        [idempotencyKey]
+        [actorScopeId, idempotencyKey]
       );
 
       const idempRow = idempRowRes.rows[0];
-      if (idempRow && idempRow.response_status !== null && idempRow.response_body !== null) {
+      if (idempRow && idempRow.state === "completed" && idempRow.response_status !== null && idempRow.response_body !== null) {
         if (idempRow.request_hash !== requestHash) {
-          throw new IdempotencyMismatchError("Idempotency key reused with different payload");
+          throw new AppApiError(
+            409,
+            "IDEMPOTENCY_PAYLOAD_MISMATCH",
+            "Idempotency key reused with different payload"
+          );
         }
         return {
           replay: true as const,
@@ -115,7 +111,7 @@ export async function POST(req: NextRequest) {
         };
       }
 
-      // 2. Resolve authoritative item quantities (explicit payload items or DB cart items)
+      // 2. Resolve authoritative item quantities
       let requestedLines = input.items;
       if ((!requestedLines || requestedLines.length === 0) && cartMeta.cartId) {
         const cartItemsRes = await tx.query<{ variant_id: string; quantity: number }>(
@@ -129,14 +125,9 @@ export async function POST(req: NextRequest) {
       }
 
       if (!requestedLines || requestedLines.length === 0) {
-        return {
-          replay: false as const,
-          status: 400,
-          body: { error: "Shopping bag is empty" },
-        };
+        throw new AppApiError(400, "EMPTY_CART", "Shopping bag is empty");
       }
 
-      // Collapse duplicate variantIds deterministically
       const qtyByVariant = new Map<string, number>();
       for (const line of requestedLines) {
         qtyByVariant.set(line.variantId, (qtyByVariant.get(line.variantId) ?? 0) + line.quantity);
@@ -146,7 +137,6 @@ export async function POST(req: NextRequest) {
 
       const lockCartId = cartMeta.cartId ?? `chk_${crypto.randomBytes(8).toString("hex")}`;
       if (cartMeta.cartId) {
-        // Release prior uncompleted cart hold before atomic order reservation
         await tx.query(`SELECT commerce.release_cart_reservation($1);`, [cartMeta.cartId]);
       }
 
@@ -162,13 +152,12 @@ export async function POST(req: NextRequest) {
         lineTotalUsdCents: number;
       }> = [];
 
-      // Sort variantIds to prevent deadlock across concurrent multi-item checkouts
+      // Deterministic lock order prevents deadlocks across multi-item checkouts
       const sortedVariantIds = Array.from(qtyByVariant.keys()).sort();
 
       for (const variantId of sortedVariantIds) {
         const quantity = qtyByVariant.get(variantId)!;
 
-        // Fetch authoritative price and catalog data strictly from PostgreSQL
         const pvRes = await tx.query<{
           variant_id: string;
           product_id: string;
@@ -193,7 +182,7 @@ export async function POST(req: NextRequest) {
         );
 
         if (pvRes.rows.length === 0) {
-          throw new VariantNotFoundError(variantId);
+          throw new AppApiError(404, "VARIANT_NOT_FOUND", `Variant ${variantId} not found`);
         }
 
         const reservedRes = await tx.query<{ ok: boolean }>(
@@ -201,7 +190,11 @@ export async function POST(req: NextRequest) {
           [variantId, lockCartId, quantity, timeoutMinutes]
         );
         if (!reservedRes.rows[0]?.ok) {
-          throw new OrderStockError(variantId);
+          throw new AppApiError(
+            409,
+            "INSUFFICIENT_INVENTORY",
+            `Insufficient inventory for variant ${variantId}`
+          );
         }
 
         const pv = pvRes.rows[0];
@@ -219,10 +212,9 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      // Commit reserved inventory atomically into deducted stocked_quantity
       await tx.query(`SELECT commerce.commit_inventory_reservation($1);`, [lockCartId]);
 
-      // 3. Server-authoritative monetary calculations (client prices ignored; explicit dev pricing fixture)
+      // 3. Server-authoritative totals (explicit dev pricing fixture)
       const rawSubtotalCents = resolvedItems.reduce((acc, it) => acc + it.lineTotalUsdCents, 0);
       const promo = resolvePromoDiscount(input.discountCode ?? cartMeta.discountCode);
       const totals = calculateDevelopmentFixtureTotals({
@@ -261,7 +253,7 @@ export async function POST(req: NextRequest) {
           orderId,
           customer?.id ?? null,
           cartMeta.cartId,
-          idempotencyKey,
+          `${actorScopeId}:${idempotencyKey}`,
           input.email.toLowerCase().trim(),
           customerName,
           JSON.stringify({
@@ -314,6 +306,23 @@ export async function POST(req: NextRequest) {
         ]
       );
 
+      // Persist durable transactional outbox event inside the same ACID commit
+      await tx.query(
+        `INSERT INTO commerce.outbox_event (
+           aggregate_type, aggregate_id, event_type, payload
+         ) VALUES ('order', $1, 'ORDER_CREATED_AWAITING_PAYMENT', $2::jsonb);`,
+        [
+          orderId,
+          JSON.stringify({
+            orderId,
+            currency: region.currency,
+            totalUsdCents,
+            itemCount: resolvedItems.length,
+            isDemoOrder: true,
+          }),
+        ]
+      );
+
       if (cartMeta.cartId) {
         await tx.query(`DELETE FROM commerce.cart_item WHERE cart_id = $1;`, [cartMeta.cartId]);
         await tx.query(
@@ -344,9 +353,9 @@ export async function POST(req: NextRequest) {
 
       await tx.query(
         `UPDATE commerce.idempotency_record
-         SET response_status = 201, response_body = $1::jsonb
-         WHERE idempotency_key = $2 AND scope = 'checkout_submit';`,
-        [JSON.stringify(responseBody), idempotencyKey]
+         SET state = 'completed', response_status = 201, response_body = $1::jsonb
+         WHERE actor_id = $2 AND idempotency_key = $3 AND scope = 'checkout_submit';`,
+        [JSON.stringify(responseBody), actorScopeId, idempotencyKey]
       );
 
       return { replay: false as const, status: 201, body: responseBody };
@@ -355,7 +364,7 @@ export async function POST(req: NextRequest) {
     if (!txOutcome.replay && txOutcome.status === 201 && "order" in txOutcome.body) {
       const ord = (txOutcome.body as { order: { id: string; totalUsdCents: number } }).order;
       await writeAuditLog({
-        actorId: customer?.id ?? input.email.toLowerCase().trim(),
+        actorId: customer?.id ?? actorScopeId,
         actorRole: "customer",
         action: "ORDER_CREATED",
         resourceType: "order",
@@ -369,26 +378,5 @@ export async function POST(req: NextRequest) {
       status: txOutcome.status,
       headers: txOutcome.replay ? { "X-Idempotent-Replay": "true" } : undefined,
     });
-  } catch (err) {
-    if (err instanceof OrderStockError) {
-      return NextResponse.json(
-        { error: err.message, code: "INSUFFICIENT_INVENTORY", variantId: err.variantId },
-        { status: 409 }
-      );
-    }
-    if (err instanceof VariantNotFoundError) {
-      return NextResponse.json(
-        { error: err.message, code: "VARIANT_NOT_FOUND", variantId: err.variantId },
-        { status: 404 }
-      );
-    }
-    if (err instanceof IdempotencyMismatchError) {
-      return NextResponse.json(
-        { error: err.message, code: "IDEMPOTENCY_PAYLOAD_MISMATCH" },
-        { status: 409 }
-      );
-    }
-    console.error("[POST /api/checkout/orders] Failed:", err instanceof Error ? err.message : err);
-    return NextResponse.json({ error: "Checkout order service unavailable" }, { status: 503 });
   }
-}
+);
