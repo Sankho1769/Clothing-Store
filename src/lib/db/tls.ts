@@ -77,8 +77,8 @@ export function buildVerifiedPgPoolConfig(
 
   let ca: string | undefined = options.caPem || process.env.POSTGRES_SSL_CA;
   const caPath = options.caPath || process.env.POSTGRES_SSL_CA_PATH;
-  if (!ca && caPath && fs.existsSync(caPath)) {
-    ca = fs.readFileSync(caPath, "utf8");
+  if (!ca && caPath && fs.existsSync(/*turbopackIgnore: true*/ caPath)) {
+    ca = fs.readFileSync(/*turbopackIgnore: true*/ caPath, "utf8");
   }
 
   // Build strict SSL config for remote connections (or local TLS if explicitly requested)

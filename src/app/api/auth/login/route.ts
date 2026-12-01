@@ -32,6 +32,7 @@ const DUMMY_ARGON2ID_HASH =
 export const POST = withApiPipeline(
   {
     routeName: "POST /api/auth/login",
+    lane: "auth",
     requireCsrf: true,
     privateResponse: true,
     rateLimit: { scope: "auth_login", maxPerWindow: 15, windowSeconds: 60 },

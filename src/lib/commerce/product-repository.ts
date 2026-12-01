@@ -1,5 +1,5 @@
 import { dbQuery } from "@/lib/db/pool";
-import { cacheGetJson, cacheSetJson, coalesceInFlight } from "@/lib/cache/redis";
+import { cacheGetOrPopulateDistributed } from "@/lib/cache/redis";
 import { PRODUCTS } from "./products-data";
 import { COMMON_TYPOS, CLOTHING_SYNONYMS, levenshteinDistance, type FilterOptions } from "./commerce-service";
 import type { Category, Department, Product, ProductVariant } from "./types";
@@ -149,13 +149,9 @@ export class ProductRepository {
     }
 
     const cacheKey = `zequee:products:${JSON.stringify({ ...options, page, limit, summary })}`;
-    const cached = await cacheGetJson<PaginatedProductsResult>(cacheKey);
-    if (cached) return cached;
+    const ttl = Number(process.env.REDIS_TTL_CATALOG_SECONDS || 300);
 
-    return coalesceInFlight(cacheKey, async () => {
-      const rechecked = await cacheGetJson<PaginatedProductsResult>(cacheKey);
-      if (rechecked) return rechecked;
-
+    return cacheGetOrPopulateDistributed(cacheKey, ttl, async () => {
       const conditions: string[] = [`p.status = 'published'`];
       const params: unknown[] = [];
 
@@ -194,22 +190,26 @@ export class ProductRepository {
 
       const whereClause = `WHERE ${conditions.join(" AND ")}`;
 
-      let orderClause = `ORDER BY p.sort_order ASC, p.id ASC`;
+      let innerOrder = `p.sort_order ASC, p.id ASC`;
+      let outerOrder = `f.sort_order ASC, f.id ASC`;
       switch (options.sortBy) {
         case "price-asc":
-          orderClause = `ORDER BY p.base_price_usd ASC, p.sort_order ASC`;
+          innerOrder = `p.base_price_usd ASC, p.sort_order ASC, p.id ASC`;
+          outerOrder = `f.base_price_usd ASC, f.sort_order ASC, f.id ASC`;
           break;
         case "price-desc":
-          orderClause = `ORDER BY p.base_price_usd DESC, p.sort_order ASC`;
+          innerOrder = `p.base_price_usd DESC, p.sort_order ASC, p.id ASC`;
+          outerOrder = `f.base_price_usd DESC, f.sort_order ASC, f.id ASC`;
           break;
         case "newest":
-          orderClause = `ORDER BY p.is_new_arrival DESC, p.sort_order ASC`;
+          innerOrder = `p.is_new_arrival DESC, p.sort_order ASC, p.id ASC`;
+          outerOrder = `f.is_new_arrival DESC, f.sort_order ASC, f.id ASC`;
           break;
         case "featured":
-          orderClause = `ORDER BY p.is_featured DESC, p.sort_order ASC`;
+          innerOrder = `p.is_featured DESC, p.sort_order ASC, p.id ASC`;
+          outerOrder = `f.is_featured DESC, f.sort_order ASC, f.id ASC`;
           break;
         default:
-          orderClause = `ORDER BY p.sort_order ASC, p.id ASC`;
           break;
       }
 
@@ -248,7 +248,7 @@ export class ProductRepository {
            FROM commerce.product p
            JOIN commerce.collection col ON col.id = p.collection_id
            ${whereClause}
-           ${orderClause}
+           ORDER BY ${innerOrder}
            LIMIT $${pagedParams.length - 1} OFFSET $${pagedParams.length}
          )
          SELECT f.*,
@@ -262,7 +262,7 @@ export class ProductRepository {
                 ), '[]'::json) AS images_json,
                 ${variantLateral}
          FROM filtered f
-         ORDER BY f.sort_order ASC, f.id ASC;`,
+         ORDER BY ${outerOrder};`,
         pagedParams
       );
 
@@ -279,7 +279,7 @@ export class ProductRepository {
       }
 
       const products = rowsRes.rows.map((r) => mapAggregatedRowToProduct(r, summary));
-      const result: PaginatedProductsResult = {
+      return {
         products,
         pagination: {
           total,
@@ -288,11 +288,6 @@ export class ProductRepository {
           totalPages: Math.ceil(total / limit),
         },
       };
-
-      const ttl = Number(process.env.REDIS_TTL_CATALOG_SECONDS || 300);
-      await cacheSetJson(cacheKey, result, ttl);
-
-      return result;
     });
   }
 
@@ -305,10 +300,9 @@ export class ProductRepository {
     }
 
     const cacheKey = `zequee:product:${cleanSlug}`;
-    const cached = await cacheGetJson<Product>(cacheKey);
-    if (cached) return cached;
+    const ttl = Number(process.env.REDIS_TTL_CATALOG_SECONDS || 600);
 
-    return coalesceInFlight(cacheKey, async () => {
+    return cacheGetOrPopulateDistributed(cacheKey, ttl, async () => {
       const rowsRes = await dbQuery<AggregatedProductRow>(
         `SELECT p.id, p.slug, p.title, p.subtitle, p.description,
                 p.department_id, p.category_id, col.name AS collection_name,
@@ -350,26 +344,22 @@ export class ProductRepository {
       );
 
       if (rowsRes.rows.length === 0) return null;
-      const product = mapAggregatedRowToProduct(rowsRes.rows[0], false);
-
-      const ttl = Number(process.env.REDIS_TTL_CATALOG_SECONDS || 600);
-      await cacheSetJson(cacheKey, product, ttl);
-      return product;
+      return mapAggregatedRowToProduct(rowsRes.rows[0], false);
     });
   }
 
   /**
-   * Compact single-query PostgreSQL search without full variant-table hydration.
+   * Two-stage bounded SQL search: bounded predicate match first, then lightweight
+   * fuzzy title scan ONLY when zero exact matches exist (never scans 10k rows unnecessarily).
    */
   static async searchProducts(rawQuery: string): Promise<Product[]> {
     const normalized = rawQuery.toLowerCase().trim().replace(/\s+/g, " ");
     if (!normalized) return [];
 
     const cacheKey = `zequee:search:${normalized}`;
-    const cached = await cacheGetJson<Product[]>(cacheKey);
-    if (cached) return cached;
+    const ttl = Number(process.env.REDIS_TTL_SEARCH_SECONDS || 120);
 
-    return coalesceInFlight(cacheKey, async () => {
+    return cacheGetOrPopulateDistributed(cacheKey, ttl, async () => {
       const words = normalized.split(" ").filter(Boolean);
       const searchTokens = new Set<string>();
 
@@ -393,35 +383,81 @@ export class ProductRepository {
       const tokensArray = Array.from(searchTokens);
       const likePatterns = tokensArray.map((t) => `%${t}%`);
 
-      // For very short single-word queries, allow Levenshtein fuzzy pass over compact candidate titles
-      const candidatesRes = await dbQuery<SearchCandidateRow>(
-        `SELECT p.id, p.slug, p.title, p.subtitle, p.description,
-                p.department_id, p.category_id, col.name AS collection_name,
-                p.material, p.base_price_usd, p.sizes,
-                p.is_new_arrival, p.is_bestseller, p.is_featured,
+      let candidatesRes = await dbQuery<SearchCandidateRow>(
+        `WITH matched AS (
+           SELECT p.id, p.slug, p.title, p.subtitle, p.description,
+                  p.department_id, p.category_id, col.name AS collection_name,
+                  p.material, p.base_price_usd, p.sizes,
+                  p.is_new_arrival, p.is_bestseller, p.is_featured, p.sort_order
+           FROM commerce.product p
+           JOIN commerce.collection col ON col.id = p.collection_id
+           WHERE p.status = 'published'
+             AND (
+               LOWER(p.title) LIKE ANY($1::text[])
+               OR LOWER(p.subtitle) LIKE ANY($1::text[])
+               OR LOWER(p.category_id) LIKE ANY($1::text[])
+               OR LOWER(p.department_id) = ANY($2::text[])
+               OR LOWER(p.material) LIKE ANY($1::text[])
+               OR LOWER(p.description) LIKE ANY($1::text[])
+             )
+           ORDER BY p.sort_order ASC
+           LIMIT 64
+         )
+         SELECT m.*,
                 (
                   SELECT pi.url FROM commerce.product_image pi
-                  WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1
+                  WHERE pi.product_id = m.id ORDER BY pi.sort_order ASC LIMIT 1
                 ) AS primary_image,
                 COALESCE((
                   SELECT json_agg(json_build_object('name', pc.name, 'hex', pc.hex) ORDER BY pc.sort_order ASC)
-                  FROM commerce.product_color pc WHERE pc.product_id = p.id
+                  FROM commerce.product_color pc WHERE pc.product_id = m.id
                 ), '[]'::json) AS colors_json
-         FROM commerce.product p
-         JOIN commerce.collection col ON col.id = p.collection_id
-         WHERE p.status = 'published'
-           AND (
-             LOWER(p.title) LIKE ANY($1::text[])
-             OR LOWER(p.subtitle) LIKE ANY($1::text[])
-             OR LOWER(p.category_id) LIKE ANY($1::text[])
-             OR LOWER(p.department_id) = ANY($2::text[])
-             OR LOWER(p.material) LIKE ANY($1::text[])
-             OR LOWER(p.description) LIKE ANY($1::text[])
-             OR $3::boolean = TRUE
-           )
-         ORDER BY p.sort_order ASC;`,
-        [likePatterns, tokensArray, words.length === 1 && words[0].length >= 3]
+         FROM matched m
+         ORDER BY m.sort_order ASC;`,
+        [likePatterns, tokensArray]
       );
+
+      // Narrow bounded fuzzy fallback only on zero primary SQL matches
+      if (candidatesRes.rows.length === 0 && words.length === 1 && words[0].length >= 3) {
+        const queryWord = words[0];
+        const titleIndexRes = await dbQuery<{ id: string; title: string }>(
+          `SELECT id, title FROM commerce.product WHERE status = 'published' ORDER BY sort_order ASC LIMIT 250;`
+        );
+        const fuzzyIds: string[] = [];
+        const maxDist = queryWord.length > 4 ? 2 : 1;
+        for (const r of titleIndexRes.rows) {
+          const titleWords = r.title.toLowerCase().split(/\s+/);
+          for (const tw of titleWords) {
+            if (Math.abs(tw.length - queryWord.length) <= maxDist) {
+              if (levenshteinDistance(queryWord, tw) <= maxDist) {
+                fuzzyIds.push(r.id);
+                break;
+              }
+            }
+          }
+          if (fuzzyIds.length >= 16) break;
+        }
+        if (fuzzyIds.length > 0) {
+          candidatesRes = await dbQuery<SearchCandidateRow>(
+            `SELECT p.id, p.slug, p.title, p.subtitle, p.description,
+                    p.department_id, p.category_id, col.name AS collection_name,
+                    p.material, p.base_price_usd, p.sizes,
+                    p.is_new_arrival, p.is_bestseller, p.is_featured,
+                    (
+                      SELECT pi.url FROM commerce.product_image pi
+                      WHERE pi.product_id = p.id ORDER BY pi.sort_order ASC LIMIT 1
+                    ) AS primary_image,
+                    COALESCE((
+                      SELECT json_agg(json_build_object('name', pc.name, 'hex', pc.hex) ORDER BY pc.sort_order ASC)
+                      FROM commerce.product_color pc WHERE pc.product_id = p.id
+                    ), '[]'::json) AS colors_json
+             FROM commerce.product p
+             JOIN commerce.collection col ON col.id = p.collection_id
+             WHERE p.id = ANY($1::text[]);`,
+            [fuzzyIds]
+          );
+        }
+      }
 
       const scored: { product: Product; score: number }[] = [];
       for (const row of candidatesRes.rows) {
@@ -450,17 +486,7 @@ export class ProductRepository {
         }
 
         if (score === 0 && words.length === 1) {
-          const queryWord = words[0];
-          const titleWords = titleLower.split(/\s+/);
-          const maxDist = queryWord.length > 4 ? 2 : 1;
-          for (const tw of titleWords) {
-            if (Math.abs(tw.length - queryWord.length) <= maxDist) {
-              if (levenshteinDistance(queryWord, tw) <= maxDist) {
-                score += 2;
-                break;
-              }
-            }
-          }
+          score = 2; // Matched via fuzzy pass above
         }
 
         if (score > 0) {
@@ -491,11 +517,7 @@ export class ProductRepository {
       }
 
       scored.sort((a, b) => b.score - a.score);
-      const results = scored.map((s) => s.product).slice(0, 16);
-
-      const ttl = Number(process.env.REDIS_TTL_SEARCH_SECONDS || 120);
-      await cacheSetJson(cacheKey, results, ttl);
-      return results;
+      return scored.map((s) => s.product).slice(0, 16);
     });
   }
 }

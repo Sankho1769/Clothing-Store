@@ -34,13 +34,17 @@ describe("Typed Commerce & Auth API Integration Test Suite", () => {
 
   it("3. Product Details API: GET /api/products/:slug returns 200 for valid slug and 404 for invalid", async () => {
     const validReq = new NextRequest("http://localhost:3000/api/products/sculptural-silk-trench-coat");
-    const validRes = await getProductBySlug(validReq, { params: { slug: "sculptural-silk-trench-coat" } });
+    const validRes = await getProductBySlug(validReq, {
+      params: Promise.resolve({ slug: "sculptural-silk-trench-coat" }),
+    });
     expect(validRes.status).toBe(200);
     const validData = await validRes.json();
     expect(validData.product.title).toBe("Belted Trench Coat");
 
     const invalidReq = new NextRequest("http://localhost:3000/api/products/non-existent-item");
-    const invalidRes = await getProductBySlug(invalidReq, { params: { slug: "non-existent-item" } });
+    const invalidRes = await getProductBySlug(invalidReq, {
+      params: Promise.resolve({ slug: "non-existent-item" }),
+    });
     expect(invalidRes.status).toBe(404);
   });
 

@@ -30,8 +30,8 @@ Zequee is an international, single-brand luxury fashion direct-to-consumer (D2C)
 - **Mobile First Shoppers**: Seeking fast touch interactions, gesture navigation, and offline PWA capability.
 - **Global International Clientele**: Requiring localized pricing, transparent landed costs, and localized shipping carrier tracking.
 
-### 1.6 Current Release Scope (Phase 7 - Verified)
-- Frozen responsive Next.js 14.2 App Router web application (19 viewports verified with zero overflow).
+### 1.6 Current Release Scope (Phase 9.1 - Remediated & Locally Verified)
+- Frozen responsive Next.js 16.4 App Router web application (19 viewports verified with zero overflow).
 - Progressive Web App (PWA) with service worker caching, installable manifest, and offline fallback.
 - Supabase PostgreSQL 16 schema with isolated `commerce` schema, least-privilege roles (`zequee_app`, `zequee_migrator`, `zequee_worker`), check constraints, and atomic reservation functions.
 - Typed Next.js API routes (`/api/products`, `/api/products/[slug]`, `/api/search`, `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/session`).

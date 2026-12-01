@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export const GET = withApiPipeline(
   {
     routeName: "GET /api/search",
+    lane: "search",
     rateLimit: {
       scope: "catalogue_search",
       maxPerWindow: Number(process.env.RATE_LIMIT_SEARCH_PER_MINUTE || 90),

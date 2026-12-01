@@ -34,6 +34,7 @@ const createOrderSchema = z
 export const POST = withApiPipeline(
   {
     routeName: "POST /api/checkout/orders",
+    lane: "checkout",
     requireCsrf: true,
     privateResponse: true,
     rateLimit: {

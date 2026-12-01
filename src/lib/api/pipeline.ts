@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AuthCapacityError } from "@/lib/auth/password";
 import {
   enforceRateLimit,
+  verifyAllowedHost,
   verifyAllowedOrigin,
 } from "@/lib/security/http";
 import { generateCorrelationId, logStructured, Metrics } from "@/lib/observability/logger";
@@ -11,14 +12,62 @@ import { AppApiError, problemResponse } from "./problem";
 /**
  * ============================================================================
  * ZEQUEE — CENTRALIZED API REQUEST PIPELINE
- * Provides bounded request size, prototype-pollution scrubbing, admission
- * control, Fetch Metadata / Origin CSRF validation, rate limiting, RFC 9457
- * error serialization, private cache safety headers, and structured telemetry.
+ * - Partitioned workload admission lanes derived from PG pool capacity
+ * - Guaranteed once-only counter cleanup on finish, timeout, exception, or abort
+ * - Stream-bounded JSON reading (blocks chunked payload OOM without trusting Content-Length)
+ * - Prototype-pollution scrubbing, strict Zod parsing, Host/Fetch-Metadata/Origin CSRF
+ * - Request cancellation propagation via AbortSignal + bounded route timeout
+ * - RFC 9457 error serialization & private no-store cache safety headers
  * ============================================================================
  */
 
-const MAX_INFLIGHT_REQUESTS = Number(process.env.MAX_INFLIGHT_REQUESTS || 400);
-let inflightRequests = 0;
+export type AdmissionLane =
+  | "catalog"
+  | "search"
+  | "auth"
+  | "cart"
+  | "checkout"
+  | "admin"
+  | "webhook"
+  | "default";
+
+const PG_POOL_MAX = Math.max(10, Number(process.env.PG_POOL_MAX || 25));
+const GLOBAL_MAX_INFLIGHT = Number(
+  process.env.MAX_INFLIGHT_REQUESTS || Math.max(80, Math.min(200, PG_POOL_MAX * 6))
+);
+const DEFAULT_REQUEST_TIMEOUT_MS = Number(process.env.API_REQUEST_TIMEOUT_MS || 15_000);
+
+const LANE_LIMITS: Record<AdmissionLane, number> = {
+  catalog: Number(process.env.LANE_LIMIT_CATALOG || 80),
+  search: Number(process.env.LANE_LIMIT_SEARCH || 25),
+  auth: Number(process.env.LANE_LIMIT_AUTH || 20),
+  cart: Number(process.env.LANE_LIMIT_CART || 60),
+  checkout: Number(process.env.LANE_LIMIT_CHECKOUT || 40),
+  admin: Number(process.env.LANE_LIMIT_ADMIN || 12),
+  webhook: Number(process.env.LANE_LIMIT_WEBHOOK || 40),
+  default: Number(process.env.LANE_LIMIT_DEFAULT || 60),
+};
+
+let globalInflightRequests = 0;
+const laneInflightCounters: Record<AdmissionLane, number> = {
+  catalog: 0,
+  search: 0,
+  auth: 0,
+  cart: 0,
+  checkout: 0,
+  admin: 0,
+  webhook: 0,
+  default: 0,
+};
+
+export function getAdmissionStats() {
+  return {
+    globalInflightRequests,
+    globalMaxInflight: GLOBAL_MAX_INFLIGHT,
+    lanes: { ...laneInflightCounters },
+    laneLimits: { ...LANE_LIMITS },
+  };
+}
 
 function scrubPrototypeKeys(value: unknown, depth = 0): unknown {
   if (depth > 8 || value === null || typeof value !== "object") return value;
@@ -34,26 +83,72 @@ function scrubPrototypeKeys(value: unknown, depth = 0): unknown {
   return safeObj;
 }
 
-export async function parseBoundedJsonBody<TSchema extends z.ZodTypeAny>(
+/**
+ * Reads a streamed/chunked request body incrementally with a hard cumulative byte cap
+ * so oversized chunked streams without Content-Length fail fast with HTTP 413.
+ */
+export async function readBoundedText(
   req: NextRequest,
-  schema: TSchema,
-  options: { maxBytes?: number; allowEmpty?: boolean; correlationId?: string } = {}
-): Promise<z.infer<TSchema>> {
-  const maxBytes = options.maxBytes ?? 32 * 1024;
+  maxBytes: number
+): Promise<string> {
   const contentLength = Number(req.headers.get("content-length") || "0");
   if (Number.isFinite(contentLength) && contentLength > maxBytes) {
     throw new AppApiError(413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum size limit");
   }
 
+  if (req.signal?.aborted) {
+    throw new AppApiError(499, "REQUEST_ABORTED", "Client aborted request");
+  }
+
+  const stream = req.body;
+  if (!stream) {
+    const text = await req.text();
+    if (Buffer.byteLength(text, "utf8") > maxBytes) {
+      throw new AppApiError(413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum size limit");
+    }
+    return text;
+  }
+
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      if (req.signal?.aborted) {
+        await reader.cancel().catch(() => {});
+        throw new AppApiError(499, "REQUEST_ABORTED", "Client aborted request");
+      }
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+          await reader.cancel().catch(() => {});
+          throw new AppApiError(413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum size limit");
+        }
+        chunks.push(value);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8");
+}
+
+export async function parseBoundedJsonBody<TSchema extends z.ZodType>(
+  req: NextRequest,
+  schema: TSchema,
+  options: { maxBytes?: number; allowEmpty?: boolean; correlationId?: string } = {}
+): Promise<z.infer<TSchema>> {
+  const maxBytes = options.maxBytes ?? 32 * 1024;
   const contentType = req.headers.get("content-type")?.toLowerCase() || "";
   if (contentType && !contentType.includes("application/json")) {
     throw new AppApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Content-Type must be application/json");
   }
 
-  const rawText = await req.text();
-  if (Buffer.byteLength(rawText, "utf8") > maxBytes) {
-    throw new AppApiError(413, "PAYLOAD_TOO_LARGE", "Request body exceeds maximum size limit");
-  }
+  const rawText = await readBoundedText(req, maxBytes);
 
   if (!rawText.trim()) {
     if (options.allowEmpty) {
@@ -86,6 +181,8 @@ export async function parseBoundedJsonBody<TSchema extends z.ZodTypeAny>(
 
 export interface ApiPipelineOptions {
   routeName: string;
+  lane?: AdmissionLane;
+  timeoutMs?: number;
   requireCsrf?: boolean;
   privateResponse?: boolean;
   rateLimit?: {
@@ -97,32 +194,77 @@ export interface ApiPipelineOptions {
 
 export interface ApiRequestContext {
   correlationId: string;
+  signal: AbortSignal;
 }
 
 export function withApiPipeline(
   options: ApiPipelineOptions,
   handler: (req: NextRequest, ctx: ApiRequestContext) => Promise<NextResponse>
 ) {
+  const lane: AdmissionLane = options.lane ?? "default";
+  const timeoutMs = options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+
   return async (req: NextRequest): Promise<NextResponse> => {
     const correlationId = generateCorrelationId(req.headers.get("x-correlation-id"));
     const startedAt = performance.now();
 
-    if (inflightRequests >= MAX_INFLIGHT_REQUESTS) {
+    if (!verifyAllowedHost(req)) {
+      return problemResponse({
+        status: 400,
+        title: "Invalid or untrusted Host header",
+        code: "INVALID_HOST_HEADER",
+        correlationId,
+      });
+    }
+
+    const laneLimit = LANE_LIMITS[lane];
+    if (
+      globalInflightRequests >= GLOBAL_MAX_INFLIGHT ||
+      laneInflightCounters[lane] >= laneLimit
+    ) {
       Metrics.incError();
       return problemResponse({
         status: 503,
         title: "Service temporarily overloaded",
         code: "ADMISSION_LIMIT_EXCEEDED",
+        detail: `Admission lane '${lane}' at safe capacity`,
         correlationId,
         headers: { "Retry-After": "1" },
       });
     }
 
-    inflightRequests++;
+    globalInflightRequests++;
+    laneInflightCounters[lane]++;
     Metrics.incRequest();
 
+    let released = false;
+    const releasePermits = () => {
+      if (released) return;
+      released = true;
+      globalInflightRequests = Math.max(0, globalInflightRequests - 1);
+      laneInflightCounters[lane] = Math.max(0, laneInflightCounters[lane] - 1);
+      Metrics.decActive();
+    };
+
+    const controller = new AbortController();
+    const onParentAbort = () => controller.abort();
+    req.signal?.addEventListener("abort", onParentAbort, { once: true });
+
+    let timeoutHandle: NodeJS.Timeout | undefined;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutHandle = setTimeout(() => {
+        controller.abort();
+        reject(
+          new AppApiError(
+            504,
+            "REQUEST_TIMEOUT",
+            "Request timed out before completion"
+          )
+        );
+      }, timeoutMs);
+    });
+
     try {
-      // 1. Fetch Metadata + Origin CSRF protection on state-changing routes
       if (options.requireCsrf) {
         const fetchSite = req.headers.get("sec-fetch-site")?.toLowerCase();
         if (fetchSite === "cross-site" || !verifyAllowedOrigin(req)) {
@@ -135,7 +277,6 @@ export function withApiPipeline(
         }
       }
 
-      // 2. Distributed rate limiting before expensive cryptographic or DB work
       if (options.rateLimit) {
         const rl = await enforceRateLimit(
           req,
@@ -156,7 +297,11 @@ export function withApiPipeline(
         }
       }
 
-      const response = await handler(req, { correlationId });
+      const response = await Promise.race([
+        handler(req, { correlationId, signal: controller.signal }),
+        timeoutPromise,
+      ]);
+
       response.headers.set("X-Correlation-ID", correlationId);
 
       if (options.privateResponse) {
@@ -168,6 +313,7 @@ export function withApiPipeline(
       const durationMs = Number((performance.now() - startedAt).toFixed(2));
       logStructured("info", "api_request_completed", {
         route: options.routeName,
+        lane,
         method: req.method,
         status: response.status,
         durationMs,
@@ -200,6 +346,7 @@ export function withApiPipeline(
 
       logStructured("error", "api_request_failed", {
         route: options.routeName,
+        lane,
         method: req.method,
         correlationId,
         errorMessage: err instanceof Error ? err.message : "Unhandled error",
@@ -213,8 +360,9 @@ export function withApiPipeline(
         correlationId,
       });
     } finally {
-      inflightRequests = Math.max(0, inflightRequests - 1);
-      Metrics.decActive();
+      if (timeoutHandle) clearTimeout(timeoutHandle);
+      req.signal?.removeEventListener("abort", onParentAbort);
+      releasePermits();
     }
   };
 }

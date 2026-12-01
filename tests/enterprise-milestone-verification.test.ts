@@ -157,7 +157,7 @@ describe("Enterprise Backend Hardening & Scalability Verification", () => {
 
     const detailRes = await getProductBySlug(
       new NextRequest("http://localhost:3000/api/products/sculptural-silk-trench-coat"),
-      { params: { slug: "sculptural-silk-trench-coat" } }
+      { params: Promise.resolve({ slug: "sculptural-silk-trench-coat" }) }
     );
     expect(detailRes.status).toBe(200);
     const detailEtag = detailRes.headers.get("etag");

@@ -1,13 +1,16 @@
-import { dbQuery, withTransaction } from "@/lib/db/pool";
-import { invalidateCatalogCache } from "@/lib/cache/redis";
+import crypto from "crypto";
+import { dbQuery, shutdownDatabasePools, withTransaction } from "@/lib/db/pool";
+import { invalidateCatalogCache, shutdownRedisClient } from "@/lib/cache/redis";
 import { logStructured } from "@/lib/observability/logger";
 
 /**
  * ============================================================================
  * ZEQUEE — DURABLE TRANSACTIONAL OUTBOX & EXPIRATION WORKER
- * - Processes commerce.outbox_event rows with FOR UPDATE SKIP LOCKED
- * - Enforces bounded batches, exponential backoff retries, and dead-lettering
- * - Releases expired checkout inventory holds safely
+ * - Claims pending/expired-lease rows with FOR UPDATE SKIP LOCKED
+ * - Enforces cryptographic `lease_token` fencing on every update so stalled
+ *   workers whose lease expired can NEVER overwrite a newer worker's result
+ * - Supports explicit lease renewal (`renewOutboxLease`), exponential backoff
+ *   retries, `dead_letter` transitions, and managed polling worker lifecycle
  * ============================================================================
  */
 
@@ -16,15 +19,47 @@ export interface OutboxBatchResult {
   published: number;
   retried: number;
   deadLettered: number;
+  fencedOut: number;
+}
+
+export interface ClaimedOutboxEvent {
+  id: string;
+  eventType: string;
+  payload: Record<string, unknown>;
+  leaseToken: string;
+}
+
+export async function renewOutboxLease(
+  eventId: string,
+  leaseToken: string,
+  extendSeconds = 60
+): Promise<boolean> {
+  const res = await dbQuery<{ id: string }>(
+    `UPDATE commerce.outbox_event
+     SET locked_until = NOW() + ($3 || ' seconds')::INTERVAL
+     WHERE id = $1
+       AND status = 'processing'
+       AND lease_token = $2
+     RETURNING id;`,
+    [eventId, leaseToken, extendSeconds],
+    { retryTransient: false }
+  );
+  return res.rows.length > 0;
 }
 
 export async function processOutboxBatch(
   options: {
     batchSize?: number;
-    dispatchFn?: (event: { id: string; eventType: string; payload: Record<string, unknown> }) => Promise<void>;
+    workerId?: string;
+    leaseSeconds?: number;
+    dispatchFn?: (event: ClaimedOutboxEvent) => Promise<void>;
   } = {}
 ): Promise<OutboxBatchResult> {
   const batchSize = Math.min(100, Math.max(1, options.batchSize ?? 25));
+  const workerId =
+    options.workerId ?? `worker_${process.pid}_${crypto.randomBytes(4).toString("hex")}`;
+  const leaseSeconds = Math.max(5, options.leaseSeconds ?? 60);
+  const claimLeaseToken = `lease_${crypto.randomBytes(12).toString("hex")}`;
 
   const claimedRows = await withTransaction(async (tx) => {
     const res = await tx.query<{
@@ -50,9 +85,11 @@ export async function processOutboxBatch(
       await tx.query(
         `UPDATE commerce.outbox_event
          SET status = 'processing',
-             locked_until = NOW() + INTERVAL '60 seconds'
+             locked_until = NOW() + ($2 || ' seconds')::INTERVAL,
+             lease_token = $3,
+             locked_by = $4
          WHERE id = ANY($1::uuid[]);`,
-        [ids]
+        [ids, leaseSeconds, claimLeaseToken, workerId]
       );
     }
 
@@ -62,6 +99,7 @@ export async function processOutboxBatch(
   let published = 0;
   let retried = 0;
   let deadLettered = 0;
+  let fencedOut = 0;
 
   for (const evt of claimedRows) {
     try {
@@ -70,57 +108,91 @@ export async function processOutboxBatch(
           id: evt.id,
           eventType: evt.event_type,
           payload: evt.payload,
+          leaseToken: claimLeaseToken,
         });
       } else if (evt.event_type === "CATALOGUE_UPDATED") {
         await invalidateCatalogCache();
       }
 
-      await dbQuery(
+      // Fenced UPDATE: only succeeds if this worker still holds active claimLeaseToken
+      const ackRes = await dbQuery<{ id: string }>(
         `UPDATE commerce.outbox_event
          SET status = 'published',
              published_at = NOW(),
              locked_until = NULL,
+             lease_token = NULL,
+             locked_by = NULL,
              last_error = NULL
-         WHERE id = $1;`,
-        [evt.id],
+         WHERE id = $1
+           AND status = 'processing'
+           AND lease_token = $2
+         RETURNING id;`,
+        [evt.id, claimLeaseToken],
         { retryTransient: false }
       );
-      published++;
+
+      if (ackRes.rows.length > 0) {
+        published++;
+      } else {
+        fencedOut++;
+        logStructured("warn", "outbox_lease_fenced_ack", {
+          eventId: evt.id,
+          workerId,
+        });
+      }
     } catch (err) {
       const nextAttempt = Number(evt.attempts) + 1;
       const errMsg = err instanceof Error ? err.message.slice(0, 300) : "Dispatch failure";
 
       if (nextAttempt >= Number(evt.max_attempts)) {
-        await dbQuery(
+        const dlqRes = await dbQuery<{ id: string }>(
           `UPDATE commerce.outbox_event
            SET status = 'dead_letter',
                attempts = $2,
                locked_until = NULL,
+               lease_token = NULL,
+               locked_by = NULL,
                last_error = $3
-           WHERE id = $1;`,
-          [evt.id, nextAttempt, errMsg],
+           WHERE id = $1
+             AND status = 'processing'
+             AND lease_token = $4
+           RETURNING id;`,
+          [evt.id, nextAttempt, errMsg, claimLeaseToken],
           { retryTransient: false }
         );
-        deadLettered++;
-        logStructured("error", "outbox_event_dead_letter", {
-          eventId: evt.id,
-          eventType: evt.event_type,
-          attempts: nextAttempt,
-        });
+        if (dlqRes.rows.length > 0) {
+          deadLettered++;
+          logStructured("error", "outbox_event_dead_letter", {
+            eventId: evt.id,
+            eventType: evt.event_type,
+            attempts: nextAttempt,
+          });
+        } else {
+          fencedOut++;
+        }
       } else {
         const backoffSeconds = Math.min(3600, Math.pow(2, nextAttempt) * 10);
-        await dbQuery(
+        const retryRes = await dbQuery<{ id: string }>(
           `UPDATE commerce.outbox_event
            SET status = 'pending',
                attempts = $2,
                locked_until = NULL,
+               lease_token = NULL,
+               locked_by = NULL,
                next_attempt_at = NOW() + ($3 || ' seconds')::INTERVAL,
                last_error = $4
-           WHERE id = $1;`,
-          [evt.id, nextAttempt, backoffSeconds, errMsg],
+           WHERE id = $1
+             AND status = 'processing'
+             AND lease_token = $5
+           RETURNING id;`,
+          [evt.id, nextAttempt, backoffSeconds, errMsg, claimLeaseToken],
           { retryTransient: false }
         );
-        retried++;
+        if (retryRes.rows.length > 0) {
+          retried++;
+        } else {
+          fencedOut++;
+        }
       }
     }
   }
@@ -130,6 +202,7 @@ export async function processOutboxBatch(
     published,
     retried,
     deadLettered,
+    fencedOut,
   };
 }
 
@@ -140,4 +213,73 @@ export async function runExpiredReservationSweep(): Promise<number> {
     { retryTransient: false }
   );
   return Number(res.rows[0]?.released ?? 0);
+}
+
+export interface ManagedOutboxWorker {
+  workerId: string;
+  stop: () => Promise<void>;
+  getStats: () => { cycles: number; totalPublished: number; totalSwept: number };
+}
+
+/**
+ * Operational background polling worker runner supporting graceful stop & drain.
+ */
+export function startOutboxWorker(
+  options: {
+    pollIntervalMs?: number;
+    batchSize?: number;
+    dispatchFn?: (event: ClaimedOutboxEvent) => Promise<void>;
+  } = {}
+): ManagedOutboxWorker {
+  const workerId = `worker_${process.pid}_${crypto.randomBytes(4).toString("hex")}`;
+  const pollIntervalMs = Math.max(250, options.pollIntervalMs ?? 2000);
+  let stopped = false;
+  let runningCycle: Promise<void> | null = null;
+  let timer: NodeJS.Timeout | undefined;
+  let cycles = 0;
+  let totalPublished = 0;
+  let totalSwept = 0;
+
+  const tick = async () => {
+    if (stopped) return;
+    runningCycle = (async () => {
+      try {
+        cycles++;
+        const batch = await processOutboxBatch({
+          workerId,
+          batchSize: options.batchSize ?? 25,
+          dispatchFn: options.dispatchFn,
+        });
+        totalPublished += batch.published;
+        totalSwept += await runExpiredReservationSweep();
+      } catch (err) {
+        logStructured("error", "outbox_worker_cycle_failed", {
+          workerId,
+          error: err instanceof Error ? err.message : "Unknown worker error",
+        });
+      } finally {
+        runningCycle = null;
+        if (!stopped) {
+          timer = setTimeout(tick, pollIntervalMs);
+        }
+      }
+    })();
+    await runningCycle;
+  };
+
+  timer = setTimeout(tick, 10);
+
+  return {
+    workerId,
+    getStats: () => ({ cycles, totalPublished, totalSwept }),
+    stop: async () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+      if (runningCycle) {
+        await runningCycle.catch(() => {});
+      }
+      await shutdownRedisClient().catch(() => {});
+      await shutdownDatabasePools().catch(() => {});
+    },
+  };
 }

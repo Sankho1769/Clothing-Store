@@ -1,7 +1,7 @@
 # API REFERENCE & INTEGRATION CONTRACT SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `API-ZKQ-2026-V9.0`
-### Status: ENTERPRISE HARDENED & LOCALLY VERIFIED • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `API-ZKQ-2026-V9.1`
+### Status: PHASE 9.1 SECURITY REMEDIATED • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
@@ -250,9 +250,11 @@ All errors return RFC 9457 `application/problem+json` via `src/lib/api/problem.t
 | **`EP-AUTH-006`** | `POST` | `/api/auth/password-reset` | Request or confirm password reset + revoke all sessions & tombstones | `src/app/api/auth/password-reset/route.ts` | Anti-enumeration / CSRF |
 | **`EP-AUTH-007`** | `GET/DELETE` | `/api/auth/sessions` | List active device sessions or revoke individual session | `src/app/api/auth/sessions/route.ts` | Authoritative Session |
 | **`EP-AUTH-008`** | `POST` | `/api/auth/logout-all` | Revoke all active customer sessions across devices + Redis markers | `src/app/api/auth/logout-all/route.ts` | Authoritative Session / CSRF |
-| **`EP-ADM-001`** | `POST` | `/api/admin/auth/login` | Admin primary authentication issuing AAL1 `zequee_admin_session` | `src/app/api/admin/auth/login/route.ts` | Rate-limited / CSRF |
-| **`EP-ADM-002`** | `POST` | `/api/admin/auth/mfa` | Admin RFC 6238 TOTP verification elevating `AAL1 -> AAL2` & rotating token | `src/app/api/admin/auth/mfa/route.ts` | Admin AAL1 + TOTP |
+| **`EP-ADM-001`** | `POST` | `/api/admin/auth/login` | Admin primary authentication issuing short-lived (10m) AAL1 `zequee_admin_session` | `src/app/api/admin/auth/login/route.ts` | Rate-limited / CSRF |
+| **`EP-ADM-002`** | `POST` | `/api/admin/auth/mfa` | Admin AES-256-GCM TOTP or single-use recovery verification elevating `AAL1 -> AAL2` with replay blocking | `src/app/api/admin/auth/mfa/route.ts` | Admin AAL1 + Anti-Replay |
 | **`EP-ADM-003`** | `POST` | `/api/admin/auth/logout` | Terminate active administrative session | `src/app/api/admin/auth/logout/route.ts` | CSRF |
+| **`EP-ADM-004`** | `POST` | `/api/admin/auth/mfa/enroll` | Enroll & confirm encrypted TOTP authenticator secret + emit 8 recovery codes | `src/app/api/admin/auth/mfa/enroll/route.ts` | Admin Auth + CSRF |
+| **`EP-ADM-005`** | `GET` | `/api/admin/outbox` | Privileged transactional outbox status summary (`AAL2` strictly enforced; `AAL1 -> 403`) | `src/app/api/admin/outbox/route.ts` | Admin **AAL2 Required** |
 | **`EP-ACCT-001`** | `GET/POST` | `/api/account` | Customer profile, orders & saved addresses | `src/app/api/account/route.ts` | Session Required (ID-isolated) |
 | **`EP-CART-001`** | `GET/PATCH` | `/api/cart` | Resolve persistent cart, promo code & region | `src/app/api/cart/route.ts` | Guest Cookie / Session |
 | **`EP-CART-002`** | `POST/PATCH/DELETE` | `/api/cart/items` | Server-validated stock add/update/remove | `src/app/api/cart/items/route.ts` | Guest Cookie / Session / CSRF |

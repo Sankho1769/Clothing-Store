@@ -3,7 +3,7 @@
   "specVersion": "1.5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-01T10:44:42.403Z",
+    "timestamp": "2026-12-01T11:29:18.097Z",
     "component": {
       "type": "application",
       "name": "zequee-storefront",
@@ -245,6 +245,14 @@
     },
     {
       "type": "library",
+      "name": "@emnapi/runtime",
+      "version": "1.11.3",
+      "license": "MIT",
+      "purl": "pkg:npm/%40emnapi/runtime@1.11.3",
+      "dev": false
+    },
+    {
+      "type": "library",
       "name": "@esbuild/aix-ppc64",
       "version": "0.21.5",
       "license": "MIT",
@@ -429,6 +437,222 @@
     },
     {
       "type": "library",
+      "name": "@img/colour",
+      "version": "1.1.0",
+      "license": "MIT",
+      "purl": "pkg:npm/%40img/colour@1.1.0",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-darwin-arm64",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-darwin-arm64@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-darwin-x64",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-darwin-x64@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-freebsd-wasm32",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-freebsd-wasm32@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-darwin-arm64",
+      "version": "1.3.5",
+      "license": "LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-libvips-darwin-arm64@1.3.5",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-darwin-x64",
+      "version": "1.3.5",
+      "license": "LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-libvips-darwin-x64@1.3.5",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-arm",
+      "version": "1.3.5",
+      "license": "LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-arm@1.3.5",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-arm64",
+      "version": "1.3.5",
+      "license": "LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-arm64@1.3.5",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-ppc64",
+      "version": "1.3.5",
+      "license": "LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-ppc64@1.3.5",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-riscv64",
+      "version": "1.3.5",
+      "license": "LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-riscv64@1.3.5",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-s390x",
+      "version": "1.3.5",
+      "license": "LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-s390x@1.3.5",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linux-x64",
+      "version": "1.3.5",
+      "license": "LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-libvips-linux-x64@1.3.5",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linuxmusl-arm64",
+      "version": "1.3.5",
+      "license": "LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-libvips-linuxmusl-arm64@1.3.5",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-libvips-linuxmusl-x64",
+      "version": "1.3.5",
+      "license": "LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-libvips-linuxmusl-x64@1.3.5",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-arm",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-linux-arm@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-arm64",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-linux-arm64@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-ppc64",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-linux-ppc64@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-riscv64",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-linux-riscv64@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-s390x",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-linux-s390x@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linux-x64",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-linux-x64@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linuxmusl-arm64",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-linuxmusl-arm64@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-linuxmusl-x64",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-linuxmusl-x64@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-wasm32",
+      "version": "0.35.6",
+      "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+      "purl": "pkg:npm/%40img/sharp-wasm32@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-webcontainers-wasm32",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/%40img/sharp-webcontainers-wasm32@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-win32-arm64",
+      "version": "0.35.6",
+      "license": "Apache-2.0 AND LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-win32-arm64@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-win32-ia32",
+      "version": "0.35.6",
+      "license": "Apache-2.0 AND LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-win32-ia32@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "@img/sharp-win32-x64",
+      "version": "0.35.6",
+      "license": "Apache-2.0 AND LGPL-3.0-or-later",
+      "purl": "pkg:npm/%40img/sharp-win32-x64@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
       "name": "@ioredis/commands",
       "version": "2.4.0",
       "license": "MIT",
@@ -494,81 +718,73 @@
     {
       "type": "library",
       "name": "@next/env",
-      "version": "14.2.35",
+      "version": "16.4.6",
       "license": "MIT",
-      "purl": "pkg:npm/%40next/env@14.2.35",
+      "purl": "pkg:npm/%40next/env@16.4.6",
       "dev": false
     },
     {
       "type": "library",
       "name": "@next/swc-darwin-arm64",
-      "version": "14.2.33",
+      "version": "16.4.6",
       "license": "MIT",
-      "purl": "pkg:npm/%40next/swc-darwin-arm64@14.2.33",
+      "purl": "pkg:npm/%40next/swc-darwin-arm64@16.4.6",
       "dev": false
     },
     {
       "type": "library",
       "name": "@next/swc-darwin-x64",
-      "version": "14.2.33",
+      "version": "16.4.6",
       "license": "MIT",
-      "purl": "pkg:npm/%40next/swc-darwin-x64@14.2.33",
+      "purl": "pkg:npm/%40next/swc-darwin-x64@16.4.6",
       "dev": false
     },
     {
       "type": "library",
       "name": "@next/swc-linux-arm64-gnu",
-      "version": "14.2.33",
+      "version": "16.4.6",
       "license": "MIT",
-      "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@14.2.33",
+      "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@16.4.6",
       "dev": false
     },
     {
       "type": "library",
       "name": "@next/swc-linux-arm64-musl",
-      "version": "14.2.33",
+      "version": "16.4.6",
       "license": "MIT",
-      "purl": "pkg:npm/%40next/swc-linux-arm64-musl@14.2.33",
+      "purl": "pkg:npm/%40next/swc-linux-arm64-musl@16.4.6",
       "dev": false
     },
     {
       "type": "library",
       "name": "@next/swc-linux-x64-gnu",
-      "version": "14.2.33",
+      "version": "16.4.6",
       "license": "MIT",
-      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@14.2.33",
+      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@16.4.6",
       "dev": false
     },
     {
       "type": "library",
       "name": "@next/swc-linux-x64-musl",
-      "version": "14.2.33",
+      "version": "16.4.6",
       "license": "MIT",
-      "purl": "pkg:npm/%40next/swc-linux-x64-musl@14.2.33",
+      "purl": "pkg:npm/%40next/swc-linux-x64-musl@16.4.6",
       "dev": false
     },
     {
       "type": "library",
       "name": "@next/swc-win32-arm64-msvc",
-      "version": "14.2.33",
+      "version": "16.4.6",
       "license": "MIT",
-      "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@14.2.33",
-      "dev": false
-    },
-    {
-      "type": "library",
-      "name": "@next/swc-win32-ia32-msvc",
-      "version": "14.2.33",
-      "license": "MIT",
-      "purl": "pkg:npm/%40next/swc-win32-ia32-msvc@14.2.33",
+      "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@16.4.6",
       "dev": false
     },
     {
       "type": "library",
       "name": "@next/swc-win32-x64-msvc",
-      "version": "14.2.33",
+      "version": "16.4.6",
       "license": "MIT",
-      "purl": "pkg:npm/%40next/swc-win32-x64-msvc@14.2.33",
+      "purl": "pkg:npm/%40next/swc-win32-x64-msvc@16.4.6",
       "dev": false
     },
     {
@@ -893,18 +1109,10 @@
     },
     {
       "type": "library",
-      "name": "@swc/counter",
-      "version": "0.1.3",
-      "license": "Apache-2.0",
-      "purl": "pkg:npm/%40swc/counter@0.1.3",
-      "dev": false
-    },
-    {
-      "type": "library",
       "name": "@swc/helpers",
-      "version": "0.5.5",
+      "version": "0.5.23",
       "license": "Apache-2.0",
-      "purl": "pkg:npm/%40swc/helpers@0.5.5",
+      "purl": "pkg:npm/%40swc/helpers@0.5.23",
       "dev": false
     },
     {
@@ -1201,7 +1409,7 @@
       "version": "2.11.39",
       "license": "Apache-2.0",
       "purl": "pkg:npm/baseline-browser-mapping@2.11.39",
-      "dev": true
+      "dev": false
     },
     {
       "type": "library",
@@ -1241,14 +1449,6 @@
       "version": "6.0.3",
       "license": "MIT",
       "purl": "pkg:npm/buffer@6.0.3",
-      "dev": false
-    },
-    {
-      "type": "library",
-      "name": "busboy",
-      "version": "1.6.0",
-      "license": "UNKNOWN",
-      "purl": "pkg:npm/busboy@1.6.0",
       "dev": false
     },
     {
@@ -1374,9 +1574,9 @@
     {
       "type": "library",
       "name": "cross-spawn",
-      "version": "7.0.6",
+      "version": "7.1.2",
       "license": "MIT",
-      "purl": "pkg:npm/cross-spawn@7.0.6",
+      "purl": "pkg:npm/cross-spawn@7.1.2",
       "dev": false
     },
     {
@@ -1457,6 +1657,14 @@
       "version": "5.0.70",
       "license": "MIT",
       "purl": "pkg:npm/detect-gpu@5.0.70",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "detect-libc",
+      "version": "2.1.2",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/detect-libc@2.1.2",
       "dev": false
     },
     {
@@ -1706,14 +1914,6 @@
       "license": "MIT",
       "purl": "pkg:npm/gopd@1.2.0",
       "dev": true
-    },
-    {
-      "type": "library",
-      "name": "graceful-fs",
-      "version": "4.2.12",
-      "license": "BlueOak-1.0.0",
-      "purl": "pkg:npm/graceful-fs@4.2.12",
-      "dev": false
     },
     {
       "type": "library",
@@ -2102,17 +2302,17 @@
     {
       "type": "library",
       "name": "next",
-      "version": "14.2.35",
+      "version": "16.4.6",
       "license": "MIT",
-      "purl": "pkg:npm/next@14.2.35",
+      "purl": "pkg:npm/next@16.4.6",
       "dev": false
     },
     {
       "type": "library",
       "name": "postcss",
-      "version": "8.4.31",
+      "version": "8.5.23",
       "license": "MIT",
-      "purl": "pkg:npm/postcss@8.4.31",
+      "purl": "pkg:npm/postcss@8.5.23",
       "dev": false
     },
     {
@@ -2597,6 +2797,22 @@
     },
     {
       "type": "library",
+      "name": "sharp",
+      "version": "0.35.6",
+      "license": "Apache-2.0",
+      "purl": "pkg:npm/sharp@0.35.6",
+      "dev": false
+    },
+    {
+      "type": "library",
+      "name": "semver",
+      "version": "7.8.6",
+      "license": "ISC",
+      "purl": "pkg:npm/semver@7.8.6",
+      "dev": false
+    },
+    {
+      "type": "library",
       "name": "shebang-command",
       "version": "2.0.0",
       "license": "MIT",
@@ -2685,18 +2901,10 @@
     },
     {
       "type": "library",
-      "name": "streamsearch",
-      "version": "1.1.0",
-      "license": "UNKNOWN",
-      "purl": "pkg:npm/streamsearch@1.1.0",
-      "dev": false
-    },
-    {
-      "type": "library",
       "name": "styled-jsx",
-      "version": "5.1.1",
+      "version": "5.1.6",
       "license": "MIT",
-      "purl": "pkg:npm/styled-jsx@5.1.1",
+      "purl": "pkg:npm/styled-jsx@5.1.6",
       "dev": false
     },
     {
@@ -3142,9 +3350,9 @@
     {
       "type": "library",
       "name": "zod",
-      "version": "3.25.76",
+      "version": "4.6.7",
       "license": "MIT",
-      "purl": "pkg:npm/zod@3.25.76",
+      "purl": "pkg:npm/zod@4.6.7",
       "dev": false
     },
     {

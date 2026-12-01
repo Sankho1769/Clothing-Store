@@ -13,8 +13,13 @@ export function generateStaticParams() {
   }));
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const product = await ProductRepository.getProductBySlug(params.slug);
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await ProductRepository.getProductBySlug(slug);
   if (!product) return { title: "Product Not Found | Zequee" };
 
   return {
@@ -28,8 +33,13 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function ProductPage({ params }: { params: { slug: string } }) {
-  const product = await ProductRepository.getProductBySlug(params.slug);
+export default async function ProductPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const product = await ProductRepository.getProductBySlug(slug);
   if (!product) notFound();
 
   return (

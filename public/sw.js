@@ -2,8 +2,9 @@
  * Zequee Service Worker
  * Progressive Web App Caching & Offline Fallback Subsystem
  * Follows OWASP Safe Storage Directives:
- * - CACHES: Public static shell, stylesheets, icons, fonts, public catalogue pages
- * - NEVER CACHES: /api/*, /checkout*, /account*, /bag*, /wishlist*, /admin*, non-GET mutations
+ * - CACHES: Same-origin public static shell, stylesheets, icons, fonts, public pages
+ * - NEVER CACHES: cross-origin fetches, RSC private prefetches, /api/*, /checkout*,
+ *   /account*, /bag*, /wishlist*, /admin*, responses with Set-Cookie/private/no-store
  */
 
 const CACHE_NAME = "zequee-cache-v2";
@@ -32,6 +33,20 @@ function isSensitivePath(pathname) {
   return SENSITIVE_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
+function isCacheablePublicResponse(response) {
+  if (!response || response.status !== 200 || response.type !== "basic") return false;
+  const cacheControl = (response.headers.get("cache-control") || "").toLowerCase();
+  if (
+    cacheControl.includes("no-store") ||
+    cacheControl.includes("private") ||
+    response.headers.has("set-cookie") ||
+    response.headers.has("x-zequee-private")
+  ) {
+    return false;
+  }
+  return true;
+}
+
 // 1. Install Event: Pre-cache Public App Shell & Offline Page
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -58,14 +73,33 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// 3. Fetch Event: Network-only for sensitive routes & APIs; safe public asset caching
+// 3. Explicit Logout / Shared-Device Cache Clear Message
+self.addEventListener("message", (event) => {
+  if (event.data && (event.data.type === "CLEAR_PRIVATE_CACHES" || event.data.type === "LOGOUT")) {
+    event.waitUntil(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const requests = await cache.keys();
+        await Promise.all(
+          requests
+            .filter((req) => !PRECACHE_ASSETS.includes(new URL(req.url).pathname))
+            .map((req) => cache.delete(req))
+        );
+      })
+    );
+  }
+});
+
+// 4. Fetch Event: Strict exclusion of sensitive/authenticated/cross-origin/RSC payloads
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
   if (
+    url.origin !== self.location.origin ||
+    url.searchParams.has("_rsc") ||
     isSensitivePath(url.pathname) ||
     event.request.method !== "GET" ||
-    event.request.headers.has("authorization")
+    event.request.headers.has("authorization") ||
+    event.request.headers.has("rsc")
   ) {
     return;
   }
@@ -75,13 +109,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const cacheControl = response.headers.get("cache-control") || "";
-          if (
-            response &&
-            response.status === 200 &&
-            !cacheControl.includes("no-store") &&
-            !cacheControl.includes("private")
-          ) {
+          if (isCacheablePublicResponse(response)) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
           }
@@ -108,7 +136,7 @@ self.addEventListener("fetch", (event) => {
         if (cachedResponse) {
           fetch(event.request)
             .then((networkResponse) => {
-              if (networkResponse && networkResponse.status === 200) {
+              if (isCacheablePublicResponse(networkResponse)) {
                 caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
               }
             })
@@ -117,9 +145,9 @@ self.addEventListener("fetch", (event) => {
         }
 
         return fetch(event.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          if (isCacheablePublicResponse(networkResponse)) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
           }
           return networkResponse;
         });

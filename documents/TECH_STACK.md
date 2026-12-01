@@ -1,7 +1,7 @@
 # TECHNOLOGY STACK AND ENGINEERING DECISIONS
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `TECH-ZKQ-2026-V9.0`
-### Status: ENTERPRISE HARDENED & LOCALLY VERIFIED • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `TECH-ZKQ-2026-V9.1`
+### Status: PHASE 9.1 SECURITY REMEDIATED • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
@@ -36,7 +36,7 @@ The **Zequee** digital platform utilizes a decoupled headless commerce architect
 ## 2. FRONTEND TECHNICAL STACK
 
 ### 2.1 Core Framework & Language
-- **Next.js 14.2.35**: App Router architecture utilizing React Server Components (RSC) for pre-rendering, static site generation (SSG) across 63 pages, and edge routing.
+- **Next.js 16.4.6 (Turbopack + React 18.3.1)**: App Router architecture utilizing React Server Components (RSC), Next.js 16 `src/proxy.ts` security boundary, and typed Route Handlers (`/api/*`). Upgraded from 14.2.35 to eliminate all production Next.js & PostCSS advisories (`npm audit --omit=dev`: **0 advisories**).
 - **React 18.3.1**: Concurrent rendering features, client boundary hydration guards, and portal modals.
 - **TypeScript 5.6.3**: Strict mode enabled (`"strict": true`). Comprehensive interfaces for commerce types, regional markets, cart items, and API schemas.
 
@@ -48,7 +48,7 @@ The **Zequee** digital platform utilizes a decoupled headless commerce architect
 
 ### 2.3 State Management & Data Validation
 - **Zustand 5.0.1**: Lightweight, unopinionated client-side state management powering `useCartStore`, `useWishlistStore`, and `useMarketStore` with local storage persistence and SSR hydration guards.
-- **Zod 3.23.8**: Runtime schema validation for query parameters, request bodies, customer registration inputs, and API responses.
+- **Zod 4.6.7**: Strict runtime schema validation (upgraded from `3.23.8` to resolve `GHSA-mrhx-c7xc-m3w5` memory-exhaustion vulnerability) for query parameters, request bodies, customer registration inputs, and API responses.
 
 ### 2.4 Progressive Web App (PWA)
 - **Web App Manifest (`public/manifest.webmanifest`)**: Standalone display mode, brand theming (`#111111`), custom maskable SVG/PNG icons, and collection shortcuts.
@@ -104,14 +104,14 @@ The **Zequee** digital platform utilizes a decoupled headless commerce architect
 
 | Technology | Installed Version | Proposed / Target | Purpose & Responsibility | Justification & Trade-Offs | Security & Compliance | License | Status |
 | :--- | :---: | :---: | :--- | :--- | :--- | :---: | :---: |
-| **Next.js** | `14.2.35` | `14.2.x` | Storefront framework, SSR, SSG, API routes | Industry-standard React meta-framework; excellent SSG and Edge capability. | Strict server/client boundary | MIT | **VERIFIED** |
+| **Next.js** | `16.4.6` | `16.4.x` | Storefront framework, SSR, SSG, API routes, `proxy.ts` | Eliminates Next.js/PostCSS CVEs (`0` prod audit advisories). | Host/proxy guard + zero prod CVEs | MIT | **VERIFIED** |
 | **React** | `18.3.1` | `18.3.x` | UI component library | Stable concurrent features, robust ecosystem. | Zero known CVEs | MIT | **VERIFIED** |
 | **TypeScript** | `5.6.3` | `5.6.x` | Static typing & interface definitions | Eliminates runtime null pointer errors; enables typed commerce contracts. | Strict compilation mode | Apache-2.0 | **VERIFIED** |
-| **Tailwind CSS** | `3.4.1` | `3.4.x` | Utility-first CSS styling | High development speed; zero unused CSS in production builds. | Content-sanitized purging | MIT | **VERIFIED** |
+| **Tailwind CSS** | `3.4.19` | `3.4.x` | Utility-first CSS styling | High development speed; zero unused CSS in production builds. | Content-sanitized purging | MIT | **VERIFIED** |
 | **Framer Motion**| `11.11.17` | `11.11.x` | Declarative UI animation & drawer physics | Hardware-accelerated transitions; accessible reduced-motion support. | Client-side only | MIT | **VERIFIED** |
-| **Lenis** | `1.0.42` | `1.1.x` | Smooth virtualized scrolling | Cinematic scroll momentum without scroll locking or touch latency. | Safe scroll interpolation | MIT | **VERIFIED** |
+| **Lenis** | `1.3.29` | `1.3.x` | Smooth virtualized scrolling | Cinematic scroll momentum without scroll locking or touch latency. | Safe scroll interpolation | MIT | **VERIFIED** |
 | **Zustand** | `5.0.1` | `5.0.x` | Global client-side state management | Minimal bundle size (<2kB); robust hydration guard pattern. | Memory-only / LocalStorage | MIT | **VERIFIED** |
-| **Zod** | `3.23.8` | `3.23.x` | Schema validation | Eliminates injection vulnerabilities at API boundaries. | Type-safe input parsing | MIT | **VERIFIED** |
+| **Zod** | `4.6.7` | `4.6.x` | Schema validation | Eliminates `GHSA-mrhx-c7xc-m3w5` memory-exhaustion vulnerability. | Type-safe input parsing | MIT | **VERIFIED** |
 | **PostgreSQL** | `16` (PGlite / Supabase) | `16.x` | Authoritative relational data store | ACID transactions, atomic row-level locks, check constraints. | TLS `verify-full`, schema lockdown | PostgreSQL | **VERIFIED** |
 | **Supavisor** | Cloud | `1.x` | Connection pooler for PostgreSQL | Transaction pooling on Port 6543 handles high connection concurrency. | Prepared statement disablement | Apache-2.0 | **VERIFIED** |
 | **pg (node-postgres)** | `8.23.1` | `8.23.x` | Supabase / PostgreSQL TCP driver | Strict TLS `verify-full`, pooled connections (`src/lib/db/pool.ts`), multi-connection concurrency. | `rejectUnauthorized: true` | MIT | **VERIFIED** |

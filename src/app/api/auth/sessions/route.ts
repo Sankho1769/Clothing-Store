@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withApiPipeline, parseBoundedJsonBody } from "@/lib/api/pipeline";
 import { AppApiError } from "@/lib/api/problem";
-import { resolveCustomerFromRequest } from "@/lib/auth/session";
+import {
+  resolveCustomerFromRequest,
+  revokeCustomerSessionById,
+} from "@/lib/auth/session";
 import { dbQuery } from "@/lib/db/pool";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +13,7 @@ export const dynamic = "force-dynamic";
 export const GET = withApiPipeline(
   {
     routeName: "GET /api/auth/sessions",
+    requireCsrf: false,
     privateResponse: true,
     rateLimit: { scope: "auth_sessions_list", maxPerWindow: 30, windowSeconds: 60 },
   },
@@ -78,16 +82,10 @@ export const DELETE = withApiPipeline(
     }
 
     const { sessionId } = await parseBoundedJsonBody(req, revokeOneSchema);
-    const updated = await dbQuery(
-      `UPDATE commerce.customer_session
-       SET revoked_at = NOW()
-       WHERE id = $1 AND customer_id = $2 AND revoked_at IS NULL;`,
-      [sessionId, customer.id],
-      { retryTransient: false }
-    );
+    const revoked = await revokeCustomerSessionById(sessionId, customer.id);
 
     return NextResponse.json(
-      { revoked: updated.rowCount > 0, sessionId },
+      { revoked, sessionId },
       { status: 200 }
     );
   }

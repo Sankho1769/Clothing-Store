@@ -36,11 +36,12 @@ const securityHeaders = [
 
 const nextConfig = {
   reactStrictMode: true,
-  experimental: {
-    serverComponentsExternalPackages: ["pg", "@electric-sql/pglite", "ioredis"],
-  },
+  serverExternalPackages: ["pg", "@electric-sql/pglite", "ioredis"],
   images: {
-    domains: ["images.unsplash.com", "res.cloudinary.com"],
+    remotePatterns: [
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "res.cloudinary.com" },
+    ],
   },
   transpilePackages: ["three"],
   async headers() {

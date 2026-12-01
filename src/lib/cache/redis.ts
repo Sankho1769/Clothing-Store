@@ -1,13 +1,14 @@
 import Redis from "ioredis";
-import { Metrics } from "@/lib/observability/logger";
+import { logStructured, Metrics } from "@/lib/observability/logger";
 
 /**
  * ============================================================================
- * ZEQUEE — REDIS CACHING, RATE LIMITING, STAMPEDE GUARD & DEDUPLICATION
- * - Connects lazily via ioredis when REDIS_URL is configured
- * - Uses non-blocking SCAN for pattern invalidation (10k-user safe)
- * - Adds TTL jitter and in-flight single-flight coalescing to prevent stampedes
- * - Degrades cleanly to PostgreSQL/in-memory safeguards on connection loss
+ * ZEQUEE — REDIS CACHING, RATE LIMITING & STAMPEDE COORDINATION
+ * - Lazy ioredis client with TLS support (rediss://), connectTimeout (2s),
+ *   commandTimeout (1.5s), bounded reconnect retryStrategy, and offline queue disabled
+ * - Separates process-local single-flight coalescing from optional Redis
+ *   distributed regeneration leases and monotonic epoch cache keys
+ * - Never used as authoritative source for inventory or checkout authorization
  * ============================================================================
  */
 
@@ -20,7 +21,9 @@ export function withTtlJitter(baseTtlSeconds: number): number {
 }
 
 /**
- * Single-flight request coalescing per worker instance to prevent cache stampedes.
+ * Process-local single-flight coalescing per Node worker.
+ * Deduplicates concurrent cache misses within one process instance;
+ * cross-replica coordination uses Redis distributed leases when connected.
  */
 export async function coalesceInFlight<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const existing = inFlightCoalesceMap.get(key) as Promise<T> | undefined;
@@ -42,6 +45,8 @@ export interface RedisLike {
   expire(key: string, seconds: number): Promise<number>;
   ping(): Promise<string>;
   scan(cursor: string | number, ...args: (string | number)[]): Promise<[string, string[]]>;
+  quit?: () => Promise<unknown>;
+  disconnect?: () => void;
 }
 
 interface GlobalRedisRegistry {
@@ -65,14 +70,27 @@ export function getRedisClient(): RedisLike | null {
   if (!url) return null;
 
   try {
+    const isTls = url.startsWith("rediss://");
     const client = new Redis(url, {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
-      connectTimeout: 2000,
+      connectTimeout: Number(process.env.REDIS_CONNECT_TIMEOUT_MS || 2000),
+      commandTimeout: Number(process.env.REDIS_COMMAND_TIMEOUT_MS || 1500),
       enableOfflineQueue: false,
+      retryStrategy(times) {
+        if (times > 5) return null;
+        return Math.min(2000, times * 200);
+      },
+      ...(isTls
+        ? {
+            tls: {
+              rejectUnauthorized: process.env.REDIS_TLS_REJECT_UNAUTHORIZED !== "false",
+            },
+          }
+        : {}),
     });
     client.on("error", (err) => {
-      console.warn("[zequee-redis] Connection warning:", err.message);
+      logStructured("warn", "redis_connection_warning", { message: err.message });
     });
     g.__zequeeRedis!.client = client as unknown as RedisLike;
     return g.__zequeeRedis!.client;
@@ -82,11 +100,39 @@ export function getRedisClient(): RedisLike | null {
   }
 }
 
-export async function cacheGetJson<T>(key: string): Promise<T | null> {
+export async function shutdownRedisClient(): Promise<void> {
+  const client = g.__zequeeRedis?.client;
+  if (!client) return;
+  try {
+    if (typeof client.quit === "function") {
+      await client.quit().catch(() => {});
+    } else if (typeof client.disconnect === "function") {
+      client.disconnect();
+    }
+  } finally {
+    g.__zequeeRedis!.client = undefined;
+  }
+}
+
+export async function getCatalogCacheEpoch(): Promise<string> {
+  const redis = getRedisClient();
+  if (!redis) return "1";
+  try {
+    const val = await redis.get("zequee:cat_epoch");
+    if (val) return val;
+    await redis.set("zequee:cat_epoch", "1", "NX");
+    return (await redis.get("zequee:cat_epoch")) || "1";
+  } catch {
+    return "1";
+  }
+}
+
+export async function cacheGetJson<T>(key: string, epochOverride?: string): Promise<T | null> {
   const redis = getRedisClient();
   if (!redis) return null;
   try {
-    const raw = await redis.get(`${CACHE_SCHEMA_VERSION}:${key}`);
+    const epoch = epochOverride ?? (await getCatalogCacheEpoch());
+    const raw = await redis.get(`e${epoch}:${CACHE_SCHEMA_VERSION}:${key}`);
     if (raw) {
       Metrics.incCacheHit();
       return JSON.parse(raw) as T;
@@ -98,14 +144,86 @@ export async function cacheGetJson<T>(key: string): Promise<T | null> {
   }
 }
 
-export async function cacheSetJson(key: string, value: unknown, ttlSeconds: number): Promise<void> {
+/**
+ * Writes JSON to Redis scoped to a captured epoch so invalidations bumped
+ * mid-flight cannot be overwritten by stale database query results.
+ */
+export async function cacheSetJson(
+  key: string,
+  value: unknown,
+  ttlSeconds: number,
+  expectedEpoch?: string
+): Promise<void> {
   const redis = getRedisClient();
   if (!redis) return;
   try {
-    await redis.set(`${CACHE_SCHEMA_VERSION}:${key}`, JSON.stringify(value), "EX", withTtlJitter(ttlSeconds));
+    const currentEpoch = await getCatalogCacheEpoch();
+    if (expectedEpoch && expectedEpoch !== currentEpoch) {
+      return;
+    }
+    const targetEpoch = expectedEpoch ?? currentEpoch;
+    await redis.set(
+      `e${targetEpoch}:${CACHE_SCHEMA_VERSION}:${key}`,
+      JSON.stringify(value),
+      "EX",
+      withTtlJitter(ttlSeconds)
+    );
   } catch {
     // Non-fatal cache write failure
   }
+}
+
+/**
+ * Coordinates cross-replica cache regeneration using a short distributed lease
+ * (`SET ... NX EX`) with brief follower polling before bounded DB fallback.
+ */
+export async function cacheGetOrPopulateDistributed<T>(
+  key: string,
+  ttlSeconds: number,
+  loaderFn: () => Promise<T>
+): Promise<T> {
+  const epochAtStart = await getCatalogCacheEpoch();
+  const initialHit = await cacheGetJson<T>(key, epochAtStart);
+  if (initialHit) return initialHit;
+
+  return coalesceInFlight(`e${epochAtStart}:${key}`, async () => {
+    const localRecheck = await cacheGetJson<T>(key, epochAtStart);
+    if (localRecheck) return localRecheck;
+
+    const redis = getRedisClient();
+    const lockKey = `zequee:regen:e${epochAtStart}:${key}`;
+    let leaseHeld = false;
+
+    if (redis) {
+      try {
+        const res = await redis.set(lockKey, "1", "EX", 5, "NX");
+        leaseHeld = res === "OK";
+
+        if (!leaseHeld) {
+          // Another replica holds regeneration lease; brief wait for populated value
+          for (let attempt = 0; attempt < 3; attempt++) {
+            await new Promise((r) => setTimeout(r, 40));
+            const peerPopulated = await cacheGetJson<T>(key, epochAtStart);
+            if (peerPopulated) return peerPopulated;
+          }
+        }
+      } catch {
+        // Proceed with bounded loader fallback on Redis errors
+      }
+    }
+
+    try {
+      const value = await loaderFn();
+      if (value !== null && value !== undefined) {
+        await cacheSetJson(key, value, ttlSeconds, epochAtStart);
+      }
+      return value;
+    } finally {
+      if (redis && leaseHeld) {
+        await redis.del(lockKey).catch(() => {});
+      }
+    }
+  });
 }
 
 /**
@@ -130,20 +248,24 @@ export async function cacheDeletePrefix(pattern: string): Promise<number> {
   }
 }
 
+/**
+ * Performs immediate O(1) monotonic catalog epoch advancement so in-flight reads
+ * never overwrite fresh invalidations, followed by asynchronous key sweep.
+ */
 export async function invalidateCatalogCache(): Promise<number> {
+  const prevEpoch = await getCatalogCacheEpoch();
+  const redis = getRedisClient();
+  if (redis) {
+    await redis.incr("zequee:cat_epoch").catch(() => {});
+  }
   const [a, b, c] = await Promise.all([
-    cacheDeletePrefix(`${CACHE_SCHEMA_VERSION}:zequee:products:*`),
-    cacheDeletePrefix(`${CACHE_SCHEMA_VERSION}:zequee:product:*`),
-    cacheDeletePrefix(`${CACHE_SCHEMA_VERSION}:zequee:search:*`),
+    cacheDeletePrefix(`e${prevEpoch}:${CACHE_SCHEMA_VERSION}:zequee:products:*`),
+    cacheDeletePrefix(`e${prevEpoch}:${CACHE_SCHEMA_VERSION}:zequee:product:*`),
+    cacheDeletePrefix(`e${prevEpoch}:${CACHE_SCHEMA_VERSION}:zequee:search:*`),
   ]);
   return a + b + c;
 }
 
-/**
- * Redis-backed fast deduplication lock (`SET ... NX EX`).
- * Returns true if lock was acquired; returns true on Redis outage ONLY when
- * caller relies on PostgreSQL idempotency_record as the authoritative guard.
- */
 export async function tryAcquireDeduplicationLock(
   lockKey: string,
   ttlSeconds = 30

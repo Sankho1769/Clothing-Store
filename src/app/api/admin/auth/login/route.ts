@@ -8,6 +8,8 @@ import { generateOpaqueToken, hashToken, isSecureTransport } from "@/lib/auth/se
 import { dbQuery } from "@/lib/db/pool";
 import { getClientIp, hashIdentifier, writeAuditLog } from "@/lib/security/http";
 
+export const dynamic = "force-dynamic";
+
 const adminLoginSchema = z
   .object({
     email: z.string().email().max(120),
@@ -21,13 +23,28 @@ const DUMMY_ARGON2ID_HASH =
 export const POST = withApiPipeline(
   {
     routeName: "POST /api/admin/auth/login",
+    lane: "admin",
     requireCsrf: true,
     privateResponse: true,
     rateLimit: { scope: "admin_login", maxPerWindow: 5, windowSeconds: 60 },
   },
   async (req: NextRequest) => {
-    const { email, password } = await parseBoundedJsonBody(req, adminLoginSchema);
+    const { email, password } = await parseBoundedJsonBody(req, adminLoginSchema, {
+      maxBytes: 8 * 1024,
+    });
     const normalizedEmail = email.toLowerCase().trim();
+
+    // Revoke any prior presented admin session token (session fixation guard)
+    const priorToken =
+      req.cookies.get("__Host-zequee_admin_session")?.value ||
+      req.cookies.get("zequee_admin_session")?.value;
+    if (priorToken) {
+      await dbQuery(
+        `UPDATE commerce.admin_session SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL;`,
+        [hashToken(priorToken)],
+        { retryTransient: false }
+      ).catch(() => {});
+    }
 
     const adminRes = await dbQuery<{
       id: string;
@@ -63,11 +80,12 @@ export const POST = withApiPipeline(
       throw new AppApiError(401, "INVALID_CREDENTIALS", "Invalid credentials");
     }
 
+    // Short-lived AAL1 pre-MFA credential (5m idle / 10m absolute)
     const rawToken = generateOpaqueToken("adms");
     const tokenHash = hashToken(rawToken);
     const sessionId = `asid_${crypto.randomBytes(12).toString("hex")}`;
-    const idleExpires = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    const absExpires = new Date(Date.now() + 8 * 3600 * 1000).toISOString();
+    const idleExpires = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+    const absExpires = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 
     await dbQuery(
       `INSERT INTO commerce.admin_session (
@@ -94,7 +112,8 @@ export const POST = withApiPipeline(
       req,
     }).catch(() => {});
 
-    const cookieName = isSecureTransport(req) ? "__Host-zequee_admin_session" : "zequee_admin_session";
+    const secure = isSecureTransport(req);
+    const cookieName = secure ? "__Host-zequee_admin_session" : "zequee_admin_session";
     const res = NextResponse.json(
       {
         mfaRequired: true,
@@ -108,10 +127,10 @@ export const POST = withApiPipeline(
       name: cookieName,
       value: rawToken,
       httpOnly: true,
-      secure: isSecureTransport(req),
+      secure,
       sameSite: "strict",
       path: "/",
-      maxAge: 8 * 3600,
+      maxAge: 10 * 60,
     });
 
     return res;

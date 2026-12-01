@@ -1,7 +1,7 @@
 # DATABASE DESIGN, DATA DICTIONARY & SECURITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `DB-ZKQ-2026-V9.0`
-### Status: ENTERPRISE HARDENED & LOCALLY VERIFIED • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `DB-ZKQ-2026-V9.1`
+### Status: PHASE 9.1 SECURITY REMEDIATED • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
@@ -217,8 +217,10 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
    - Separates database grants across `zequee_app`, `zequee_catalog_manager`, `zequee_inventory_admin`, `zequee_admin_auth`, `zequee_finance`, and `zequee_worker`, revoking catalogue/stock mutations from `zequee_app`.
    - Enforces `ALTER DEFAULT PRIVILEGES` lockdown for future objects.
 5. **`20261201030000_sessions_outbox_idempotency.sql`** ([file link](../supabase/migrations/20261201030000_sessions_outbox_idempotency.sql)):
-   - Enhances `commerce.customer_session` with server-enforced `idle_expires_at`, `absolute_expires_at`, `last_active_at`, `session_version`, `aal`, `auth_time`, and `device_label`.
-   - Creates `commerce.admin_session` with `aal` (`aal1`/`aal2`) MFA tracking and strict expiry indices.
-   - Upgrades `commerce.idempotency_record` with `actor_id` + `state` (`processing`/`completed`/`failed`) and unique constraint `uq_idempotency_actor_key_scope` preventing cross-actor key collisions.
-   - Provisions durable `commerce.outbox_event` queue (`status`, `attempts`, `max_attempts`, `next_attempt_at`, `locked_until`, `last_error`) with RLS and `zequee_app`/`zequee_worker` grants, plus catalog search indexes.
-   - Repeatable execution across all 5 migrations and 36-product demonstration seed (`16 Women`, `14 Men`, `6 Kids`) verified in local PGlite across Vitest integration suites; live remote Supabase execution pending `.env.local` connection credentials.
+   - Enhances `commerce.customer_session` with `idle_expires_at`, `absolute_expires_at`, `last_active_at`, `session_version`, `aal`, `auth_time`, and `device_label`.
+   - Creates `commerce.admin_session`, upgrades `commerce.idempotency_record` with `actor_id` + `state` + `uq_idempotency_actor_key_scope`, and provisions `commerce.outbox_event`.
+6. **`20261201040000_mfa_replay_recovery_session_epoch.sql`** ([file link](../supabase/migrations/20261201040000_mfa_replay_recovery_session_epoch.sql)):
+   - Adds monotonic `session_epoch` across `commerce.customer` and `commerce.customer_session` for race-safe session revocation.
+   - Adds `last_used_totp_step`, `mfa_failed_attempts`, and `mfa_locked_until` on `commerce.admin_user`, plus `commerce.admin_recovery_code` for single-use HMAC-hashed MFA recovery codes.
+   - Adds cryptographic `lease_token` and `locked_by` fencing columns on `commerce.outbox_event`.
+   - Repeatable execution across all 6 migrations and 36-product seed verified locally in `@electric-sql/pglite` across 12 passing Vitest suites (`68 passed / 1 skipped`); live remote Supabase execution pending `.env.local` connection credentials.

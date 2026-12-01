@@ -16,18 +16,18 @@ export interface SqlExecutor {
 
 export function loadMigrationFiles(migrationsDir?: string): MigrationFile[] {
   const dir = migrationsDir ?? path.resolve(process.cwd(), "supabase/migrations");
-  if (!fs.existsSync(dir)) {
+  if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
     return [];
   }
 
   const files = fs
-    .readdirSync(dir)
+    .readdirSync(/*turbopackIgnore: true*/ dir)
     .filter((f) => f.endsWith(".sql"))
     .sort();
 
   return files.map((filename) => {
-    const fullPath = path.join(dir, filename);
-    const sql = fs.readFileSync(fullPath, "utf8");
+    const fullPath = path.join(/*turbopackIgnore: true*/ dir, filename);
+    const sql = fs.readFileSync(/*turbopackIgnore: true*/ fullPath, "utf8");
     const checksum = crypto.createHash("sha256").update(sql).digest("hex");
     const version = filename.replace(/\.sql$/, "");
     return { version, filename, sql, checksum };

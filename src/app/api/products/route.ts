@@ -26,6 +26,7 @@ const querySchema = z
 export const GET = withApiPipeline(
   {
     routeName: "GET /api/products",
+    lane: "catalog",
     rateLimit: { scope: "products_list", maxPerWindow: 240, windowSeconds: 60 },
   },
   async (req: NextRequest) => {

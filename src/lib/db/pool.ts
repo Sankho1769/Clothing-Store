@@ -163,8 +163,11 @@ const SLOW_QUERY_THRESHOLD_MS = Number(process.env.SLOW_QUERY_THRESHOLD_MS || 25
 export async function dbQuery<T = Record<string, unknown>>(
   sql: string,
   params: unknown[] = [],
-  options: { retryTransient?: boolean } = { retryTransient: true }
+  options: { retryTransient?: boolean; signal?: AbortSignal } = { retryTransient: true }
 ): Promise<{ rows: T[]; rowCount: number }> {
+  if (options.signal?.aborted) {
+    throw new Error("Database query aborted because the client request closed");
+  }
   const mode = getDatabaseMode();
   const start = performance.now();
   Metrics.incDbQuery();
@@ -175,6 +178,9 @@ export async function dbQuery<T = Record<string, unknown>>(
     let lastErr: unknown;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (options.signal?.aborted) {
+        throw new Error("Database query aborted before execution");
+      }
       try {
         const res = await pool.query(sql, params);
         const durationMs = Math.round((performance.now() - start) * 100) / 100;
@@ -187,7 +193,7 @@ export async function dbQuery<T = Record<string, unknown>>(
         return { rows: res.rows as T[], rowCount: res.rowCount ?? res.rows.length };
       } catch (err) {
         lastErr = err;
-        if (attempt < maxAttempts && isTransientError(err)) {
+        if (attempt < maxAttempts && isTransientError(err) && !options.signal?.aborted) {
           await new Promise((r) => setTimeout(r, 75 * attempt));
           continue;
         }

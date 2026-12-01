@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(
   req: NextRequest,
-  context: { params: { slug: string } }
+  context: { params: Promise<{ slug: string }> }
 ) {
   return withApiPipeline(
     {
@@ -16,7 +16,8 @@ export async function GET(
       rateLimit: { scope: "products_detail", maxPerWindow: 240, windowSeconds: 60 },
     },
     async () => {
-      const slug = context.params.slug?.toLowerCase().trim();
+      const { slug: rawSlug } = await context.params;
+      const slug = rawSlug?.toLowerCase().trim();
       if (!slug || slug.length > 100 || !/^[a-z0-9-]+$/.test(slug)) {
         throw new AppApiError(400, "INVALID_PRODUCT_SLUG", "Invalid product identifier");
       }

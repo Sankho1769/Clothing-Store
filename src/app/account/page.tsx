@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { User, Package, MapPin, Heart, LogOut, Loader2 } from "lucide-react";
+import { useWishlistStore } from "@/lib/store/useWishlistStore";
 
 interface AccountCustomer {
   id: string;
@@ -128,6 +129,10 @@ export default function AccountPage() {
     setCustomer(null);
     setOrders([]);
     setAddresses([]);
+    useWishlistStore.getState().clearWishlist();
+    if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: "CLEAR_PRIVATE_CACHES" });
+    }
   };
 
   if (loading) {
