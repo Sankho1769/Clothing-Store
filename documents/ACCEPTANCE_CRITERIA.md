@@ -1,7 +1,7 @@
 # PRODUCT, ENGINEERING & RELEASE ACCEPTANCE CRITERIA
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `AC-ZKQ-2026-V9.1`
-### Status: PHASE 9.1 SECURITY REMEDIATED • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `AC-ZKQ-2026-V9.2`
+### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
@@ -147,9 +147,9 @@ Before any production commercial deployment, Zequee must pass the following rele
 
 - [x] **Gate 1: Functional Completeness** — 14-section homepage, dedicated `/shop`, department portals, PDP galleries, shopping bag, DB-backed `/api/products`, `/api/search`, `/api/auth/*`, `/api/admin/auth/*`, `/api/cart*`, `/api/checkout/orders` operational (Verified by **8/8** customer journeys).
 - [x] **Gate 2: Frontend Visual Freeze** — 7-campaign hero, alternating choreography, and luxury colorway preserved with zero clipping across 19 viewports (Verified by **26/26** Playwright tests and **19/19** header audit).
-- [x] **Gate 3: Unit, Remediation & Local PostgreSQL Integration** — **68 passed / 1 skipped** (live remote Supabase test skipped without credentials) across 13 Vitest suites covering `Next 16.4.6` + `Zod 4.6.7` + `cross-spawn` zero-CVE prod tree, Host/Origin validation, streamed chunked body bounds, `session_epoch` atomic Lua revocation guard, AES-256-GCM + anti-replay TOTP + recovery codes + AAL2 gating, distributed epoch/lease cache protection, 1k/10k SQL `EXPLAIN ANALYZE` plans, fenced outbox leases, CycloneDX SBOM (**419 packages**) & secret scan (`0` findings).
+- [x] **Gate 3: Unit, Remediation & Local PostgreSQL Integration** — **74 passed / 1 skipped** (live remote Supabase test skipped without credentials) across 14 Vitest files (`Vitest 5.1.2`, `Vite 7.3.8`, `Next 16.4.6`, `Zod 4.6.7`, `ESLint 9`), verifying **0 dev & 0 prod CVEs**, Argon2id `c=4` bound, shared-NAT actor-scoped rate limiting (`natip`/`ip`), lease ownership Lua renewal & release, `pg_cancel_backend` + `lock_timeout` + `query_timeout`, windowless catalog SQL (`COUNT(*) OVER()` removed), deterministic outbox `idempotencyKey`, multi-worker `SKIP LOCKED`, CycloneDX SBOM (**664 packages**) & secret scan (`0` findings).
 - [ ] **Gate 4: Remote Supabase & Redis Integration** — Live TLS `verify-full` Supabase execution (`npm run db:verify`, `tests/live-postgres-supabase.test.ts`) and live Docker/cloud Redis runtime verification blocked until credentials/runtime services are configured. (*Status: BLOCKED ON CREDENTIALS / INFRASTRUCTURE*).
-- [x] **Gate 5: Clean Next.js Build** — Next.js **16.4.6 (Turbopack)** production build succeeds cleanly across app routes + `src/proxy.ts` (`npm run build`).
-- [ ] **Gate 6: Live 10,000 User Load Test** — Controlled local 20-worker 10s smoke test verified (**1,597 requests, 159.12 RPS, 694 HTTP 200 + 15 HTTP 409 + 888 rate-limited 429, 0 server 5xx errors, p50 115.61 ms, p95 187.07 ms**); full multi-node distributed 10k k6 run not executed (*Status: SMOKE VERIFIED / 10K NOT TESTED*).
+- [x] **Gate 5: Clean Next.js Build & Lint** — Next.js **16.4.6 (Turbopack)** production build (`npm run build`, 57 static pages) and `npm run lint` (0 errors) succeed cleanly.
+- [ ] **Gate 6: Live 10,000 User Load Test & Separated Local Benchmarks** — Separated single-node PGlite scenarios verified with **0 server 5xx**: Scenario A legitimate shoppers (`815` reqs, **65.96 RPS**, `277` business tx, **0 429s**, p95 `231.16 ms`), Scenario C local capacity (`861` reqs, **105.68 RPS**, **0 429s**, p95 `206.33 ms`), Scenario D failure/recovery (`400`/`403`/`200` ready), Scenario B abuse resistance (`54` HTTP `429` blocks / `30.17%`); multi-node distributed 10k cluster run not executed (*Status: SEPARATED LOCAL VERIFIED / 10K NOT TESTED*).
 - [ ] **Gate 7: Independent Penetration Test** — Third-party application security review covering OWASP ASVS Level 2 controls. (*Status: NOT TESTED*).
 - [ ] **Gate 8: Merchant Gateway Authorization** — Formal business approval and sandbox/production payment provider credentials configured (`ZEQUEE_PAYMENTS_APPROVED=false`). (*Status: UNAPPROVED / SANDBOX BOUNDARY ONLY*).

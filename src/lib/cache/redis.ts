@@ -1,5 +1,25 @@
+import crypto from "crypto";
 import Redis from "ioredis";
 import { logStructured, Metrics } from "@/lib/observability/logger";
+
+const RENEW_LEASE_LUA = `
+  if redis.call("GET", KEYS[1]) == ARGV[1] then
+    return redis.call("EXPIRE", KEYS[1], tonumber(ARGV[2]))
+  else
+    return 0
+  end
+`;
+
+const RELEASE_LEASE_LUA = `
+  if redis.call("GET", KEYS[1]) == ARGV[1] then
+    return redis.call("DEL", KEYS[1])
+  else
+    return 0
+  end
+`;
+
+const MAX_LOCAL_REGEN_FALLBACK = Number(process.env.CACHE_MAX_LOCAL_REGEN || 24);
+let activeFallbackRegens = 0;
 
 /**
  * ============================================================================
@@ -174,13 +194,17 @@ export async function cacheSetJson(
 }
 
 /**
- * Coordinates cross-replica cache regeneration using a short distributed lease
- * (`SET ... NX EX`) with brief follower polling before bounded DB fallback.
+ * Coordinates cross-replica cache regeneration using:
+ * - Unique `leaseToken` ownership (`SET ... NX EX`)
+ * - Periodic Lua ownership-checked lease renewal during slow DB loads
+ * - Atomic Lua ownership-checked release so stale workers NEVER delete a newer owner's lock
+ * - Bounded fallback concurrency when Redis is unavailable
  */
 export async function cacheGetOrPopulateDistributed<T>(
   key: string,
   ttlSeconds: number,
-  loaderFn: () => Promise<T>
+  loaderFn: () => Promise<T>,
+  options: { leaseSeconds?: number } = {}
 ): Promise<T> {
   const epochAtStart = await getCatalogCacheEpoch();
   const initialHit = await cacheGetJson<T>(key, epochAtStart);
@@ -192,26 +216,43 @@ export async function cacheGetOrPopulateDistributed<T>(
 
     const redis = getRedisClient();
     const lockKey = `zequee:regen:e${epochAtStart}:${key}`;
+    const leaseToken = crypto.randomUUID();
+    const leaseSeconds = Math.max(3, options.leaseSeconds ?? 5);
     let leaseHeld = false;
+    let renewTimer: NodeJS.Timeout | undefined;
 
     if (redis) {
       try {
-        const res = await redis.set(lockKey, "1", "EX", 5, "NX");
+        const res = await redis.set(lockKey, leaseToken, "EX", leaseSeconds, "NX");
         leaseHeld = res === "OK";
 
         if (!leaseHeld) {
-          // Another replica holds regeneration lease; brief wait for populated value
           for (let attempt = 0; attempt < 3; attempt++) {
             await new Promise((r) => setTimeout(r, 40));
             const peerPopulated = await cacheGetJson<T>(key, epochAtStart);
             if (peerPopulated) return peerPopulated;
           }
+        } else {
+          const redisWithEval = redis as unknown as {
+            eval?: (script: string, numKeys: number, ...args: (string | number)[]) => Promise<number>;
+          };
+          if (typeof redisWithEval.eval === "function") {
+            renewTimer = setInterval(() => {
+              redisWithEval.eval!(RENEW_LEASE_LUA, 1, lockKey, leaseToken, leaseSeconds).catch(() => {});
+            }, Math.max(1000, Math.floor(leaseSeconds * 450)));
+          }
         }
       } catch {
-        // Proceed with bounded loader fallback on Redis errors
+        // Proceed cleanly with bounded fallback below
       }
     }
 
+    if (activeFallbackRegens >= MAX_LOCAL_REGEN_FALLBACK) {
+      // Shed excessive concurrent regeneration under Redis outage rather than overwhelming DB
+      return loaderFn();
+    }
+
+    activeFallbackRegens++;
     try {
       const value = await loaderFn();
       if (value !== null && value !== undefined) {
@@ -219,8 +260,25 @@ export async function cacheGetOrPopulateDistributed<T>(
       }
       return value;
     } finally {
+      activeFallbackRegens = Math.max(0, activeFallbackRegens - 1);
+      if (renewTimer) clearInterval(renewTimer);
       if (redis && leaseHeld) {
-        await redis.del(lockKey).catch(() => {});
+        try {
+          const redisWithEval = redis as unknown as {
+            eval?: (script: string, numKeys: number, ...args: (string | number)[]) => Promise<number>;
+          };
+          if (typeof redisWithEval.eval === "function") {
+            await redisWithEval.eval(RELEASE_LEASE_LUA, 1, lockKey, leaseToken).catch(() => {});
+          } else {
+            // Ownership check even for minimal mock clients without eval
+            const cur = await redis.get(lockKey);
+            if (cur === leaseToken) {
+              await redis.del(lockKey).catch(() => {});
+            }
+          }
+        } catch {
+          // Safe TTL fallback will clear key cleanly
+        }
       }
     }
   });

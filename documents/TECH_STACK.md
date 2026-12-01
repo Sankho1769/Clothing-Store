@@ -1,14 +1,14 @@
 # TECHNOLOGY STACK AND ENGINEERING DECISIONS
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `TECH-ZKQ-2026-V9.1`
-### Status: PHASE 9.1 SECURITY REMEDIATED • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `TECH-ZKQ-2026-V9.2`
+### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
 
 ## 1. ARCHITECTURAL OVERVIEW
 
-The **Zequee** digital platform utilizes a decoupled headless commerce architecture. The presentation tier is an optimized Next.js 14 App Router storefront, supported by an enterprise PostgreSQL database on **Supabase**, high-performance **Redis** caching, and a modular commerce engine (**Medusa v2**, subject to compatibility verification).
+The **Zequee** digital platform utilizes a single cohesive Next.js + PostgreSQL commerce architecture: a frozen Next.js 16.4.6 App Router storefront with typed Next.js server API routes (`src/app/api/*`), enterprise PostgreSQL 16 (`commerce` schema) on **Supabase**, and optional **Redis** (`ioredis 6.1.0`) caching and rate limiting (with durable PostgreSQL fallback). Competing engines such as Medusa are explicitly excluded.
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
@@ -64,7 +64,7 @@ The **Zequee** digital platform utilizes a decoupled headless commerce architect
 
 ### 3.2 Runtime & Database Drivers
 - **`pg` (`8.23.1`)**: Official PostgreSQL driver connecting via `POSTGRES_POOLER_URL` (runtime, `sslmode=verify-full`) and `POSTGRES_DIRECT_URL` (migrations via `scripts/db-migrate.mjs`).
-- **`ioredis` (`5.x`)**: Optional Redis 7 client (`src/lib/cache/redis.ts`) used when `REDIS_URL` is configured for catalog caching and distributed rate limiting, with PostgreSQL `commerce.rate_limit_bucket` fallback.
+- **`ioredis` (`6.1.0`)**: Optional Redis 7 client (`src/lib/cache/redis.ts`) used when `REDIS_URL` is configured for catalog caching (with ownership-checked lease renewal & atomic Lua release) and distributed rate limiting, with PostgreSQL `commerce.rate_limit_bucket` fallback.
 - **`@electric-sql/pglite` (`0.6.1`)**: Embedded PostgreSQL 16 WASM engine used for integration tests and local development when `POSTGRES_POOLER_URL` is not configured (disabled automatically when `ZEQUEE_REQUIRE_POSTGRES=true`).
 
 ---
@@ -92,11 +92,11 @@ The **Zequee** digital platform utilizes a decoupled headless commerce architect
 ## 5. TESTING & QUALITY ASSURANCE
 
 ### 5.1 Automated Test Engines
-- **Vitest 2.1.9**: Fast unit and PostgreSQL integration test runner. Verified **61 passed / 1 skipped** (live remote Supabase test skipped without `.env`) across 12 test suites.
+- **Vitest 5.1.2 + Vite 7.3.8**: Fast unit and PostgreSQL integration test runner (remediating all 6 prior dev-tree advisories). Verified **74 passed / 1 skipped** (live remote Supabase test skipped without `.env`) across 14 test files.
 - **Playwright 1.50.1**: Multi-browser end-to-end testing across Desktop Chrome and Mobile Chrome. Verified **26 / 26 user journeys passing**.
-- **@electric-sql/pglite**: Official PostgreSQL 16 WASM engine running all 5 SQL migrations, triggers, outbox worker queries, and check constraints inside Node.js.
-- **Security Tooling**: CycloneDX v1.5 SBOM generator (`npm run security:sbom` -> `assets/security/sbom-cyclonedx.json`) and repository secret scanner (`npm run security:secrets`).
-- **k6 (v0.50+)**: Load testing blueprint (`tests/load/k6-10k-user-workload.js`) + controlled local Node smoke load runner (`tests/load/smoke-load-runner.mjs`: **247.17 RPS, 0 server 5xx errors**).
+- **@electric-sql/pglite**: Official PostgreSQL 16 WASM engine running all 6 SQL migrations, triggers, outbox worker queries, and check constraints inside Node.js.
+- **Security Tooling**: ESLint 9 (`npm run lint` with `eslint-config-next@16.4.6`), CycloneDX SBOM generator (`npm run security:sbom` -> `664 packages`), and repository secret scanner (`npm run security:secrets` -> `0` findings).
+- **Load & Resilience Suites**: Separated local Node benchmark suite (`tests/load/scenario-a-legitimate-customers.mjs` **65.96 RPS / 0 429s**, `scenario-b-abuse-resistance.mjs` **54 429s / 0 5xx**, `scenario-c-max-capacity.mjs` **105.68 RPS / 0 429s**, `scenario-d-failure-recovery.mjs`) plus distributed 10k blueprint (`tests/load/k6-10k-user-workload.js`).
 
 ---
 
@@ -115,9 +115,10 @@ The **Zequee** digital platform utilizes a decoupled headless commerce architect
 | **PostgreSQL** | `16` (PGlite / Supabase) | `16.x` | Authoritative relational data store | ACID transactions, atomic row-level locks, check constraints. | TLS `verify-full`, schema lockdown | PostgreSQL | **VERIFIED** |
 | **Supavisor** | Cloud | `1.x` | Connection pooler for PostgreSQL | Transaction pooling on Port 6543 handles high connection concurrency. | Prepared statement disablement | Apache-2.0 | **VERIFIED** |
 | **pg (node-postgres)** | `8.23.1` | `8.23.x` | Supabase / PostgreSQL TCP driver | Strict TLS `verify-full`, pooled connections (`src/lib/db/pool.ts`), multi-connection concurrency. | `rejectUnauthorized: true` | MIT | **VERIFIED** |
-| **ioredis** | `5.x` | `5.x` | Optional Redis client | Distributed caching & rate limiting (`src/lib/cache/redis.ts`) when `REDIS_URL` is configured. | Password / TLS ready | MIT | **INSTALLED / STANDBY** |
+| **ioredis** | `6.1.0` | `6.1.x` | Optional Redis client | Distributed caching & rate limiting (`src/lib/cache/redis.ts`) when `REDIS_URL` is configured. | Password / TLS ready | MIT | **INSTALLED / STANDBY** |
 | **PGlite** | `0.6.1` | `0.6.x` | In-memory / local WASM PostgreSQL 16 engine | Executes real SQL migrations & triggers in Vitest and local dev without Docker dependency. | Isolated sandbox environment | Apache-2.0 | **VERIFIED** |
-| **Vitest** | `2.1.9` | `2.1.x` | Unit & integration test runner | Native ESM execution; **54 passed / 1 live-DB skipped**. | Developer dependency | MIT | **VERIFIED** |
+| **Vitest** | `5.1.2` | `5.1.x` | Unit & integration test runner | Native ESM execution (Vite `7.3.8`, `0` dev CVEs); **74 passed / 1 live-DB skipped**. | Developer dependency | MIT | **VERIFIED** |
+| **ESLint** | `9.39.x` | `9.39.x` | Static code & Next 16 linting | `eslint-config-next@16.4.6` flat config enforcing strict API/lib rules (**0 errors**). | Developer dependency | MIT | **VERIFIED** |
 | **Playwright** | `1.50.1` | `1.50.x` | Browser E2E automation | Cross-browser testing across Desktop Chrome and Pixel 5 mobile (**26 / 26 passed**). | Developer dependency | Apache-2.0 | **VERIFIED** |
 | **Medusa** | Not Installed | Deferred / Replaced | N/A | Codebase inspection verified 0 `@medusajs/*` packages; consolidated onto Next.js + PostgreSQL `commerce`. | N/A | BSL / MIT | **DEFERRED** |
 | **Redis** | Planned (Local Docker) | `7.x` | Caching & distributed mutex locks | Sub-millisecond latency for inventory holds and session tokens. | Password authenticated | BSD-3-Clause | **PLANNED** |

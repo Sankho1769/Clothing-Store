@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { AuthCapacityError } from "@/lib/auth/password";
+import { getPgPoolStats } from "@/lib/db/pool";
 import {
   enforceRateLimit,
   verifyAllowedHost,
@@ -189,6 +190,7 @@ export interface ApiPipelineOptions {
     scope: string;
     maxPerWindow: number;
     windowSeconds: number;
+    preferActorScope?: boolean;
   };
 }
 
@@ -218,15 +220,22 @@ export function withApiPipeline(
     }
 
     const laneLimit = LANE_LIMITS[lane];
+    const poolStats = getPgPoolStats();
+    const poolSaturated =
+      poolStats.waitingCount >= PG_POOL_MAX &&
+      lane !== "checkout" &&
+      lane !== "webhook";
+
     if (
       globalInflightRequests >= GLOBAL_MAX_INFLIGHT ||
-      laneInflightCounters[lane] >= laneLimit
+      laneInflightCounters[lane] >= laneLimit ||
+      poolSaturated
     ) {
       Metrics.incError();
       return problemResponse({
         status: 503,
         title: "Service temporarily overloaded",
-        code: "ADMISSION_LIMIT_EXCEEDED",
+        code: poolSaturated ? "ADMISSION_POOL_BACKPRESSURE" : "ADMISSION_LIMIT_EXCEEDED",
         detail: `Admission lane '${lane}' at safe capacity`,
         correlationId,
         headers: { "Retry-After": "1" },
@@ -263,8 +272,10 @@ export function withApiPipeline(
         );
       }, timeoutMs);
     });
+    // Prevent spurious UnhandledPromiseRejection if execution exits early
+    timeoutPromise.catch(() => {});
 
-    try {
+    const execPromise = (async () => {
       if (options.requireCsrf) {
         const fetchSite = req.headers.get("sec-fetch-site")?.toLowerCase();
         if (fetchSite === "cross-site" || !verifyAllowedOrigin(req)) {
@@ -278,11 +289,19 @@ export function withApiPipeline(
       }
 
       if (options.rateLimit) {
+        const actorCookie = options.rateLimit.preferActorScope
+          ? req.cookies.get("__Host-zequee_session")?.value ||
+            req.cookies.get("zequee_session")?.value ||
+            req.cookies.get("zequee_cart")?.value ||
+            null
+          : null;
+
         const rl = await enforceRateLimit(
           req,
           options.rateLimit.scope,
           options.rateLimit.maxPerWindow,
-          options.rateLimit.windowSeconds
+          options.rateLimit.windowSeconds,
+          { actorKey: actorCookie }
         );
         if (!rl.allowed) {
           Metrics.incRateLimited();
@@ -297,10 +316,12 @@ export function withApiPipeline(
         }
       }
 
-      const response = await Promise.race([
-        handler(req, { correlationId, signal: controller.signal }),
-        timeoutPromise,
-      ]);
+      return handler(req, { correlationId, signal: controller.signal });
+    })();
+    execPromise.catch(() => {});
+
+    try {
+      const response = await Promise.race([execPromise, timeoutPromise]);
 
       response.headers.set("X-Correlation-ID", correlationId);
 
@@ -362,6 +383,11 @@ export function withApiPipeline(
     } finally {
       if (timeoutHandle) clearTimeout(timeoutHandle);
       req.signal?.removeEventListener("abort", onParentAbort);
+      // Wait briefly for aborted DB rollback/socket release before freeing admission permit
+      await Promise.race([
+        execPromise.catch(() => {}),
+        new Promise((r) => setTimeout(r, 250)),
+      ]);
       releasePermits();
     }
   };

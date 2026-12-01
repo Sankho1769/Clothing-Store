@@ -1,7 +1,7 @@
 # DEVELOPMENT ROADMAP & ENGINEERING TASK TRACKER
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `TSK-ZKQ-2026-V9.1`
-### Status: PHASE 9.1 SECURITY REMEDIATED • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `TSK-ZKQ-2026-V9.2`
+### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
@@ -25,7 +25,7 @@
 | **13** | **International Commerce & DDP Taxation** | **PLANNED** | 40% | Dev pricing/tax fixtures (`8% US` flagged as dev fixture); live tax nexus & DHL Express APIs pending. |
 | **14** | **Notifications, Returns & Customer RMA**| **PLANNED** | 25% | Durable outbox delivery contract persisted at checkout; automated Resend dispatch & RMA returns UI pending. |
 | **15** | **Security Hardening & Pipeline Gates**| **VERIFIED (CODE)**| 95% | Centralized `withApiPipeline`, Edge middleware, RFC 9457, `413`/`415`/CSRF/prototype scrubbing, private `no-store` cache headers, locked `search_path`, safe `/api/health`, hardened PWA SW (`zequee-cache-v2`), CycloneDX SBOM & secret scanner (`0` findings); external pentest pending. |
-| **16** | **API Optimization & Load Verification**| **SMOKE VERIFIED**| 80% | Single-query SQL CTE (`5->1` queries, catalog p95 `76.79ms -> 20.96ms`), `?summary=true` (`-76.6%` payload), SQL search (`-77.3%` payload, `-38%` latency), ETag `304`, single-flight coalescing; 20-worker smoke load (**247.17 RPS**, `0` 5xx); distributed 10k cluster pending. |
+| **16** | **API Optimization & Load Verification**| **SEPARATED LOCAL VERIFIED**| 85% | Windowless catalog SQL (`COUNT(*) OVER()` removed), `pg_cancel_backend` + `lock_timeout` + `query_timeout`, shared-NAT actor rate-limit isolation, Argon2id cap `4`; separated Scenario A (**65.96 RPS, 0 429s**), Scenario C (**105.68 RPS, 0 429s**), Scenario D (**400/403/200**), Scenario B (**54 429s, 0 5xx**); distributed 10k cluster pending. |
 | **17** | **Production Cloud Deployment** | **PLANNED** | 20% | Docker compose local stack verified; cloud cluster orchestration pending. |
 | **18** | **Zequee Native Android Application** | **ROADMAP** | 0% | React Native / Expo architecture planned. |
 | **19** | **Zequee Native iOS Application** | **ROADMAP** | 0% | React Native / Expo architecture planned. |
@@ -38,10 +38,10 @@
 ## 2. ACTIVE CRITICAL PATH & SPRINT PRIORITIES
 
 ```
-[Phase 07: Supabase Schema] ──► [Phase 09: Scrypt Auth] ──► [Phase 10: Atomic Inventory]
+[Phase 07: Supabase Schema] ──► [Phase 09: Argon2id Auth] ──► [Phase 10: Atomic Inventory]
           │                                                               │
           ▼                                                               ▼
-[Phase 08: Medusa v2 Sync] ────────────────────────────────► [Phase 11: Stripe Elements Sandbox]
+[Phase 08: Commerce SQL Seed] ────────────────────────────► [Phase 11: Payment Boundary / Outbox]
                                                                           │
                                                                           ▼
                                                              [Phase 16: 10k Concurrency Test]
@@ -171,8 +171,8 @@
   - *Priority*: P0 | *Status*: **PLANNED** | *Reqs*: `FR-CHK-005`.
 
 ### Phase 12: Administrative Dashboard
-- **`TASK-OPS-001`**: Medusa Admin Portal Deployment with Mandatory MFA.
-  - *Priority*: P1 | *Status*: **PLANNED** | *Reqs*: `USR-009`.
+- **`TASK-OPS-001`**: Zequee Admin Auth APIs (`/api/admin/auth/*`, TOTP AAL2) verified; Back-Office UI planned.
+  - *Priority*: P1 | *Status*: **IN PROGRESS** | *Reqs*: `USR-009`.
 - **`TASK-OPS-002`**: Administrative RBAC Permission Boundaries Configuration.
   - *Priority*: P1 | *Status*: **PLANNED** | *Reqs*: `USR-005`–`USR-009`.
 
@@ -223,9 +223,8 @@
 
 ## 4. KNOWN DEFECTS, BLOCKERS & TECHNICAL DEBT
 
-1. **GitHub Remote Push Permission Mismatch (Active Blocker)**:
-   - *Impact*: Remote push to `origin main` returns HTTP 403 due to cached Windows Credential Manager identity (`Sankha1769`) differing from repo owner (`Sankho1769`).
-   - *Resolution*: User must update Windows Credentials with active `Sankho1769` PAT or switch remote to SSH.
-2. **Medusa v2 Container Runtime Provisioning**:
-   - *Impact*: Next.js storefront operates with high-performance typed Next.js API route handlers while Medusa v2 containerized cluster is prepared for production staging.
-   - *Resolution*: Docker Compose stack (`zequee-postgres`, `zequee-redis`, `zequee-minio`) ready for container orchestration.
+1. **Live Cloud Infrastructure & Credentials Pending External Provisioning**:
+   - *Supabase (`npm run db:verify`, `tests/live-postgres-supabase.test.ts`)*: Blocked locally until authorized Supabase `.env.local` credentials (`POSTGRES_DIRECT_URL`, `POSTGRES_POOLER_URL`) are provisioned.
+   - *Redis Cluster Runtime (`REDIS_URL`)*: Docker daemon is inactive locally and `redis-server` is absent; multi-process live Redis failover verified via Lua-capable mocks cleanly, live TCP cluster pending container/cloud runtime.
+   - *Distributed 10,000 Concurrent-User Cluster Benchmark*: Local separated Scenarios A–D verified cleanly against PGlite; multi-node k6 10k cluster run requires remote Supabase + Redis + multi-worker load generators.
+   - *Payment Gateway Boundary (`ZEQUEE_PAYMENTS_APPROVED=false`)*: Unapproved sandbox boundary only until commercial PSP onboarding completes.

@@ -56,7 +56,6 @@ export function buildVerifiedPgPoolConfig(
   }
 
   const hostname = parsed.hostname;
-  const port = parsed.port ? Number(parsed.port) : 5432;
   const isLocal = isLocalDatabaseHost(hostname);
   const sslMode = parsed.searchParams.get("sslmode")?.toLowerCase() ?? null;
   const rejectUnauthParam = parsed.searchParams.get("rejectUnauthorized")?.toLowerCase();
@@ -104,6 +103,8 @@ export function buildVerifiedPgPoolConfig(
   const statementTimeoutMs =
     options.statementTimeoutMs ?? (options.role === "migrator" ? 60000 : 10000);
 
+  const lockTimeoutMs = options.role === "migrator" ? 15000 : 5000;
+
   return {
     connectionString: sanitizedUrl.toString(),
     ssl: sslConfig,
@@ -111,6 +112,8 @@ export function buildVerifiedPgPoolConfig(
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: options.connectionTimeoutMs ?? 5000,
     statement_timeout: statementTimeoutMs,
+    lock_timeout: lockTimeoutMs,
+    query_timeout: statementTimeoutMs + 1500,
     idle_in_transaction_session_timeout: 15000,
     application_name: `zequee_${options.role ?? "runtime"}`,
   };

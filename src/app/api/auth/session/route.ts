@@ -7,8 +7,14 @@ export const dynamic = "force-dynamic";
 export const GET = withApiPipeline(
   {
     routeName: "GET /api/auth/session",
+    lane: "auth",
     privateResponse: true,
-    rateLimit: { scope: "auth_session", maxPerWindow: 120, windowSeconds: 60 },
+    rateLimit: {
+      scope: "auth_session",
+      maxPerWindow: 120,
+      windowSeconds: 60,
+      preferActorScope: true,
+    },
   },
   async (req: NextRequest) => {
     const customer = await resolveCustomerFromRequest(req);

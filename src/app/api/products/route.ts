@@ -27,7 +27,12 @@ export const GET = withApiPipeline(
   {
     routeName: "GET /api/products",
     lane: "catalog",
-    rateLimit: { scope: "products_list", maxPerWindow: 240, windowSeconds: 60 },
+    rateLimit: {
+      scope: "products_list",
+      maxPerWindow: 240,
+      windowSeconds: 60,
+      preferActorScope: true,
+    },
   },
   async (req: NextRequest) => {
     const { searchParams } = new URL(req.url);

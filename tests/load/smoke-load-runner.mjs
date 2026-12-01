@@ -2,10 +2,14 @@ import { performance } from "perf_hooks";
 
 /**
  * ============================================================================
- * ZEQUEE — CONTROLLED LOCAL SMOKE LOAD TEST (20 CONCURRENT WORKERS, 10s)
+ * ZEQUEE — LEGACY MIXED SMOKE RUNNER (20 ZERO-THINK-TIME LOOPBACK WORKERS, 10s)
  * Exercises real database-backed API endpoints (/api/products, /api/search,
  * /api/auth/session, /api/cart/items, /api/checkout/orders).
- * NOTE: Does NOT represent a 10,000-user distributed production benchmark.
+ * NOTE: Under NODE_ENV=production with TRUSTED_PROXY_COUNT=0, untrusted
+ * x-forwarded-for headers collapse onto 127.0.0.1 and intentionally trigger HTTP 429
+ * abuse protection. Use separated scenarios (scenario-a through scenario-d) for
+ * accurate traffic, abuse-resistance, capacity, and recovery measurement.
+ * Does NOT represent a 10,000-user distributed production benchmark.
  * ============================================================================
  */
 

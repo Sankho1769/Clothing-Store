@@ -13,7 +13,13 @@ export async function GET(
   return withApiPipeline(
     {
       routeName: "GET /api/products/[slug]",
-      rateLimit: { scope: "products_detail", maxPerWindow: 240, windowSeconds: 60 },
+      lane: "catalog",
+      rateLimit: {
+        scope: "products_detail",
+        maxPerWindow: 240,
+        windowSeconds: 60,
+        preferActorScope: true,
+      },
     },
     async () => {
       const { slug: rawSlug } = await context.params;

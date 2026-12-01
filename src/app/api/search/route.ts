@@ -13,6 +13,7 @@ export const GET = withApiPipeline(
       scope: "catalogue_search",
       maxPerWindow: Number(process.env.RATE_LIMIT_SEARCH_PER_MINUTE || 90),
       windowSeconds: 60,
+      preferActorScope: true,
     },
   },
   async (req: NextRequest) => {

@@ -25,6 +25,8 @@ export interface OutboxBatchResult {
 export interface ClaimedOutboxEvent {
   id: string;
   eventType: string;
+  aggregateId: string;
+  idempotencyKey: string;
   payload: Record<string, unknown>;
   leaseToken: string;
 }
@@ -64,12 +66,13 @@ export async function processOutboxBatch(
   const claimedRows = await withTransaction(async (tx) => {
     const res = await tx.query<{
       id: string;
+      aggregate_id: string;
       event_type: string;
       payload: Record<string, unknown>;
       attempts: number;
       max_attempts: number;
     }>(
-      `SELECT id, event_type, payload, attempts, max_attempts
+      `SELECT id, aggregate_id, event_type, payload, attempts, max_attempts
        FROM commerce.outbox_event
        WHERE status IN ('pending', 'processing')
          AND next_attempt_at <= NOW()
@@ -106,7 +109,9 @@ export async function processOutboxBatch(
       if (options.dispatchFn) {
         await options.dispatchFn({
           id: evt.id,
+          aggregateId: evt.aggregate_id,
           eventType: evt.event_type,
+          idempotencyKey: `outbox:${evt.id}:${evt.event_type}`,
           payload: evt.payload,
           leaseToken: claimLeaseToken,
         });
@@ -226,13 +231,17 @@ export interface ManagedOutboxWorker {
  */
 export function startOutboxWorker(
   options: {
+    workerId?: string;
     pollIntervalMs?: number;
     batchSize?: number;
+    shutdownOnStop?: boolean;
     dispatchFn?: (event: ClaimedOutboxEvent) => Promise<void>;
   } = {}
 ): ManagedOutboxWorker {
-  const workerId = `worker_${process.pid}_${crypto.randomBytes(4).toString("hex")}`;
-  const pollIntervalMs = Math.max(250, options.pollIntervalMs ?? 2000);
+  const workerId =
+    options.workerId ?? `worker_${process.pid}_${crypto.randomBytes(4).toString("hex")}`;
+  const pollIntervalMs = Math.max(30, options.pollIntervalMs ?? 2000);
+  const shutdownOnStop = options.shutdownOnStop !== false;
   let stopped = false;
   let runningCycle: Promise<void> | null = null;
   let timer: NodeJS.Timeout | undefined;
@@ -278,8 +287,10 @@ export function startOutboxWorker(
       if (runningCycle) {
         await runningCycle.catch(() => {});
       }
-      await shutdownRedisClient().catch(() => {});
-      await shutdownDatabasePools().catch(() => {});
+      if (shutdownOnStop) {
+        await shutdownRedisClient().catch(() => {});
+        await shutdownDatabasePools().catch(() => {});
+      }
     },
   };
 }

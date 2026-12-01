@@ -31,9 +31,15 @@ class InsufficientInventoryError extends Error {
 export const POST = withApiPipeline(
   {
     routeName: "POST /api/checkout/reserve",
+    lane: "checkout",
     requireCsrf: true,
     privateResponse: true,
-    rateLimit: { scope: "checkout_reserve", maxPerWindow: 20, windowSeconds: 60 },
+    rateLimit: {
+      scope: "checkout_reserve",
+      maxPerWindow: 20,
+      windowSeconds: 60,
+      preferActorScope: true,
+    },
   },
   async (req: NextRequest) => {
       const body = await parseBoundedJsonBody(req, reserveSchema, {
@@ -113,9 +119,15 @@ export const POST = withApiPipeline(
 export const DELETE = withApiPipeline(
   {
     routeName: "DELETE /api/checkout/reserve",
+    lane: "checkout",
     requireCsrf: true,
     privateResponse: true,
-    rateLimit: { scope: "checkout_reserve_release", maxPerWindow: 30, windowSeconds: 60 },
+    rateLimit: {
+      scope: "checkout_reserve_release",
+      maxPerWindow: 30,
+      windowSeconds: 60,
+      preferActorScope: true,
+    },
   },
   async (req: NextRequest) => {
       const meta = await getOrCreateActiveCart(req, { createIfMissing: false });

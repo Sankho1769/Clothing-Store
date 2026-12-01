@@ -1,7 +1,7 @@
 # API REFERENCE & INTEGRATION CONTRACT SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `API-ZKQ-2026-V9.1`
-### Status: PHASE 9.1 SECURITY REMEDIATED • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `API-ZKQ-2026-V9.2`
+### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
@@ -9,10 +9,10 @@
 ## 1. API STANDARDS & INTEGRATION CONVENTIONS
 
 ### 1.1 Architectural Scope & Hardened Pipeline
-All Zequee Next.js App Router API routes run through `src/lib/api/pipeline.ts` (`withApiPipeline`) and `src/middleware.ts`:
-1. **Storefront & Catalogue APIs (`/api/health`, `/api/health/ready`, `/api/openapi.json`, `/api/products`, `/api/products/[slug]`, `/api/search`)**: Single-query SQL CTE + `json_agg` repository (`src/lib/commerce/product-repository.ts`), `?summary=true` compact DTO, `ETag`/`304 Not Modified`, single-flight stampede coalescing, and optional Redis acceleration.
-2. **Identity, Sessions & Admin MFA APIs (`/api/auth/*`, `/api/admin/auth/*`, `/api/account`)**: Argon2id hashing + legacy rehash-on-login, `__Host-zequee_session` (HTTPS), idle/absolute timeouts, device session management (`/api/auth/sessions`, `/api/auth/logout-all`), race-safe Redis revocation markers, and two-step admin TOTP MFA elevation (`AAL1 -> AAL2`).
-3. **Cart, Wishlist, Checkout & Outbox Boundary (`/api/cart*`, `/api/wishlist`, `/api/checkout/*`, `/api/payments/intent`, `/api/webhooks/payment`)**: Persistent guest/customer carts, server-authoritative pricing, actor-scoped idempotency, atomic row-locked inventory reservation/commit, durable `commerce.outbox_event` persistence, and signed HMAC webhook processing.
+All Zequee Next.js App Router API routes run through `src/lib/api/pipeline.ts` (`withApiPipeline`) and `src/proxy.ts` (`TRUSTED_PROXY_COUNT`-enforced Edge boundary):
+1. **Storefront & Catalogue APIs (`/api/health`, `/api/health/ready`, `/api/openapi.json`, `/api/products`, `/api/products/[slug]`, `/api/search`)**: Windowless single-query SQL CTE + `json_agg` repository (`src/lib/commerce/product-repository.ts`, eliminating `COUNT(*) OVER()`), `?summary=true` compact DTO, `ETag`/`304 Not Modified`, single-flight stampede coalescing with ownership-checked Redis lease renewal/Lua release, and shared-NAT actor-scoped rate limiting.
+2. **Identity, Sessions & Admin MFA APIs (`/api/auth/*`, `/api/admin/auth/*`, `/api/account`)**: Argon2id hashing (`MAX_CONCURRENT_HASHES=4`) + legacy rehash-on-login, `__Host-zequee_session` (HTTPS), idle/absolute timeouts, device session management (`/api/auth/sessions`, `/api/auth/logout-all`), race-safe Redis revocation markers, and two-step admin TOTP MFA elevation (`AAL1 -> AAL2`).
+3. **Cart, Wishlist, Checkout & Outbox Boundary (`/api/cart*`, `/api/wishlist`, `/api/checkout/*`, `/api/payments/intent`, `/api/webhooks/payment`)**: Persistent guest/customer carts, server-authoritative pricing, actor-scoped idempotency, atomic row-locked inventory reservation/commit with pool backpressure isolation, durable `commerce.outbox_event` persistence with deterministic external `idempotencyKey`, and signed HMAC webhook processing.
 
 ### 1.2 Common HTTP Headers & Safety Contracts
 - `Content-Type: application/json` (strictly enforced on JSON write endpoints; rejects unsupported media types with HTTP `415`)

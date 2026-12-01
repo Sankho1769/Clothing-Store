@@ -1,7 +1,7 @@
 # DATABASE DESIGN, DATA DICTIONARY & SECURITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `DB-ZKQ-2026-V9.1`
-### Status: PHASE 9.1 SECURITY REMEDIATED • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `DB-ZKQ-2026-V9.2`
+### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
@@ -223,4 +223,4 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
    - Adds monotonic `session_epoch` across `commerce.customer` and `commerce.customer_session` for race-safe session revocation.
    - Adds `last_used_totp_step`, `mfa_failed_attempts`, and `mfa_locked_until` on `commerce.admin_user`, plus `commerce.admin_recovery_code` for single-use HMAC-hashed MFA recovery codes.
    - Adds cryptographic `lease_token` and `locked_by` fencing columns on `commerce.outbox_event`.
-   - Repeatable execution across all 6 migrations and 36-product seed verified locally in `@electric-sql/pglite` across 12 passing Vitest suites (`68 passed / 1 skipped`); live remote Supabase execution pending `.env.local` connection credentials.
+   - Repeatable execution across all 6 migrations and 36-product seed verified locally in `@electric-sql/pglite` across 13 passing Vitest suites + 1 skipped live-Supabase test (`74 passed / 1 skipped`), enforcing `lock_timeout` (`5000ms` runtime / `15000ms` migrator), `query_timeout`, `pg_cancel_backend` abort cancellation, and windowless `ProductRepository` listing without `WindowAgg`; live remote Supabase execution pending `.env.local` connection credentials.

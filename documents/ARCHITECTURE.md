@@ -1,7 +1,7 @@
 # SYSTEM ARCHITECTURE, SECURITY & SCALABILITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `ARCH-ZKQ-2026-V9.1`
-### Status: PHASE 9.1 SECURITY REMEDIATED • OFFICIAL SYSTEM: ZEQUEE
+### Document ID: `ARCH-ZKQ-2026-V9.2`
+### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-01
 
 ---
@@ -246,7 +246,7 @@ To support **10,000 concurrent active users** during peak flash collections:
 ### ADR-003: Node.js OWASP Argon2id for Password Hashing
 - **Status**: **ACCEPTED & VERIFIED**
 - **Context**: Need memory-hard OWASP ASVS password hashing without third-party native binding build fragility.
-- **Decision**: Implement native Node `crypto.argon2` (`argon2id`, 19 MiB, `t=2`, `p=1`) guarded by bounded concurrency semaphore (`AUTH_MAX_CONCURRENT_HASHES=8`), with transparent rehash-on-login from legacy `scrypt` hashes.
+- **Decision**: Implement native Node `crypto.argon2` (`argon2id`, 19 MiB, `t=2`, `p=1`) guarded by bounded concurrency semaphore (`AUTH_MAX_CONCURRENT_HASHES=4`, matching Node's 4-thread libuv pool at ~38.7 ops/s and +75.4 MB peak delta with 2x lower tail latency than concurrency 8), with transparent rehash-on-login from legacy `scrypt` hashes.
 - **Trade-off**: Bounded hashing semaphore prevents CPU/memory DoS during credential-stuffing surges, returning clean `503 Retry-After: 2` when saturated.
 
 ### ADR-004: Supavisor Transaction Pooling on Port 6543

@@ -26,9 +26,15 @@ const updateQtySchema = z
 export const POST = withApiPipeline(
   {
     routeName: "POST /api/cart/items",
+    lane: "cart",
     requireCsrf: true,
     privateResponse: true,
-    rateLimit: { scope: "cart_items_write", maxPerWindow: 60, windowSeconds: 60 },
+    rateLimit: {
+      scope: "cart_items_write",
+      maxPerWindow: 60,
+      windowSeconds: 60,
+      preferActorScope: true,
+    },
   },
   async (req: NextRequest) => {
       const { productId, variantId, quantity } = await parseBoundedJsonBody(req, addItemSchema, {
@@ -101,9 +107,15 @@ export const POST = withApiPipeline(
 export const PATCH = withApiPipeline(
   {
     routeName: "PATCH /api/cart/items",
+    lane: "cart",
     requireCsrf: true,
     privateResponse: true,
-    rateLimit: { scope: "cart_items_write", maxPerWindow: 60, windowSeconds: 60 },
+    rateLimit: {
+      scope: "cart_items_write",
+      maxPerWindow: 60,
+      windowSeconds: 60,
+      preferActorScope: true,
+    },
   },
   async (req: NextRequest) => {
       const { variantId, quantity } = await parseBoundedJsonBody(req, updateQtySchema, {
@@ -153,9 +165,15 @@ export const PATCH = withApiPipeline(
 export const DELETE = withApiPipeline(
   {
     routeName: "DELETE /api/cart/items",
+    lane: "cart",
     requireCsrf: true,
     privateResponse: true,
-    rateLimit: { scope: "cart_items_write", maxPerWindow: 60, windowSeconds: 60 },
+    rateLimit: {
+      scope: "cart_items_write",
+      maxPerWindow: 60,
+      windowSeconds: 60,
+      preferActorScope: true,
+    },
   },
   async (req: NextRequest) => {
       const { searchParams } = new URL(req.url);

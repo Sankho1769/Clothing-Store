@@ -41,6 +41,7 @@ export const POST = withApiPipeline(
       scope: "checkout_orders",
       maxPerWindow: Math.max(Number(process.env.RATE_LIMIT_CHECKOUT_PER_MINUTE || 5), 15),
       windowSeconds: 60,
+      preferActorScope: true,
     },
   },
   async (req: NextRequest) => {

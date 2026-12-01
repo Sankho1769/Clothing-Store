@@ -157,8 +157,92 @@ async function getPgliteInstance(): Promise<import("@electric-sql/pglite").PGlit
 
 const SLOW_QUERY_THRESHOLD_MS = Number(process.env.SLOW_QUERY_THRESHOLD_MS || 250);
 
+export function getPgPoolStats() {
+  const mode = getDatabaseMode();
+  if (mode === "postgres" && registry.pgPool) {
+    return {
+      mode,
+      totalCount: registry.pgPool.totalCount,
+      idleCount: registry.pgPool.idleCount,
+      waitingCount: registry.pgPool.waitingCount,
+    };
+  }
+  return { mode, totalCount: 1, idleCount: 1, waitingCount: 0 };
+}
+
+async function connectWithSignal(pool: Pool, signal?: AbortSignal): Promise<PoolClient> {
+  if (signal?.aborted) {
+    throw new Error("Database connection acquisition aborted");
+  }
+  if (!signal) {
+    return pool.connect();
+  }
+
+  return new Promise<PoolClient>((resolve, reject) => {
+    let settled = false;
+    const onAbort = () => {
+      if (!settled) {
+        settled = true;
+        reject(new Error("Database connection acquisition aborted"));
+      }
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+
+    pool.connect().then(
+      (client) => {
+        signal.removeEventListener("abort", onAbort);
+        if (settled) {
+          // Connection arrived after request aborted; release immediately without leaking
+          client.release();
+          return;
+        }
+        settled = true;
+        resolve(client);
+      },
+      (err) => {
+        signal.removeEventListener("abort", onAbort);
+        if (!settled) {
+          settled = true;
+          reject(err);
+        }
+      }
+    );
+  });
+}
+
+function attachPgBackendCancel(
+  pool: Pool,
+  client: PoolClient,
+  signal?: AbortSignal
+): { detach: () => void; wasCanceled: () => boolean } {
+  let canceled = false;
+  if (!signal) {
+    return { detach: () => {}, wasCanceled: () => false };
+  }
+
+  const pid = (client as unknown as { processID?: number }).processID;
+  const onAbort = () => {
+    canceled = true;
+    if (pid) {
+      pool.query("SELECT pg_cancel_backend($1);", [pid]).catch(() => {});
+    }
+  };
+
+  if (signal.aborted) {
+    onAbort();
+  } else {
+    signal.addEventListener("abort", onAbort, { once: true });
+  }
+
+  return {
+    detach: () => signal.removeEventListener("abort", onAbort),
+    wasCanceled: () => canceled,
+  };
+}
+
 /**
- * Executes a single parameterized SQL query with transient retry recovery for read-safe operations.
+ * Executes a single parameterized SQL query with transient retry recovery and real
+ * PostgreSQL backend cancellation via `pg_cancel_backend` when `signal` aborts.
  */
 export async function dbQuery<T = Record<string, unknown>>(
   sql: string,
@@ -181,8 +265,32 @@ export async function dbQuery<T = Record<string, unknown>>(
       if (options.signal?.aborted) {
         throw new Error("Database query aborted before execution");
       }
+      if (!options.signal) {
+        try {
+          const res = await pool.query(sql, params);
+          const durationMs = Math.round((performance.now() - start) * 100) / 100;
+          if (durationMs > SLOW_QUERY_THRESHOLD_MS) {
+            logStructured("warn", "db.slow_query", {
+              durationMs,
+              statement: sql.slice(0, 120).replace(/\s+/g, " "),
+            });
+          }
+          return { rows: res.rows as T[], rowCount: res.rowCount ?? res.rows.length };
+        } catch (err) {
+          lastErr = err;
+          if (attempt < maxAttempts && isTransientError(err)) {
+            await new Promise((r) => setTimeout(r, 75 * attempt));
+            continue;
+          }
+          throw err;
+        }
+      }
+
+      const client = await connectWithSignal(pool, options.signal);
+      const cancelHook = attachPgBackendCancel(pool, client, options.signal);
+      let destroySocket = false;
       try {
-        const res = await pool.query(sql, params);
+        const res = await client.query(sql, params);
         const durationMs = Math.round((performance.now() - start) * 100) / 100;
         if (durationMs > SLOW_QUERY_THRESHOLD_MS) {
           logStructured("warn", "db.slow_query", {
@@ -193,17 +301,24 @@ export async function dbQuery<T = Record<string, unknown>>(
         return { rows: res.rows as T[], rowCount: res.rowCount ?? res.rows.length };
       } catch (err) {
         lastErr = err;
-        if (attempt < maxAttempts && isTransientError(err) && !options.signal?.aborted) {
+        destroySocket = cancelHook.wasCanceled();
+        if (attempt < maxAttempts && isTransientError(err) && !options.signal.aborted) {
           await new Promise((r) => setTimeout(r, 75 * attempt));
           continue;
         }
         throw err;
+      } finally {
+        cancelHook.detach();
+        client.release(destroySocket || cancelHook.wasCanceled());
       }
     }
     throw lastErr;
   }
 
   const db = await getPgliteInstance();
+  if (options.signal?.aborted) {
+    throw new Error("Database query aborted before local execution");
+  }
   const res = await db.query<T>(sql, params);
   const durationMs = Math.round((performance.now() - start) * 100) / 100;
   if (durationMs > SLOW_QUERY_THRESHOLD_MS) {
@@ -216,31 +331,48 @@ export async function dbQuery<T = Record<string, unknown>>(
 }
 
 /**
- * Runs a strict ACID PostgreSQL transaction (`BEGIN` / `COMMIT` / `ROLLBACK`).
+ * Runs a strict ACID PostgreSQL transaction (`BEGIN` / `COMMIT` / `ROLLBACK`)
+ * with statement/backend cancellation and safe socket disposal on abort.
  */
-export async function withTransaction<T>(fn: (tx: TxClient) => Promise<T>): Promise<T> {
+export async function withTransaction<T>(
+  fn: (tx: TxClient) => Promise<T>,
+  options: { signal?: AbortSignal } = {}
+): Promise<T> {
+  if (options.signal?.aborted) {
+    throw new Error("Transaction aborted before acquisition");
+  }
   const mode = getDatabaseMode();
 
   if (mode === "postgres") {
     const pool = getPgPool();
-    const client: PoolClient = await pool.connect();
+    const client: PoolClient = await connectWithSignal(pool, options.signal);
+    const cancelHook = attachPgBackendCancel(pool, client, options.signal);
+    let txErr = false;
     try {
       await client.query("BEGIN");
       const tx: TxClient = {
         async query<R = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+          if (options.signal?.aborted) {
+            throw new Error("Transaction aborted mid-flight");
+          }
           Metrics.incDbQuery();
           const res = await client.query(sql, params);
           return { rows: res.rows as R[], rowCount: res.rowCount ?? res.rows.length };
         },
       };
       const result = await fn(tx);
+      if (options.signal?.aborted) {
+        throw new Error("Transaction aborted before commit");
+      }
       await client.query("COMMIT");
       return result;
     } catch (err) {
+      txErr = true;
       await client.query("ROLLBACK").catch(() => {});
       throw err;
     } finally {
-      client.release();
+      cancelHook.detach();
+      client.release(txErr && cancelHook.wasCanceled());
     }
   }
 
@@ -248,12 +380,19 @@ export async function withTransaction<T>(fn: (tx: TxClient) => Promise<T>): Prom
   return db.transaction(async (pgTx) => {
     const tx: TxClient = {
       async query<R = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+        if (options.signal?.aborted) {
+          throw new Error("Transaction aborted mid-flight");
+        }
         Metrics.incDbQuery();
         const res = await pgTx.query<R>(sql, params);
         return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
       },
     };
-    return fn(tx);
+    const out = await fn(tx);
+    if (options.signal?.aborted) {
+      throw new Error("Transaction aborted before commit");
+    }
+    return out;
   });
 }
 

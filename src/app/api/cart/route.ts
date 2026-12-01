@@ -22,9 +22,10 @@ const patchCartSchema = z
 export const GET = withApiPipeline(
   {
     routeName: "GET /api/cart",
+    lane: "cart",
     requireCsrf: false,
     privateResponse: true,
-    rateLimit: { scope: "cart_read", maxPerWindow: 120, windowSeconds: 60 },
+    rateLimit: { scope: "cart_read", maxPerWindow: 120, windowSeconds: 60, preferActorScope: true },
   },
   async (req: NextRequest) => {
       const meta = await getOrCreateActiveCart(req, { createIfMissing: true });
@@ -43,9 +44,10 @@ export const GET = withApiPipeline(
 export const PATCH = withApiPipeline(
   {
     routeName: "PATCH /api/cart",
+    lane: "cart",
     requireCsrf: true,
     privateResponse: true,
-    rateLimit: { scope: "cart_write", maxPerWindow: 60, windowSeconds: 60 },
+    rateLimit: { scope: "cart_write", maxPerWindow: 60, windowSeconds: 60, preferActorScope: true },
   },
   async (req: NextRequest) => {
       const data = await parseBoundedJsonBody(req, patchCartSchema, { maxBytes: 8 * 1024 });

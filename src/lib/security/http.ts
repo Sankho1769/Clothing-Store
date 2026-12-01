@@ -163,53 +163,77 @@ const RATE_LIMIT_LUA = `
   return c
 `;
 
+/**
+ * Enforces sliding-window rate limiting backed by atomic Redis INCR+EXPIRE Lua
+ * with PostgreSQL fallback. Supports optional actor-scoped keys (e.g. session or
+ * cart token) paired with an upper IP ceiling so shared-NAT legitimate users do
+ * not collide while single-IP floods stay bounded.
+ */
 export async function enforceRateLimit(
   req: NextRequest,
   scope: string,
   maxAttempts: number,
-  windowSeconds: number
-): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  windowSeconds: number,
+  options: { actorKey?: string | null; sharedNatIpMultiplier?: number } = {}
+): Promise<{ allowed: boolean; retryAfterSeconds: number; reason?: string }> {
   const ip = getClientIp(req);
-  const bucketKey = `rl:${scope}:${hashIdentifier(ip).slice(0, 24)}`;
+  const ipHash = hashIdentifier(ip).slice(0, 24);
+  const actorHash = options.actorKey ? hashIdentifier(options.actorKey).slice(0, 24) : null;
+  const actorBucketKey = actorHash ? `rl:${scope}:actor:${actorHash}` : null;
+  const ipKey = actorBucketKey
+    ? `rl:${scope}:natip:${ipHash}`
+    : `rl:${scope}:ip:${ipHash}`;
+  const ipCap = actorBucketKey
+    ? maxAttempts * Math.max(2, options.sharedNatIpMultiplier ?? 10)
+    : maxAttempts;
 
-  const redis = getRedisClient();
-  if (redis) {
-    try {
-      const redisWithEval = redis as unknown as {
-        eval?: (script: string, numKeys: number, ...args: (string | number)[]) => Promise<number>;
-      };
-      let count: number;
-      if (typeof redisWithEval.eval === "function") {
-        count = Number(await redisWithEval.eval(RATE_LIMIT_LUA, 1, bucketKey, windowSeconds));
-      } else {
-        count = await redis.incr(bucketKey);
-        if (count === 1) {
-          await redis.expire(bucketKey, windowSeconds);
+  const checkBucket = async (key: string, limit: number): Promise<boolean> => {
+    const redis = getRedisClient();
+    if (redis) {
+      try {
+        const redisWithEval = redis as unknown as {
+          eval?: (script: string, numKeys: number, ...args: (string | number)[]) => Promise<number>;
+        };
+        let count: number;
+        if (typeof redisWithEval.eval === "function") {
+          count = Number(await redisWithEval.eval(RATE_LIMIT_LUA, 1, key, windowSeconds));
+        } else {
+          count = await redis.incr(key);
+          if (count === 1) {
+            await redis.expire(key, windowSeconds);
+          }
         }
+        return count <= limit;
+      } catch {
+        // Fall through to PostgreSQL bucket
       }
-      return {
-        allowed: count <= maxAttempts,
-        retryAfterSeconds: count > maxAttempts ? windowSeconds : 0,
-      };
+    }
+
+    try {
+      const res = await dbQuery<{ check_rate_limit: boolean }>(
+        `SELECT commerce.check_rate_limit($1, $2, $3) AS check_rate_limit;`,
+        [key, limit, windowSeconds],
+        { retryTransient: false, signal: req.signal }
+      );
+      return res.rows[0]?.check_rate_limit ?? true;
     } catch {
-      // Fall through to PostgreSQL bucket
+      return true;
+    }
+  };
+
+  if (actorBucketKey) {
+    const actorOk = await checkBucket(actorBucketKey, maxAttempts);
+    if (!actorOk) {
+      return { allowed: false, retryAfterSeconds: windowSeconds, reason: `actor:${scope}` };
     }
   }
 
-  try {
-    const res = await dbQuery<{ check_rate_limit: boolean }>(
-      `SELECT commerce.check_rate_limit($1, $2, $3) AS check_rate_limit;`,
-      [bucketKey, maxAttempts, windowSeconds],
-      { retryTransient: false, signal: req.signal }
-    );
-    const allowed = res.rows[0]?.check_rate_limit ?? true;
-    return {
-      allowed,
-      retryAfterSeconds: allowed ? 0 : windowSeconds,
-    };
-  } catch {
-    return { allowed: true, retryAfterSeconds: 0 };
+  const ipOk = await checkBucket(ipKey, ipCap);
+  if (!ipOk) {
+    return { allowed: false, retryAfterSeconds: windowSeconds, reason: `ip:${scope}` };
   }
+
+  return { allowed: true, retryAfterSeconds: 0 };
 }
 
 export function rateLimitedResponse(retryAfterSeconds: number): NextResponse {

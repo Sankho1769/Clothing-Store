@@ -16,9 +16,15 @@ const wishlistSchema = z
 export const GET = withApiPipeline(
   {
     routeName: "GET /api/wishlist",
+    lane: "cart",
     requireCsrf: false,
     privateResponse: true,
-    rateLimit: { scope: "wishlist_read", maxPerWindow: 60, windowSeconds: 60 },
+    rateLimit: {
+      scope: "wishlist_read",
+      maxPerWindow: 60,
+      windowSeconds: 60,
+      preferActorScope: true,
+    },
   },
   async (req: NextRequest) => {
       const customer = await resolveCustomerFromRequest(req);
@@ -42,9 +48,15 @@ export const GET = withApiPipeline(
 export const POST = withApiPipeline(
   {
     routeName: "POST /api/wishlist",
+    lane: "cart",
     requireCsrf: true,
     privateResponse: true,
-    rateLimit: { scope: "wishlist_write", maxPerWindow: 40, windowSeconds: 60 },
+    rateLimit: {
+      scope: "wishlist_write",
+      maxPerWindow: 40,
+      windowSeconds: 60,
+      preferActorScope: true,
+    },
   },
   async (req: NextRequest) => {
       const customer = await resolveCustomerFromRequest(req);
@@ -91,9 +103,15 @@ export const POST = withApiPipeline(
 export const DELETE = withApiPipeline(
   {
     routeName: "DELETE /api/wishlist",
+    lane: "cart",
     requireCsrf: true,
     privateResponse: true,
-    rateLimit: { scope: "wishlist_write", maxPerWindow: 40, windowSeconds: 60 },
+    rateLimit: {
+      scope: "wishlist_write",
+      maxPerWindow: 40,
+      windowSeconds: 60,
+      preferActorScope: true,
+    },
   },
   async (req: NextRequest) => {
       const customer = await resolveCustomerFromRequest(req);

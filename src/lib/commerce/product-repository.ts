@@ -244,7 +244,7 @@ export class ProductRepository {
                   p.material, p.care_instructions, p.base_price_usd, p.sizes,
                   p.has_3d_model, p.model_3d_type,
                   p.is_new_arrival, p.is_bestseller, p.is_featured, p.sort_order,
-                  COUNT(*) OVER()::text AS total_count
+                  '0'::text AS total_count
            FROM commerce.product p
            JOIN commerce.collection col ON col.id = p.collection_id
            ${whereClause}
@@ -266,16 +266,30 @@ export class ProductRepository {
         pagedParams
       );
 
-      let total = Number(rowsRes.rows[0]?.total_count ?? "0");
-      if (rowsRes.rows.length === 0 && offset > 0) {
-        const countRes = await dbQuery<{ total: string }>(
-          `SELECT COUNT(*)::text AS total
-           FROM commerce.product p
-           JOIN commerce.collection col ON col.id = p.collection_id
-           ${whereClause};`,
-          params
-        );
-        total = Number(countRes.rows[0]?.total ?? "0");
+      let total = 0;
+      if (offset === 0 && rowsRes.rows.length < limit) {
+        // Zero extra SQL query needed when first page is smaller than limit
+        total = rowsRes.rows.length;
+      } else {
+        const countCacheKey = `zequee:count:${JSON.stringify({
+          department: options.department ?? null,
+          category: options.category ?? null,
+          collection: options.collection ?? null,
+          size: options.size ?? null,
+          color: options.color ?? null,
+          minPrice: options.minPrice ?? null,
+          maxPrice: options.maxPrice ?? null,
+        })}`;
+        total = await cacheGetOrPopulateDistributed(countCacheKey, ttl, async () => {
+          const countRes = await dbQuery<{ total: string }>(
+            `SELECT COUNT(*)::text AS total
+             FROM commerce.product p
+             JOIN commerce.collection col ON col.id = p.collection_id
+             ${whereClause};`,
+            params
+          );
+          return Number(countRes.rows[0]?.total ?? "0");
+        });
       }
 
       const products = rowsRes.rows.map((r) => mapAggregatedRowToProduct(r, summary));

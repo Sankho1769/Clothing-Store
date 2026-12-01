@@ -42,7 +42,8 @@ export class AuthCapacityError extends Error {
   }
 }
 
-const MAX_CONCURRENT_HASHES = Number(process.env.AUTH_MAX_CONCURRENT_HASHES || 8);
+// Default 4 aligns with Node's 4-thread libuv pool (~39 hashes/s, ~75MB peak delta, 2x lower tail latency than 8)
+const MAX_CONCURRENT_HASHES = Number(process.env.AUTH_MAX_CONCURRENT_HASHES || 4);
 const ACQUIRE_TIMEOUT_MS = Number(process.env.AUTH_SEMAPHORE_TIMEOUT_MS || 2000);
 
 let activeHashOps = 0;

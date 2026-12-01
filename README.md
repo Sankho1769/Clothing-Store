@@ -7,11 +7,11 @@
 [![Next.js 16](https://img.shields.io/badge/Next.js-16.4.6_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 18](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-68_Passed_(Local_DB)-00C853?style=for-the-badge&logo=vitest)](vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-74_Passed_(Local_DB)-00C853?style=for-the-badge&logo=vitest)](vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright_E2E-26_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_WASM_Verified-336791?style=for-the-badge&logo=postgresql&logoColor=white)](tests/postgres-security-integration.test.ts)
 [![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
-[![Routes](https://img.shields.io/badge/Next.js_Build-65_App_Routes-black?style=for-the-badge)](nextjs.org/)
+[![Routes](https://img.shields.io/badge/Next.js_Build-57_Static_Pages-black?style=for-the-badge)](nextjs.org/)
 
 <br/>
 
@@ -27,16 +27,16 @@
 **Zequee** is an international, single-brand luxury fashion direct-to-consumer (D2C) e-commerce platform delivering contemporary tailoring, architectural outerwear, and elevated essentials across **Women**, **Men**, and **Kids**.
 
 ### Supported Platforms
-- **Responsive E-Commerce Web Application**: High-performance Next.js 14 App Router application pre-rendering 63 catalog routes with zero horizontal overflow across 19 viewports (320px–3840px).
+- **Responsive E-Commerce Web Application**: Next.js 16.4.6 App Router application with zero horizontal overflow across 19 viewports (320px–3840px).
 - **Progressive Web Application (PWA)**: Installable standalone application with service worker asset caching and offline catalog viewing (`/offline`).
 - **Native Mobile Roadmap**: Future native iOS and Android applications planned with React Native and Expo.
-- **Enterprise Commerce Backend**: Modular headless commerce engine with Supabase PostgreSQL 16, Supavisor connection pooling, Redis caching, and S3-compatible media storage.
+- **Enterprise Commerce Backend**: Authoritative Next.js server APIs + Supabase PostgreSQL 16 (`pg`), Supavisor connection pooling, optional Redis (`ioredis`), and S3-compatible media storage.
 
 ### Core Capabilities
 - **Signature 7-Stage Runway Hero**: Immersive, scroll-driven fashion runway featuring all 7 original campaigns (Partywear, Formalwear, Activewear, Streetwear, Suiting, Winterwear, Kids) with alternating Left/Right compositions and zero model clipping.
 - **Dedicated Store (`/shop`)**: Live URL-synchronized multi-facet filtering (Department, Category, Size, Color, Price), 4-column vs 2-column density toggle, and Quick View modal.
 - **Server-Authoritative Pricing & Concurrency**: Client prices are ignored; inventory reservations execute row-level locking (`commerce.reserve_inventory_atomic`) with check constraints preventing overselling.
-- **OWASP ASVS Level 2 Security Baseline**: Immutable audit logging, scrypt password hashing, timing-safe equality, and PostgREST lockdown.
+- **OWASP ASVS Level 2 Security Baseline**: Immutable audit logging, OWASP Argon2id hashing (`MAX_CONCURRENT_HASHES=4`), timing-safe equality, actor-scoped + shared-NAT rate limiting, and PostgREST lockdown.
 
 ---
 
@@ -164,7 +164,8 @@ npm start
 
 | Verification Suite | Target & Scope | Command | Verified Result |
 | :--- | :--- | :--- | :---: |
-| **Unit & Integration Tests** | Argon2id, sessions, MFA, outbox, SQL plans, roles, concurrency, webhooks | `npm test` | **68 passed / 1 live-DB skipped** |
+| **Unit & Integration Tests** | Argon2id, sessions, MFA, outbox, SQL plans, roles, concurrency, webhooks | `npm test` | **74 passed / 1 live-DB skipped** |
+| **Phase 9.2 Stabilization Suite** | Argon2id cap `4`, NAT actor isolation, lease ownership Lua, `lock_timeout`/abort, windowless catalog SQL, multi-worker outbox | `npx vitest run tests/phase92-stabilization-verification.test.ts` | **6 / 6 passed (100%)** |
 | **Phase 9.1 Security Suite** | Host/Origin, chunked stream `413`, epoch Lua race, AES-256-GCM MFA replay, fencing, 1k `EXPLAIN` | `npx vitest run tests/phase9-remediation-verification.test.ts` | **7 / 7 passed (100%)** |
 | **Enterprise Milestone Suite** | Pipeline `413`/`415`/CSRF/proto, `__Host-` + Redis tombstones, AAL2 MFA, outbox, ETag | `npx vitest run tests/enterprise-milestone-verification.test.ts` | **7 / 7 passed (100%)** |
 | **PostgreSQL 16 Security Suite** | Schema isolation, least-privilege roles, audit trigger, atomic locks | `npx vitest run tests/postgres-security-integration.test.ts` | **6 / 6 passed (100%)** |
@@ -172,8 +173,9 @@ npm start
 | **End-to-End User Journeys** | Playwright multi-platform desktop & mobile user journeys | `npx playwright test` | **26 / 26 passed (100%)** |
 | **Customer Journey Script** | 8 critical end-to-end interactions (swatches, bag, checkout) | `node tests/verify-complete-customer-journey.mjs` | **8 / 8 passed (100%)** |
 | **Header Viewport Audit** | Sticky header alignment & zero overflow across 19 viewports | `node tests/header-responsive-audit.mjs` | **19 / 19 passed (100%)** |
-| **Security & Prod Audit** | `npm audit --omit=dev`, CycloneDX SBOM, and repository secret scan | `npm audit --omit=dev && npm run security:sbom && npm run security:secrets` | **0 prod CVEs / 419 packages / 0 secrets** |
-| **Production Build** | Next.js 16.4.6 Turbopack compilation + `src/proxy.ts` + type check | `npm run build` | **0 errors** |
+| **Separated Load Benchmarks** | Scenario A (`65.96 RPS`, `0` 429s), Scenario C (`105.68 RPS`, `0` 429s), Scenario D (`400`/`403`/`200`), Scenario B (`54` 429s) | `node tests/load/scenario-*.mjs` | **All 4 scenarios passed** |
+| **Supply-Chain, Lint & Secret Audit** | `npx tsc --noEmit`, `npm run lint`, `npm audit` (dev+prod), SBOM, secret scan | `npx tsc --noEmit && npm run lint && npm audit && npm audit --omit=dev && npm run security:sbom && npm run security:secrets` | **0 TS/ESLint errs / 0 dev+prod CVEs / 664 SBOM pkgs / 0 secrets** |
+| **Production Build** | Next.js 16.4.6 Turbopack compilation + `src/proxy.ts` + type check | `npm run build` | **0 errors (57 static pages)** |
 
 ---
 
@@ -192,8 +194,8 @@ npm start
 
 ## 7. CURRENT PROJECT STATUS & STABLE CHECKPOINTS
 
-- **Previous Checkpoint**: `f05656c` (`checkpoint-v9.0-zequee-enterprise-hardening-verified`)
-- **Active Checkpoint**: `checkpoint-v9.1-zequee-security-remediation`
+- **Previous Checkpoint**: `1a5430b` (`checkpoint-v9.1-zequee-security-remediation`)
+- **Active Checkpoint**: `checkpoint-v9.2-zequee-backend-stabilization`
 - **Frontend Status**: **Strictly Frozen & Approved** (7 campaigns, alternating choreography, luxury colorway, 0 clipping).
-- **Backend Status**: **Phase 9.1 Security Remediated & Locally Verified** (`Next 16.4.6` / `Zod 4.6.7` / `cross-spawn ^7.1.2` = `0` prod CVEs, `src/proxy.ts`, Host/Origin checks, chunked stream `413`, partitioned admission lanes, `session_epoch` atomic Lua revocation, AES-256-GCM TOTP anti-replay + recovery codes + `AAL2`, distributed cache epoch/lease, `EXPLAIN ANALYZE` 1k/10k profiled, fenced outbox leases).
+- **Backend Status**: **Phase 9.2 Supply-Chain Clean & Stabilized Locally** (`Next 16.4.6` / `Vitest 5.1.2` / `Vite 7.3.8` / `ESLint 9` / `Zod 4.6.7` = `0` dev & `0` prod CVEs, Argon2id concurrency `4`, shared-NAT actor-scoped + strict IP rate limiting, ownership-checked cache lease renewal/Lua release, `pg_cancel_backend` + `lock_timeout` + `query_timeout`, windowless `ProductRepository` listing, deterministic outbox `idempotencyKey`, and separated Scenarios A–D verified).
 - **Open External Gates**: Remote Supabase `.env.local` connection (`npm run db:verify`), live Redis runtime verification, external cloud 10k load cluster, third-party pentest, and merchant payment authorization (`ZEQUEE_PAYMENTS_APPROVED=false`).
