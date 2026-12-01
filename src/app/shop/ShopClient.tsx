@@ -231,10 +231,10 @@ export function ShopClient({ initialProducts }: ShopClientProps) {
           {/* Department Quick Tabs with 44px Interaction Targets */}
           <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
             {[
-              { id: "all", label: "Shop All (96)" },
-              { id: "women", label: "Women (36)" },
-              { id: "men", label: "Men (36)" },
-              { id: "kids", label: "Kids (24)" },
+              { id: "all", label: `Shop All (${initialProducts.length})` },
+              { id: "women", label: `Women (${initialProducts.filter((p) => p.department === "women").length})` },
+              { id: "men", label: `Men (${initialProducts.filter((p) => p.department === "men").length})` },
+              { id: "kids", label: `Kids (${initialProducts.filter((p) => p.department === "kids").length})` },
             ].map((tab) => (
               <button
                 key={tab.id}

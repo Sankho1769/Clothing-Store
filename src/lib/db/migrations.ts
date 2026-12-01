@@ -1,0 +1,105 @@
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+
+export interface MigrationFile {
+  version: string;
+  filename: string;
+  sql: string;
+  checksum: string;
+}
+
+export interface SqlExecutor {
+  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[]; rowCount: number }>;
+  exec(sql: string): Promise<void>;
+}
+
+export function loadMigrationFiles(migrationsDir?: string): MigrationFile[] {
+  const dir = migrationsDir ?? path.resolve(process.cwd(), "supabase/migrations");
+  if (!fs.existsSync(dir)) {
+    return [];
+  }
+
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+
+  return files.map((filename) => {
+    const fullPath = path.join(dir, filename);
+    const sql = fs.readFileSync(fullPath, "utf8");
+    const checksum = crypto.createHash("sha256").update(sql).digest("hex");
+    const version = filename.replace(/\.sql$/, "");
+    return { version, filename, sql, checksum };
+  });
+}
+
+/**
+ * Applies ordered SQL migrations idempotently, recording applied versions and checksums
+ * inside commerce.schema_migrations.
+ */
+export async function applyMigrations(
+  executor: SqlExecutor,
+  migrationsDir?: string
+): Promise<{ applied: string[]; skipped: string[] }> {
+  const migrations = loadMigrationFiles(migrationsDir);
+  const applied: string[] = [];
+  const skipped: string[] = [];
+
+  if (migrations.length === 0) {
+    return { applied, skipped };
+  }
+
+  // Check whether schema_migrations already exists
+  const existsRes = await executor.query<{ exists: boolean }>(
+    `SELECT EXISTS (
+      SELECT 1 FROM information_schema.tables
+      WHERE table_schema = 'commerce' AND table_name = 'schema_migrations'
+    ) AS exists;`
+  );
+
+  const appliedMap = new Map<string, string>();
+  if (existsRes.rows[0]?.exists) {
+    const existing = await executor.query<{ version: string; checksum: string }>(
+      `SELECT version, checksum FROM commerce.schema_migrations;`
+    );
+    for (const row of existing.rows) {
+      appliedMap.set(row.version, row.checksum);
+    }
+  }
+
+  for (const mig of migrations) {
+    const recordedChecksum = appliedMap.get(mig.version);
+    if (recordedChecksum) {
+      if (recordedChecksum !== mig.checksum) {
+        throw new Error(
+          `Migration checksum mismatch for ${mig.filename}. Expected ${recordedChecksum}, got ${mig.checksum}. Never mutate an already-applied migration.`
+        );
+      }
+      skipped.push(mig.filename);
+      continue;
+    }
+
+    await executor.exec(mig.sql);
+
+    // Ensure schema_migrations exists (created by 20261201000000_zequee_core_commerce.sql or bootstrap)
+    await executor.exec(`
+      CREATE TABLE IF NOT EXISTS commerce.schema_migrations (
+        version TEXT PRIMARY KEY,
+        checksum TEXT NOT NULL,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    await executor.query(
+      `INSERT INTO commerce.schema_migrations (version, checksum)
+       VALUES ($1, $2)
+       ON CONFLICT (version) DO NOTHING;`,
+      [mig.version, mig.checksum]
+    );
+
+    applied.push(mig.filename);
+  }
+
+  return { applied, skipped };
+}

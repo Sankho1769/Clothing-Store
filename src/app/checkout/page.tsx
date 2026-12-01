@@ -10,10 +10,10 @@ import { CommerceService } from "@/lib/commerce/commerce-service";
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, getSubtotalUSD, clearCart } = useCartStore();
+  const { items, discountCode, getSubtotalUSD, clearCart } = useCartStore();
   const { currentRegion } = useMarketStore();
 
-  const [email, setEmail] = useState("vip.client@fashionatelier.com");
+  const [email, setEmail] = useState("elena@fashionatelier.com");
   const [phone, setPhone] = useState("+1 (555) 234-5678");
   const [firstName, setFirstName] = useState("Elena");
   const [lastName, setLastName] = useState("Vandermeer");
@@ -22,6 +22,7 @@ export default function CheckoutPage() {
   const [postalCode, setPostalCode] = useState("10018");
   const [paymentMethod, setPaymentMethod] = useState<"card" | "applepay">("card");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [phoneFeedback, setPhoneFeedback] = useState<string | null>(null);
 
   const subtotalUSD = getSubtotalUSD();
@@ -41,23 +42,55 @@ export default function CheckoutPage() {
     }
   };
 
-  const handleSimulatedSubmit = (e: React.FormEvent) => {
+  const handleSimulatedSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setCheckoutError(null);
 
-    // Normalize phone prior to submission (Postel's Law)
-    const normalizedPhone = CommerceService.normalizePhoneNumber(phone).normalized;
+    const idempotencyKey =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `idemp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-    // Generate standard UUID v4 idempotency token
-    const idempotencyKey = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : `idemp-${Date.now()}`;
-    const orderNumber = `PKLM-${Math.floor(100000 + Math.random() * 900000)}`;
+    try {
+      const res = await fetch("/api/checkout/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify({
+          email,
+          firstName,
+          lastName,
+          address,
+          city,
+          postalCode,
+          country: currentRegion.code,
+          regionCode: currentRegion.code,
+          discountCode,
+          items: items.map((item) => ({
+            variantId: item.variantId,
+            quantity: item.quantity,
+          })),
+        }),
+      });
 
-    setTimeout(() => {
+      const data = await res.json();
+      if (!res.ok) {
+        setCheckoutError(data.error || "Unable to reserve stock and place demonstration order.");
+        setIsSubmitting(false);
+        return;
+      }
+
       clearCart();
-      router.push(`/checkout/confirmation?orderId=${orderNumber}&idemp=${idempotencyKey}&total=${encodeURIComponent(formattedSubtotal)}`);
-    }, 1200);
+      router.push(
+        `/checkout/confirmation?orderId=${encodeURIComponent(data.order.id)}&idemp=${encodeURIComponent(idempotencyKey)}&total=${encodeURIComponent(data.order.formattedTotal || formattedSubtotal)}`
+      );
+    } catch {
+      setCheckoutError("Network or database error prevented order creation. Please retry safely.");
+      setIsSubmitting(false);
+    }
   };
 
   if (items.length === 0) {
@@ -230,6 +263,12 @@ export default function CheckoutPage() {
                   </label>
                 </div>
               </div>
+
+              {checkoutError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs" role="alert">
+                  {checkoutError}
+                </div>
+              )}
 
               {/* Submit CTA */}
               <button

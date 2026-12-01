@@ -58,6 +58,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS audit_log_tamper_guard ON commerce.audit_log;
 CREATE TRIGGER audit_log_tamper_guard
 BEFORE UPDATE OR DELETE ON commerce.audit_log
 FOR EACH ROW EXECUTE FUNCTION commerce.prevent_audit_log_tampering();
@@ -236,13 +237,19 @@ ALTER TABLE commerce.product_review ENABLE ROW LEVEL SECURITY;
 
 -- Deny-by-default for anonymous and standard authenticated roles
 -- Server backend connects with service_role / dedicated application role which has explicit grants
+DROP POLICY IF EXISTS deny_all_audit ON commerce.audit_log;
 CREATE POLICY deny_all_audit ON commerce.audit_log FOR ALL TO PUBLIC USING (false);
+DROP POLICY IF EXISTS deny_all_idempotency ON commerce.idempotency_record;
 CREATE POLICY deny_all_idempotency ON commerce.idempotency_record FOR ALL TO PUBLIC USING (false);
+DROP POLICY IF EXISTS deny_all_reservations ON commerce.inventory_reservation;
 CREATE POLICY deny_all_reservations ON commerce.inventory_reservation FOR ALL TO PUBLIC USING (false);
+DROP POLICY IF EXISTS deny_all_inventory ON commerce.inventory_level;
 CREATE POLICY deny_all_inventory ON commerce.inventory_level FOR ALL TO PUBLIC USING (false);
+DROP POLICY IF EXISTS deny_all_newsletter ON commerce.newsletter_subscriber;
 CREATE POLICY deny_all_newsletter ON commerce.newsletter_subscriber FOR ALL TO PUBLIC USING (false);
 
 -- Public read for approved reviews only
+DROP POLICY IF EXISTS public_read_approved_reviews ON commerce.product_review;
 CREATE POLICY public_read_approved_reviews ON commerce.product_review
 FOR SELECT TO PUBLIC USING (status = 'approved');
 

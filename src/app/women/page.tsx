@@ -1,16 +1,18 @@
 import React from "react";
-import { CommerceService } from "@/lib/commerce/commerce-service";
+import { ProductRepository } from "@/lib/commerce/product-repository";
 import { ProductGrid } from "@/components/product/ProductGrid";
 
-export default function WomenPage() {
-  const products = CommerceService.getProductsByDepartment("women");
+export const dynamic = "force-dynamic";
+
+export default async function WomenPage() {
+  const { products } = await ProductRepository.listProducts({ department: "women", limit: 100 });
 
   return (
     <div className="w-full">
       {/* Editorial Category Header */}
       <section className="bg-brand-softPink/40 border-b border-brand-border py-14 sm:py-20 text-center px-4">
         <span className="text-[11px] font-bold tracking-widest text-brand-pink uppercase block mb-2">
-          WOMEN'S READY-TO-WEAR &amp; ATELIER
+          WOMEN&apos;S READY-TO-WEAR &amp; ATELIER
         </span>
         <h1 className="font-serif text-4xl sm:text-5xl font-extrabold text-brand-black tracking-tight">
           Refined Silhouettes &amp; Silk Drape
@@ -24,7 +26,7 @@ export default function WomenPage() {
         products={products}
         department="women"
         title="Women's Collection Archive"
-        subtitle="36 masterfully tailored pieces in pure Mulberry silk, virgin wool, and structured poplin."
+        subtitle={`${products.length} curated pieces in pure Mulberry-style silk blends, virgin wool, and structured poplin (demonstration catalogue).`}
       />
     </div>
   );

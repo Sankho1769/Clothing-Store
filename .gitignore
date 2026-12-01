@@ -45,6 +45,7 @@ dist/
 test-results/
 playwright-report/
 
-# Supabase Local CLI Temp
+# Supabase Local CLI Temp & Local Embedded Postgres
 supabase/.temp/
 .temp/
+.zequee-local-pg/

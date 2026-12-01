@@ -16,6 +16,8 @@ interface CommandMenuProps {
 export function CommandMenu({ isOpen, onClose }: CommandMenuProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Product[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -26,18 +28,50 @@ export function CommandMenu({ isOpen, onClose }: CommandMenuProps) {
       setTimeout(() => inputRef.current?.focus(), 50);
       setQuery("");
       setResults([]);
+      setSearchError(null);
+      setIsSearching(false);
       setSelectedIndex(0);
     }
   }, [isOpen]);
 
   useEffect(() => {
-    if (query.trim().length > 1) {
-      const searchResults = CommerceService.search(query);
-      setResults(searchResults);
-      setSelectedIndex(0);
-    } else {
+    const trimmed = query.trim();
+    if (trimmed.length <= 1) {
       setResults([]);
+      setSearchError(null);
+      setIsSearching(false);
+      return;
     }
+
+    const controller = new AbortController();
+    setIsSearching(true);
+    setSearchError(null);
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, {
+          signal: controller.signal,
+          headers: { Accept: "application/json" },
+        });
+        if (!res.ok) {
+          throw new Error(`Search returned HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        setResults(Array.isArray(data.results) ? data.results : []);
+        setSelectedIndex(0);
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+        setSearchError("Unable to reach search service. Please try again.");
+        setResults([]);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 100);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [query]);
 
   // Keyboard shortcut listener (Cmd+K / Ctrl+K and Esc)
@@ -203,8 +237,21 @@ export function CommandMenu({ isOpen, onClose }: CommandMenuProps) {
           </div>
         )}
 
+        {/* Search Loading / Error / Empty States */}
+        {isSearching && (
+          <div className="p-6 text-center text-xs text-brand-muted">
+            Searching catalogue...
+          </div>
+        )}
+
+        {searchError && !isSearching && (
+          <div className="p-6 text-center text-xs text-red-600" role="alert">
+            {searchError}
+          </div>
+        )}
+
         {/* No Results Fallback */}
-        {query && results.length === 0 && (
+        {query && !isSearching && !searchError && results.length === 0 && (
           <div className="p-8 text-center text-xs text-brand-muted">
             <p>No products found matching "{query}".</p>
             <p className="mt-1 text-neutral-400">Try searching by fabric (e.g., silk, wool) or department.</p>

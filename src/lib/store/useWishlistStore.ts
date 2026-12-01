@@ -17,12 +17,30 @@ export const useWishlistStore = create<WishlistState>()(
       toggleWishlist: (productId: string) => {
         const current = get().itemIds;
         const exists = current.includes(productId);
+        const shouldSync =
+          typeof window !== "undefined" &&
+          window.location?.protocol?.startsWith("http") &&
+          !(typeof process !== "undefined" && process.env.VITEST);
 
         if (exists) {
           set({ itemIds: current.filter((id) => id !== productId) });
+          if (shouldSync) {
+            fetch(`/api/wishlist?productId=${encodeURIComponent(productId)}`, {
+              method: "DELETE",
+              credentials: "include",
+            }).catch(() => {});
+          }
           return false;
         } else {
           set({ itemIds: [...current, productId] });
+          if (shouldSync) {
+            fetch("/api/wishlist", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              body: JSON.stringify({ productId }),
+            }).catch(() => {});
+          }
           return true;
         }
       },

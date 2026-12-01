@@ -9,9 +9,10 @@
 ## 1. API STANDARDS & INTEGRATION CONVENTIONS
 
 ### 1.1 Architectural Scope
-Zequee provides a dual API integration model:
-1. **Next.js Server API Routes (`/api/*`)**: High-performance, edge-cached endpoints handling catalog queries, input-sanitized search, and customer session authentication.
-2. **Medusa v2 Core Commerce APIs (`/store/*` & `/admin/*`)**: Planned modular commerce pipeline handling cart state machines, payment token capture, fulfillment, and administration.
+Zequee standardizes on a unified Next.js App Router server API layer backed directly by PostgreSQL (`commerce` schema):
+1. **Storefront & Catalogue APIs (`/api/health`, `/api/products`, `/api/products/[slug]`, `/api/search`)**: PostgreSQL-backed catalog querying with Zod validation, HTTP caching, and optional Redis acceleration.
+2. **Identity & Account APIs (`/api/auth/*`, `/api/account`)**: Scrypt hashing, constant-time verification, hashed DB sessions (`commerce.customer_session`) with real revocation, email verification, password reset, and customer-isolated profile/orders/addresses.
+3. **Cart, Wishlist, Checkout & Payment Boundary APIs (`/api/cart*`, `/api/wishlist`, `/api/checkout/*`, `/api/payments/intent`, `/api/webhooks/payment`)**: Persistent guest/customer carts, server-authoritative pricing, atomic stock reservation/commit, idempotent order creation, and signed HMAC webhook processing.
 
 ### 1.2 Common HTTP Headers
 - `Content-Type: application/json`
@@ -76,7 +77,7 @@ All error responses adhere to RFC 7807 problem details:
         "colors": [{ "name": "Signature Pink", "hex": "#F43F91" }]
       }
     ],
-    "pagination": { "total": 96, "page": 1, "limit": 16, "totalPages": 6 }
+    "pagination": { "total": 36, "page": 1, "limit": 16, "totalPages": 3 }
   }
   ```
 - **Error Responses**: HTTP 400 (Invalid parameters), HTTP 500 (Internal server error).
@@ -234,17 +235,18 @@ All error responses adhere to RFC 7807 problem details:
 
 ---
 
-## 3. PLANNED MEDUSA V2 COMMERCE ENGINE ENDPOINTS
+## 3. IMPLEMENTED COMMERCE, CART, CHECKOUT & PAYMENT BOUNDARY ENDPOINTS
 
-| Endpoint ID | Method | Route | Purpose | Target Engine | Auth Level |
-| :--- | :--- | :--- | :--- | :---: | :---: |
-| **`EP-CART-001`** | `POST` | `/store/carts` | Create new customer cart session | Medusa Core | Public / Session |
-| **`EP-CART-002`** | `POST` | `/store/carts/:id/line-items`| Add item with server price check | Medusa Core | Public / Session |
-| **`EP-CART-003`** | `POST` | `/store/carts/:id/promotions`| Apply promotional voucher code | Medusa Core | Public / Session |
-| **`EP-CHK-001`** | `POST` | `/store/carts/:id/reserve` | Atomic inventory reservation hold | Zequee Extension| Public / Session |
-| **`EP-PAY-001`** | `POST` | `/store/payment-collections` | Create Stripe payment intent | Medusa Stripe | Authenticated / Guest |
-| **`EP-PAY-002`** | `POST` | `/store/webhooks/stripe` | Stripe raw webhook processor | Zequee Extension| Stripe HMAC Signature |
-| **`EP-ORD-001`** | `POST` | `/store/orders` | Place order with idempotency key | Medusa Core | Public / Session |
-| **`EP-ORD-002`** | `GET` | `/store/orders/:id` | Order status & DHL tracking | Medusa Core | Customer Ownership |
-| **`EP-ADM-001`** | `POST` | `/admin/auth/tokens` | Administrative login with MFA | Medusa Admin | Staff Credentials |
-| **`EP-ADM-002`** | `POST` | `/admin/inventory/adjust` | Warehouse stock adjustment | Medusa Core | Super Admin |
+| Endpoint ID | Method | Route | Purpose | Implementation File | Auth / Guard |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| **`EP-SYS-001`** | `GET` | `/api/health` | DB connectivity & seeded product count check | `src/app/api/health/route.ts` | Public |
+| **`EP-AUTH-005`** | `POST` | `/api/auth/verify-email` | Consume single-use verification token | `src/app/api/auth/verify-email/route.ts` | Rate-limited / CSRF |
+| **`EP-AUTH-006`** | `POST` | `/api/auth/password-reset` | Request or confirm password reset + revoke sessions | `src/app/api/auth/password-reset/route.ts` | Anti-enumeration / CSRF |
+| **`EP-ACCT-001`** | `GET/POST` | `/api/account` | Customer profile, orders & saved addresses | `src/app/api/account/route.ts` | Session Required (ID-isolated) |
+| **`EP-CART-001`** | `GET/PATCH` | `/api/cart` | Resolve persistent cart, promo code & region | `src/app/api/cart/route.ts` | Guest Cookie / Session |
+| **`EP-CART-002`** | `POST/PATCH/DELETE` | `/api/cart/items` | Server-validated stock add/update/remove | `src/app/api/cart/items/route.ts` | Guest Cookie / Session / CSRF |
+| **`EP-WISH-001`** | `GET/POST/DELETE` | `/api/wishlist` | Customer-isolated persistent wishlist | `src/app/api/wishlist/route.ts` | Session Required / CSRF |
+| **`EP-CHK-001`** | `POST/DELETE` | `/api/checkout/reserve` | Atomic inventory hold (`reserve_inventory_atomic`) | `src/app/api/checkout/reserve/route.ts` | Rate-limited / CSRF |
+| **`EP-ORD-001`** | `POST` | `/api/checkout/orders` | Transactional, idempotent server-priced order | `src/app/api/checkout/orders/route.ts` | `Idempotency-Key` + TX |
+| **`EP-PAY-001`** | `POST` | `/api/payments/intent` | Provider-agnostic payment boundary intent | `src/app/api/payments/intent/route.ts` | Ownership + Unapproved Guard |
+| **`EP-PAY-002`** | `POST` | `/api/webhooks/payment` | HMAC-SHA256 webhook + 300s replay + dedup | `src/app/api/webhooks/payment/route.ts` | Signed HMAC + Idempotency |

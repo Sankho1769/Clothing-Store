@@ -198,9 +198,14 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 ## 5. MIGRATION HISTORY & ORDERING
 
 1. **`20261130000000_init_commerce_schema.sql`** ([file link](../supabase/migrations/20261130000000_init_commerce_schema.sql)):
-   - Initializes `commerce` schema.
-   - Defines least-privilege roles (`zequee_app`, `zequee_migrator`, `zequee_worker`).
-   - Provisions `audit_log`, `idempotency_record`, `inventory_level`, `inventory_reservation`, `wishlist`, `product_review`, `newsletter_subscriber`.
-   - Attaches `trg_prevent_audit_log_modification` trigger.
-   - Provisions `commerce.reserve_inventory_atomic` function.
-   - Verified via `@electric-sql/pglite` in `tests/postgres-security-integration.test.ts`.
+   - Initializes `commerce` schema and least-privilege roles (`zequee_app`, `zequee_migrator`, `zequee_worker`).
+   - Provisions `audit_log`, `idempotency_record`, `inventory_level`, `inventory_reservation`, `wishlist`, `wishlist_item`, `product_review`, `newsletter_subscriber`.
+   - Attaches `audit_log_tamper_guard` trigger and `commerce.reserve_inventory_atomic` / `release_expired_reservations` functions.
+2. **`20261201000000_zequee_core_commerce.sql`** ([file link](../supabase/migrations/20261201000000_zequee_core_commerce.sql)):
+   - Provisions `schema_migrations` tracking table.
+   - Provisions relational catalogue (`department`, `category`, `collection`, `product` with `is_demo_catalogue`, `product_color`, `product_image`, `product_variant` with `is_sample_inventory`).
+   - Provisions customer identity (`customer`, hashed `customer_session`, single-use `auth_token`, `customer_address`, `admin_user`), persistent carts (`cart`, `cart_item`), authoritative orders (`"order"`, `order_item`), payment boundaries (`payment_record`, `payment_webhook_event`), and DB `rate_limit_bucket`.
+   - Provisions transactional functions `commerce.commit_inventory_reservation`, `commerce.release_cart_reservation`, and `commerce.check_rate_limit`, plus RLS grants for `zequee_app` and `zequee_worker` while keeping `anon`/`authenticated` blocked.
+3. **`20261201010000_product_sort_order.sql`** ([file link](../supabase/migrations/20261201010000_product_sort_order.sql)):
+   - Adds deterministic editorial `sort_order` column and partial index on `commerce.product`.
+   - Repeatable execution and 36-product demonstration seed (`16 Women`, `14 Men`, `6 Kids`) verified in `tests/postgres-commerce-integration.test.ts`; live remote Supabase execution pending `.env.local` connection credentials.

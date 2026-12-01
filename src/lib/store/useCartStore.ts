@@ -26,6 +26,21 @@ interface CartState {
   getSubtotalUSD: () => number;
 }
 
+function syncCartRemote(method: "POST" | "PATCH" | "DELETE", body?: unknown, query?: string) {
+  if (typeof window === "undefined") return;
+  if (!window.location?.protocol?.startsWith("http")) return;
+  // Avoid triggering unmocked network calls in unit tests (jsdom defaults to http://localhost:3000 without backend)
+  if (typeof process !== "undefined" && process.env.VITEST) return;
+
+  const url = query ? `/api/cart/items${query}` : "/api/cart/items";
+  fetch(url, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    credentials: "include",
+    body: body ? JSON.stringify(body) : undefined,
+  }).catch(() => {});
+}
+
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
@@ -54,6 +69,11 @@ export const useCartStore = create<CartState>()(
             isOpen: true,
           };
         });
+        syncCartRemote("POST", {
+          productId: newItem.productId,
+          variantId: newItem.variantId,
+          quantity: newItem.quantity,
+        });
       },
 
       removeItem: (itemId) => {
@@ -65,6 +85,7 @@ export const useCartStore = create<CartState>()(
           lastRemovedItem: itemToRemove,
           showUndoToast: true,
         }));
+        syncCartRemote("DELETE", undefined, `?variantId=${encodeURIComponent(itemToRemove.variantId)}`);
       },
 
       undoRemove: () => {
@@ -76,6 +97,11 @@ export const useCartStore = create<CartState>()(
           lastRemovedItem: null,
           showUndoToast: false,
         }));
+        syncCartRemote("POST", {
+          productId: lastRemovedItem.productId,
+          variantId: lastRemovedItem.variantId,
+          quantity: lastRemovedItem.quantity,
+        });
       },
 
       dismissUndo: () => {
@@ -87,12 +113,15 @@ export const useCartStore = create<CartState>()(
           get().removeItem(itemId);
           return;
         }
-
+        const target = get().items.find((i) => i.id === itemId);
         set((state) => ({
           items: state.items.map((item) =>
             item.id === itemId ? { ...item, quantity } : item
           ),
         }));
+        if (target) {
+          syncCartRemote("PATCH", { variantId: target.variantId, quantity });
+        }
       },
 
       clearCart: () => set({ items: [], lastRemovedItem: null, showUndoToast: false }),

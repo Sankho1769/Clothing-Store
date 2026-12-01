@@ -1,24 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveCustomerFromRequest } from "@/lib/auth/session";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const sessionCookie = req.cookies.get("zequee_session")?.value;
+  try {
+    const customer = await resolveCustomerFromRequest(req);
 
-  if (!sessionCookie || !sessionCookie.startsWith("sess_")) {
-    return NextResponse.json({ authenticated: false, customer: null }, { status: 200 });
-  }
+    if (!customer) {
+      return NextResponse.json({ authenticated: false, customer: null }, { status: 200 });
+    }
 
-  // Demonstration authenticated session resolver
-  return NextResponse.json(
-    {
-      authenticated: true,
-      customer: {
-        id: "cust_demo_718291",
-        email: "elena@fashionatelier.com",
-        firstName: "Elena",
-        lastName: "Vandermeer",
-        tier: "VIP Atelier Member",
+    return NextResponse.json(
+      {
+        authenticated: true,
+        customer,
       },
-    },
-    { status: 200 }
-  );
+      { status: 200 }
+    );
+  } catch (err) {
+    console.error("[GET /api/auth/session] Failed:", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "Session service unavailable" }, { status: 503 });
+  }
 }

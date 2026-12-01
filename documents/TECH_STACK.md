@@ -58,14 +58,14 @@ The **Zequee** digital platform utilizes a decoupled headless commerce architect
 
 ## 3. BACKEND & COMMERCE ARCHITECTURE
 
-### 3.1 Headless Commerce Engine
-- **Medusa v2**: Open-source, modular headless commerce framework running on Node.js.
-  - *Commerce Modules*: Product, Pricing, Inventory, Cart, Customer, Order, Fulfillment, Payment.
-  - *Compatibility Status*: Evaluated for PostgreSQL 16 schema compatibility; custom schema isolation in `commerce` schema guarantees coexistence with custom Zequee extensions.
+### 3.1 Authoritative Commerce Backend Decision
+- **Authoritative Architecture Selected**: **Next.js 14 Typed Server Route Handlers (`src/app/api/*`) + PostgreSQL 16 (`commerce` schema via `pg` `8.23.1`)**.
+- **Medusa v2 Verification Outcome**: Codebase inspection confirmed Medusa v2 (`@medusajs/*`) is **not installed** and no Medusa workspace/modules exist. Per non-duplication policy, Zequee standardizes on the Next.js + PostgreSQL `commerce` engine rather than maintaining competing commerce engines.
 
-### 3.2 Runtime & Server API
-- **Node.js (v20+ LTS)**: Server-side execution environment for Next.js API route handlers and Medusa backend services.
-- **Next.js Route Handlers**: Typed server endpoints (`src/app/api/*`) executing server-authoritative logic, Zod validation, scrypt password hashing, and HTTP caching.
+### 3.2 Runtime & Database Drivers
+- **`pg` (`8.23.1`)**: Official PostgreSQL driver connecting via `POSTGRES_POOLER_URL` (runtime, `sslmode=verify-full`) and `POSTGRES_DIRECT_URL` (migrations via `scripts/db-migrate.mjs`).
+- **`ioredis` (`5.x`)**: Optional Redis 7 client (`src/lib/cache/redis.ts`) used when `REDIS_URL` is configured for catalog caching and distributed rate limiting, with PostgreSQL `commerce.rate_limit_bucket` fallback.
+- **`@electric-sql/pglite` (`0.6.1`)**: Embedded PostgreSQL 16 WASM engine used for integration tests and local development when `POSTGRES_POOLER_URL` is not configured (disabled automatically when `ZEQUEE_REQUIRE_POSTGRES=true`).
 
 ---
 
@@ -113,10 +113,12 @@ The **Zequee** digital platform utilizes a decoupled headless commerce architect
 | **Zod** | `3.23.8` | `3.23.x` | Schema validation | Eliminates injection vulnerabilities at API boundaries. | Type-safe input parsing | MIT | **VERIFIED** |
 | **PostgreSQL** | `16` (PGlite / Supabase) | `16.x` | Authoritative relational data store | ACID transactions, atomic row-level locks, check constraints. | TLS `verify-full`, schema lockdown | PostgreSQL | **VERIFIED** |
 | **Supavisor** | Cloud | `1.x` | Connection pooler for PostgreSQL | Transaction pooling on Port 6543 handles high connection concurrency. | Prepared statement disablement | Apache-2.0 | **VERIFIED** |
-| **PGlite** | `0.2.14` | `0.2.x` | In-memory WASM PostgreSQL 16 engine | Runs actual SQL migrations in Vitest without Docker dependency. | Isolated sandbox environment | Apache-2.0 | **VERIFIED** |
-| **Vitest** | `2.1.9` | `2.1.x` | Unit & integration test runner | Native ESM execution; instant test execution (<8 seconds). | Developer dependency | MIT | **VERIFIED** |
-| **Playwright** | `1.49.0` | `1.49.x` | Browser E2E automation | Cross-browser testing with mobile viewport emulation. | Developer dependency | Apache-2.0 | **VERIFIED** |
-| **Medusa** | Planned | `v2.x` | Modular headless commerce engine | Decoupled modular commerce with customizable workflows. | Role-based access control | BSL / MIT | **PLANNED** |
+| **pg (node-postgres)** | `8.23.1` | `8.23.x` | Supabase / PostgreSQL TCP driver | Strict TLS `verify-full`, pooled connections (`src/lib/db/pool.ts`), multi-connection concurrency. | `rejectUnauthorized: true` | MIT | **VERIFIED** |
+| **ioredis** | `5.x` | `5.x` | Optional Redis client | Distributed caching & rate limiting (`src/lib/cache/redis.ts`) when `REDIS_URL` is configured. | Password / TLS ready | MIT | **INSTALLED / STANDBY** |
+| **PGlite** | `0.6.1` | `0.6.x` | In-memory / local WASM PostgreSQL 16 engine | Executes real SQL migrations & triggers in Vitest and local dev without Docker dependency. | Isolated sandbox environment | Apache-2.0 | **VERIFIED** |
+| **Vitest** | `2.1.9` | `2.1.x` | Unit & integration test runner | Native ESM execution; **49 passed / 1 live-DB skipped**. | Developer dependency | MIT | **VERIFIED** |
+| **Playwright** | `1.50.1` | `1.50.x` | Browser E2E automation | Cross-browser testing across Desktop Chrome and Pixel 5 mobile (**26 / 26 passed**). | Developer dependency | Apache-2.0 | **VERIFIED** |
+| **Medusa** | Not Installed | Deferred / Replaced | N/A | Codebase inspection verified 0 `@medusajs/*` packages; consolidated onto Next.js + PostgreSQL `commerce`. | N/A | BSL / MIT | **DEFERRED** |
 | **Redis** | Planned (Local Docker) | `7.x` | Caching & distributed mutex locks | Sub-millisecond latency for inventory holds and session tokens. | Password authenticated | BSD-3-Clause | **PLANNED** |
 | **Stripe Elements**| Planned | Latest | Client-side tokenized payments | SAQ-A PCI-DSS compliance; customer card data never touches Zequee servers. | TLS 1.3, 3DS2 verification | Proprietary | **PLANNED** |
 | **Expo / React Native** | Roadmap | SDK 52+ | Native mobile apps (iOS & Android) | Shared TypeScript code; native performance on mobile devices. | App store security guidelines | MIT | **ROADMAP** |

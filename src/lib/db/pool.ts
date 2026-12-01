@@ -1,0 +1,266 @@
+import { Pool, type PoolClient } from "pg";
+import path from "path";
+import { buildVerifiedPgPoolConfig } from "./tls";
+import { applyMigrations, type SqlExecutor } from "./migrations";
+import { seedCatalog } from "./seed-catalog";
+
+/**
+ * ============================================================================
+ * ZEQUEE — AUTHORITATIVE POSTGRESQL CONNECTION POOL & TRANSACTION MANAGER
+ * - Primary Mode: Real PostgreSQL / Supabase via pg.Pool (TLS verify-full)
+ * - Disposable Local Dev/Test Mode: @electric-sql/pglite (when no remote DB configured)
+ * - Fail-Closed: Never silently falls back to mock data if configured Postgres fails.
+ * ============================================================================
+ */
+
+export type DatabaseBackendKind = "postgres" | "pglite-dev" | "pglite-test";
+
+export interface TxClient {
+  query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[]; rowCount: number }>;
+}
+
+interface GlobalDbRegistry {
+  pgPool?: Pool;
+  pgBootstrapped?: Promise<void>;
+  pgliteDb?: import("@electric-sql/pglite").PGlite;
+  pgliteInitPromise?: Promise<import("@electric-sql/pglite").PGlite>;
+}
+
+const globalForDb = globalThis as unknown as { __zequeeDb?: GlobalDbRegistry };
+if (!globalForDb.__zequeeDb) {
+  globalForDb.__zequeeDb = {};
+}
+const registry = globalForDb.__zequeeDb;
+
+const RETRYABLE_PG_CODES = new Set([
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "ECONNREFUSED",
+  "57P01", // admin_shutdown
+  "57P02", // crash_shutdown
+  "57P03", // cannot_connect_now
+  "53300", // too_many_connections
+]);
+
+function isTransientError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const code = (err as { code?: string }).code;
+  return Boolean(code && RETRYABLE_PG_CODES.has(code));
+}
+
+export function getConfiguredDatabaseUrl(): string | null {
+  return process.env.POSTGRES_POOLER_URL?.trim() || process.env.POSTGRES_DIRECT_URL?.trim() || null;
+}
+
+export function getDatabaseMode(): DatabaseBackendKind {
+  if (getConfiguredDatabaseUrl()) {
+    return "postgres";
+  }
+  if (process.env.VITEST || process.env.NODE_ENV === "test") {
+    return "pglite-test";
+  }
+  return "pglite-dev";
+}
+
+function getPgPool(): Pool {
+  if (!registry.pgPool) {
+    const url = getConfiguredDatabaseUrl();
+    if (!url) {
+      throw new Error("POSTGRES_POOLER_URL or POSTGRES_DIRECT_URL is not configured.");
+    }
+    const config = buildVerifiedPgPoolConfig(url, { role: "runtime" });
+    const pool = new Pool(config);
+    pool.on("error", (err) => {
+      console.error("[zequee-db] Unexpected idle PostgreSQL client error:", err.message);
+    });
+    registry.pgPool = pool;
+  }
+  return registry.pgPool;
+}
+
+async function getPgliteInstance(): Promise<import("@electric-sql/pglite").PGlite> {
+  if (process.env.ZEQUEE_REQUIRE_POSTGRES === "true") {
+    throw new Error("ZEQUEE_REQUIRE_POSTGRES=true requires POSTGRES_POOLER_URL to be configured.");
+  }
+
+  if (registry.pgliteDb) return registry.pgliteDb;
+  if (registry.pgliteInitPromise) return registry.pgliteInitPromise;
+
+  registry.pgliteInitPromise = (async () => {
+    const { PGlite } = await import("@electric-sql/pglite");
+    const isBuildOrTest =
+      Boolean(process.env.VITEST) ||
+      process.env.NODE_ENV === "test" ||
+      process.env.NEXT_PHASE === "phase-production-build";
+
+    const dataDir = isBuildOrTest
+      ? undefined
+      : path.resolve(process.cwd(), ".zequee-local-pg");
+
+    const db = dataDir ? new PGlite(dataDir) : new PGlite();
+    await db.waitReady;
+
+    const executor: SqlExecutor = {
+      async query<T = Record<string, unknown>>(sql: string, params?: unknown[]) {
+        const res = await db.query<T>(sql, params);
+        return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
+      },
+      async exec(sql: string) {
+        await db.exec(sql);
+      },
+    };
+
+    const migOutcome = await applyMigrations(executor);
+
+    // Check if products need initial seed or refresh after newly applied migrations
+    const countRes = await executor.query<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM commerce.product;`
+    );
+    const productCount = Number(countRes.rows[0]?.count ?? "0");
+    if (productCount === 0 || migOutcome.applied.length > 0) {
+      await db.transaction(async (pgTx) => {
+        const txExec: SqlExecutor = {
+          async query<T = Record<string, unknown>>(sql: string, params?: unknown[]) {
+            const res = await pgTx.query<T>(sql, params);
+            return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
+          },
+          async exec(sql: string) {
+            await pgTx.exec(sql);
+          },
+        };
+        await seedCatalog(txExec, {
+          seedDemoCustomer: process.env.ZEQUEE_SEED_DEMO_USER !== "false",
+        });
+      });
+    } else if (process.env.ZEQUEE_SEED_DEMO_USER !== "false") {
+      // Ensure demo customer exists for local test flows
+      const custRes = await executor.query<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM commerce.customer WHERE email = 'elena@fashionatelier.com';`
+      );
+      if (Number(custRes.rows[0]?.count ?? "0") === 0) {
+        await seedCatalog(executor, { seedDemoCustomer: true });
+      }
+    }
+
+    registry.pgliteDb = db;
+    return db;
+  })();
+
+  try {
+    return await registry.pgliteInitPromise;
+  } catch (err) {
+    registry.pgliteInitPromise = undefined;
+    throw err;
+  }
+}
+
+/**
+ * Executes a single parameterized SQL query with transient retry recovery for read-safe operations.
+ */
+export async function dbQuery<T = Record<string, unknown>>(
+  sql: string,
+  params: unknown[] = [],
+  options: { retryTransient?: boolean } = { retryTransient: true }
+): Promise<{ rows: T[]; rowCount: number }> {
+  const mode = getDatabaseMode();
+
+  if (mode === "postgres") {
+    const pool = getPgPool();
+    const maxAttempts = options.retryTransient ? 3 : 1;
+    let lastErr: unknown;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const res = await pool.query(sql, params);
+        return { rows: res.rows as T[], rowCount: res.rowCount ?? res.rows.length };
+      } catch (err) {
+        lastErr = err;
+        if (attempt < maxAttempts && isTransientError(err)) {
+          await new Promise((r) => setTimeout(r, 75 * attempt));
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastErr;
+  }
+
+  const db = await getPgliteInstance();
+  const res = await db.query<T>(sql, params);
+  return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
+}
+
+/**
+ * Runs a strict ACID PostgreSQL transaction (`BEGIN` / `COMMIT` / `ROLLBACK`).
+ */
+export async function withTransaction<T>(fn: (tx: TxClient) => Promise<T>): Promise<T> {
+  const mode = getDatabaseMode();
+
+  if (mode === "postgres") {
+    const pool = getPgPool();
+    const client: PoolClient = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const tx: TxClient = {
+        async query<R = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+          const res = await client.query(sql, params);
+          return { rows: res.rows as R[], rowCount: res.rowCount ?? res.rows.length };
+        },
+      };
+      const result = await fn(tx);
+      await client.query("COMMIT");
+      return result;
+    } catch (err) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  const db = await getPgliteInstance();
+  return db.transaction(async (pgTx) => {
+    const tx: TxClient = {
+      async query<R = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+        const res = await pgTx.query<R>(sql, params);
+        return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
+      },
+    };
+    return fn(tx);
+  });
+}
+
+export async function dbHealthCheck(): Promise<{
+  ok: boolean;
+  mode: DatabaseBackendKind;
+  productCount?: number;
+  error?: string;
+}> {
+  const mode = getDatabaseMode();
+  try {
+    const res = await dbQuery<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM commerce.product;`,
+      [],
+      { retryTransient: false }
+    );
+    return {
+      ok: true,
+      mode,
+      productCount: Number(res.rows[0]?.count ?? "0"),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      mode,
+      error: err instanceof Error ? err.message : "Unknown database error",
+    };
+  }
+}
+
+export async function resetLocalTestDb(): Promise<void> {
+  if (registry.pgliteDb) {
+    await registry.pgliteDb.close().catch(() => {});
+    registry.pgliteDb = undefined;
+  }
+  registry.pgliteInitPromise = undefined;
+}

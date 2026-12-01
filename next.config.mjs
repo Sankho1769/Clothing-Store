@@ -36,6 +36,9 @@ const securityHeaders = [
 
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    serverComponentsExternalPackages: ["pg", "@electric-sql/pglite", "ioredis"],
+  },
   images: {
     domains: ["images.unsplash.com", "res.cloudinary.com"],
   },

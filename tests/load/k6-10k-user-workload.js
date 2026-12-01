@@ -133,7 +133,7 @@ export default function () {
     group("03_Cart_Operations", () => {
       const payload = JSON.stringify({
         productId: "PKLM-W-TR-001",
-        variantId: "PKLM-W-TR-001-S-SignaturePink",
+        variantId: "var-pklm-w-tr-001-sig-s",
         quantity: 1,
       });
 
@@ -183,7 +183,8 @@ export default function () {
         city: "Paris",
         postalCode: "75001",
         country: "FR",
-        paymentMethod: "stripe_tokenized",
+        regionCode: "US",
+        items: [{ variantId: "var-pklm-w-tr-001-sig-s", quantity: 1 }],
       });
 
       const orderHeaders = {

@@ -145,11 +145,11 @@
 
 Before any production commercial deployment, Zequee must pass the following release gates:
 
-- [x] **Gate 1: Functional Completeness** — 14-section homepage, dedicated `/shop`, department portals, PDP galleries, and shopping bag operational (Verified by 8/8 customer journeys).
-- [x] **Gate 2: Frontend Visual Freeze** — 7-campaign hero, alternating choreography, and luxury colorway preserved with zero clipping across 19 viewports (Verified by 26/26 Playwright tests).
-- [x] **Gate 3: Unit & Integration Regression** — 100% pass rate across automated test suites (Verified by 42/42 Vitest tests).
-- [x] **Gate 4: Database Schema Integrity** — Schema isolation, least-privilege roles (`zequee_app`, `zequee_migrator`, `zequee_worker`), check constraints, and atomic functions verified (Verified by 6/6 PGlite tests).
-- [x] **Gate 5: Clean Next.js Build** — Production build succeeds with 63 SSG pages and 7 dynamic API routes (Verified via `npm run build`).
+- [x] **Gate 1: Functional Completeness** — 14-section homepage, dedicated `/shop`, department portals, PDP galleries, shopping bag, DB-backed `/api/products`, `/api/search`, `/api/auth/*`, `/api/cart*`, `/api/checkout/orders` operational (Verified by **8/8** customer journeys).
+- [x] **Gate 2: Frontend Visual Freeze** — 7-campaign hero, alternating choreography, and luxury colorway preserved with zero clipping across 19 viewports (Verified by **26/26** Playwright tests and **19/19** header audit).
+- [x] **Gate 3: Unit & Local PostgreSQL Integration** — **49/49** local Vitest tests passing (including 6 security tests + 7 PostgreSQL commerce/concurrency/webhook tests).
+- [ ] **Gate 4: Remote Supabase Development Verification** — TLS connection (`sslmode=verify-full`), remote migration run, and dual-pool concurrency (`tests/live-postgres-supabase.test.ts`) skipped until Supabase dev `.env.local` credentials are supplied. (*Status: BLOCKED ON CREDENTIALS*).
+- [x] **Gate 5: Clean Next.js Build** — Production build succeeds cleanly across **67 routes** (Verified via `npm run build`).
 - [ ] **Gate 6: Live 10,000 User Load Test** — Multi-node distributed k6 load benchmark executed against staging cloud infrastructure with zero overselling observed. (*Status: STAGED / NOT TESTED*).
 - [ ] **Gate 7: Independent Penetration Test** — Third-party application security review covering OWASP ASVS Level 2 controls. (*Status: NOT TESTED*).
-- [ ] **Gate 8: Merchant Gateway Authorization** — Formal business approval and production Stripe / DHL credentials configured. (*Status: TBD*).
+- [ ] **Gate 8: Merchant Gateway Authorization** — Formal business approval and sandbox/production payment provider credentials configured (`ZEQUEE_PAYMENTS_APPROVED=false`). (*Status: UNAPPROVED / SANDBOX BOUNDARY ONLY*).

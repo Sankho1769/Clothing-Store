@@ -10,7 +10,7 @@ export default function CollectionsPage() {
       description: "Our flagship seasonal capsule featuring belted trench coats, column maxi dresses, and fluid poplin tailoring. Demonstration model.",
       image: "https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=1200&q=80",
       link: "/shop?department=women",
-      count: "36 Pieces",
+      count: "16 Pieces",
     },
     {
       title: "Permanent Atelier Menswear",
@@ -18,7 +18,7 @@ export default function CollectionsPage() {
       description: "Timeless unstructured blazers in sample wool-blend twill, selvedge denim, and crisp woven cotton shirts. Demonstration model.",
       image: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1200&q=80",
       link: "/shop?department=men",
-      count: "36 Pieces",
+      count: "14 Pieces",
     },
     {
       title: "Junior Atelier",
@@ -26,7 +26,7 @@ export default function CollectionsPage() {
       description: "Weather-resistant lightweight jackets, soft cotton rompers, and knitwear designed for everyday play. Demonstration model.",
       image: "https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?auto=format&fit=crop&w=1200&q=80",
       link: "/shop?department=kids",
-      count: "24 Pieces",
+      count: "6 Pieces",
     },
   ];
 

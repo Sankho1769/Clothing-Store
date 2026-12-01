@@ -44,7 +44,7 @@ export function Footer() {
               Shopping
             </h4>
             <ul className="space-y-2.5 text-neutral-400">
-              <li><Link href="/shop" className="hover:text-white transition-colors">Shop All (96 Pieces)</Link></li>
+              <li><Link href="/shop" className="hover:text-white transition-colors">Shop All (36 Pieces)</Link></li>
               <li><Link href="/women" className="hover:text-white transition-colors">Women's Collection</Link></li>
               <li><Link href="/men" className="hover:text-white transition-colors">Men's Sartorial</Link></li>
               <li><Link href="/kids" className="hover:text-white transition-colors">Kids' Atelier</Link></li>

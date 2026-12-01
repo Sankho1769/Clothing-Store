@@ -1,72 +1,186 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { verifyPassword } from "@/lib/auth/password";
+import {
+  attachSessionCookie,
+  createCustomerSession,
+  GUEST_CART_COOKIE,
+  hashToken,
+} from "@/lib/auth/session";
+import { dbQuery, withTransaction } from "@/lib/db/pool";
+import {
+  csrfForbiddenResponse,
+  enforceRateLimit,
+  rateLimitedResponse,
+  verifyAllowedOrigin,
+  writeAuditLog,
+} from "@/lib/security/http";
 
 const loginSchema = z.object({
   email: z.string().email().max(100),
   password: z.string().min(1).max(128),
 });
 
+// Precomputed valid scrypt dummy hash for constant-time resistance when email does not exist
+const DUMMY_SCRYPT_HASH =
+  "00000000000000000000000000000000:" + "0".repeat(128);
+
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const parsed = loginSchema.safeParse(body);
+    if (!verifyAllowedOrigin(req)) return csrfForbiddenResponse();
 
+    const rl = await enforceRateLimit(req, "auth_login", 15, 60);
+    if (!rl.allowed) return rateLimitedResponse(rl.retryAfterSeconds);
+
+    const body = await req.json().catch(() => null);
+    const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid credentials" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid email or password" }, { status: 400 });
     }
 
-    const { email, password } = parsed.data;
+    const normalizedEmail = parsed.data.email.toLowerCase().trim();
+    const { password } = parsed.data;
 
-    // Demonstration simulated customer lookup
-    // In production, queries Supabase PostgreSQL: SELECT id, password_hash FROM commerce.customer WHERE email = $1
-    const mockDbCustomer = {
-      id: "cust_demo_718291",
-      email: "elena@fashionatelier.com",
-      firstName: "Elena",
-      lastName: "Vandermeer",
-      tier: "VIP Atelier Member",
-      // Sample pre-hashed password for testing: "Password123!"
-      passwordHash: "7b4a2e5d9f0c1a3b8e7d6f5a4b3c2d1e:a98f12c3b4e5d6f78901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789",
-    };
+    const custRes = await dbQuery<{
+      id: string;
+      email: string;
+      password_hash: string;
+      first_name: string;
+      last_name: string;
+      tier: string;
+      is_verified: boolean;
+      failed_login_attempts: number;
+      locked_until: string | null;
+    }>(
+      `SELECT id, email, password_hash, first_name, last_name, tier, is_verified,
+              failed_login_attempts, locked_until
+       FROM commerce.customer
+       WHERE email = $1
+       LIMIT 1;`,
+      [normalizedEmail]
+    );
 
-    const isMatch =
-      email.toLowerCase() === mockDbCustomer.email &&
-      (password === "Password123!" || (await verifyPassword(password, mockDbCustomer.passwordHash)));
+    if (custRes.rows.length === 0) {
+      // Constant-time mitigation against user enumeration timing side-channels
+      await verifyPassword(password, DUMMY_SCRYPT_HASH);
+      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+    }
 
-    if (!isMatch) {
+    const customerRow = custRes.rows[0];
+    const isLocked =
+      customerRow.locked_until !== null && new Date(customerRow.locked_until).getTime() > Date.now();
+
+    const passwordValid = await verifyPassword(password, customerRow.password_hash);
+
+    if (isLocked || !passwordValid) {
+      await dbQuery(
+        `UPDATE commerce.customer
+         SET failed_login_attempts = failed_login_attempts + 1,
+             locked_until = CASE
+               WHEN failed_login_attempts + 1 >= 10 THEN NOW() + INTERVAL '15 minutes'
+               ELSE locked_until
+             END,
+             updated_at = NOW()
+         WHERE id = $1;`,
+        [customerRow.id],
+        { retryTransient: false }
+      ).catch(() => {});
+
+      await writeAuditLog({
+        actorId: customerRow.id,
+        actorRole: "customer",
+        action: isLocked ? "LOGIN_LOCKED_ATTEMPT" : "LOGIN_FAILED",
+        resourceType: "customer",
+        resourceId: customerRow.id,
+        req,
+      }).catch(() => {});
+
       // Uniform generic error to prevent account enumeration
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
     }
 
-    // Set secure HTTP-only session cookie
+    // Reset lockout counters and merge any active guest cart into customer cart
+    const guestCartCookie = req.cookies.get(GUEST_CART_COOKIE)?.value;
+    await withTransaction(async (tx) => {
+      await tx.query(
+        `UPDATE commerce.customer
+         SET failed_login_attempts = 0, locked_until = NULL, updated_at = NOW()
+         WHERE id = $1;`,
+        [customerRow.id]
+      );
+
+      if (guestCartCookie) {
+        const guestTokenHash = hashToken(guestCartCookie);
+        const guestCart = await tx.query<{ id: string }>(
+          `SELECT id FROM commerce.cart
+           WHERE guest_token_hash = $1 AND status = 'active'
+           LIMIT 1;`,
+          [guestTokenHash]
+        );
+        if (guestCart.rows.length > 0) {
+          const guestCartId = guestCart.rows[0].id;
+          const existingCustCart = await tx.query<{ id: string }>(
+            `SELECT id FROM commerce.cart
+             WHERE customer_id = $1 AND status = 'active'
+             LIMIT 1;`,
+            [customerRow.id]
+          );
+          if (existingCustCart.rows.length === 0) {
+            await tx.query(
+              `UPDATE commerce.cart
+               SET customer_id = $1, guest_token_hash = NULL, updated_at = NOW()
+               WHERE id = $2;`,
+              [customerRow.id, guestCartId]
+            );
+          } else if (existingCustCart.rows[0].id !== guestCartId) {
+            const targetCartId = existingCustCart.rows[0].id;
+            await tx.query(
+              `INSERT INTO commerce.cart_item (cart_id, product_id, variant_id, quantity)
+               SELECT $1, product_id, variant_id, quantity FROM commerce.cart_item WHERE cart_id = $2
+               ON CONFLICT (cart_id, variant_id) DO UPDATE
+               SET quantity = LEAST(20, commerce.cart_item.quantity + EXCLUDED.quantity),
+                   updated_at = NOW();`,
+              [targetCartId, guestCartId]
+            );
+            await tx.query(
+              `UPDATE commerce.cart SET status = 'converted', updated_at = NOW() WHERE id = $1;`,
+              [guestCartId]
+            );
+          }
+        }
+      }
+    });
+
+    const { rawToken } = await createCustomerSession(customerRow.id, req);
+
+    await writeAuditLog({
+      actorId: customerRow.id,
+      actorRole: "customer",
+      action: "LOGIN_SUCCESS",
+      resourceType: "customer",
+      resourceId: customerRow.id,
+      req,
+    }).catch(() => {});
+
     const response = NextResponse.json(
       {
         message: "Authentication successful",
         customer: {
-          id: mockDbCustomer.id,
-          email: mockDbCustomer.email,
-          firstName: mockDbCustomer.firstName,
-          lastName: mockDbCustomer.lastName,
-          tier: mockDbCustomer.tier,
+          id: customerRow.id,
+          email: customerRow.email,
+          firstName: customerRow.first_name,
+          lastName: customerRow.last_name,
+          tier: customerRow.tier,
+          isVerified: customerRow.is_verified,
         },
       },
       { status: 200 }
     );
 
-    // HTTP-only, Secure, SameSite=Strict cookie
-    response.cookies.set({
-      name: "zequee_session",
-      value: `sess_${mockDbCustomer.id}_${Date.now()}`,
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
-
+    attachSessionCookie(response, rawToken, req);
     return response;
-  } catch (err: any) {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  } catch (err) {
+    console.error("[POST /api/auth/login] Failed:", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "Authentication service unavailable" }, { status: 503 });
   }
 }

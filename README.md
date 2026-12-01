@@ -7,11 +7,11 @@
 [![Next.js 14](https://img.shields.io/badge/Next.js-14.2.35_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 18](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-42_Passed_(100%25)-00C853?style=for-the-badge&logo=vitest)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-49_Passed_(Local_DB)-00C853?style=for-the-badge&logo=vitest)](vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright_E2E-26_Passed_(100%25)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_WASM_Verified-336791?style=for-the-badge&logo=postgresql&logoColor=white)](tests/postgres-security-integration.test.ts)
 [![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
-[![Routes](https://img.shields.io/badge/Next.js_Build-63_SSG_+_7_API-black?style=for-the-badge)](https://nextjs.org/)
+[![Routes](https://img.shields.io/badge/Next.js_Build-67_Routes-black?style=for-the-badge)](nextjs.org/)
 
 <br/>
 
@@ -164,11 +164,12 @@ npm start
 
 | Verification Suite | Target & Scope | Command | Verified Result |
 | :--- | :--- | :--- | :---: |
-| **Unit & Integration Tests** | Scrypt auth, PWA, cart, currencies, commerce service | `npm test` | **42 / 42 passed (100%)** |
-| **PostgreSQL 16 Engine** | Schema isolation, least-privilege roles, audit trigger, atomic locks | `npx vitest run tests/postgres-security-integration.test.ts` | **6 / 6 passed (100%)** |
+| **Unit & Integration Tests** | Scrypt auth, PWA, cart, PostgreSQL commerce, concurrency, webhooks | `npm test` | **49 passed / 1 live-DB skipped** |
+| **PostgreSQL 16 Security Suite** | Schema isolation, least-privilege roles, audit trigger, atomic locks | `npx vitest run tests/postgres-security-integration.test.ts` | **6 / 6 passed (100%)** |
+| **PostgreSQL Commerce Suite** | 36-product seed, role grants, real cart/checkout/idempotency/webhooks | `npx vitest run tests/postgres-commerce-integration.test.ts` | **7 / 7 passed (100%)** |
 | **End-to-End User Journeys** | Playwright multi-platform desktop & mobile user journeys | `npx playwright test` | **26 / 26 passed (100%)** |
 | **Customer Journey Script** | 8 critical end-to-end interactions (swatches, bag, checkout) | `node tests/verify-complete-customer-journey.mjs` | **8 / 8 passed (100%)** |
-| **Production Build** | Static generation & type check | `npm run build` | **0 errors (100% clean)** |
+| **Production Build** | Static & dynamic route compilation + type check | `npm run build` | **0 errors (67 routes)** |
 
 ---
 

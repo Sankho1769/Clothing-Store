@@ -1,7 +1,9 @@
 import React, { Suspense } from "react";
 import { Metadata } from "next";
-import { CommerceService } from "@/lib/commerce/commerce-service";
+import { ProductRepository } from "@/lib/commerce/product-repository";
 import { ShopClient } from "./ShopClient";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Shop All Collections | Zequee",
@@ -9,8 +11,8 @@ export const metadata: Metadata = {
     "Explore the complete Zequee clothing store. Shop Women, Men, and Kids ready-to-wear, tailoring, dresses, shirts, and accessories with instant filtering and localized checkout.",
 };
 
-export default function ShopPage() {
-  const products = CommerceService.getProducts();
+export default async function ShopPage() {
+  const { products } = await ProductRepository.listProducts({ limit: 100 });
 
   return (
     <Suspense

@@ -143,8 +143,9 @@ test.describe("Zequee Storefront E2E User Journeys", () => {
   });
 
   test("Command Menu modal opens with search functionality", async ({ page }) => {
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/", { waitUntil: "load" });
     const searchButton = page.getByRole("button", { name: /Search catalogue/i });
+    await expect(searchButton).toBeVisible();
     await searchButton.click();
 
     // Verify search modal input

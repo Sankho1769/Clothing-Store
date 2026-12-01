@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PRODUCTS } from "@/lib/commerce/products-data";
+import { ProductRepository } from "@/lib/commerce/product-repository";
 
 export async function GET(
-  req: NextRequest,
+  _req: NextRequest,
   { params }: { params: { slug: string } }
 ) {
   try {
     const slug = params.slug?.toLowerCase().trim();
-    if (!slug || slug.length > 100) {
+    if (!slug || slug.length > 100 || !/^[a-z0-9-]+$/.test(slug)) {
       return NextResponse.json({ error: "Invalid product identifier" }, { status: 400 });
     }
 
-    const product = PRODUCTS.find((p) => p.slug === slug);
+    const product = await ProductRepository.getProductBySlug(slug);
     if (!product) {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
@@ -25,7 +25,11 @@ export async function GET(
         },
       }
     );
-  } catch (err: any) {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  } catch (err) {
+    console.error("[GET /api/products/[slug]] Database query failed:", err instanceof Error ? err.message : err);
+    return NextResponse.json(
+      { error: "Catalogue service unavailable", code: "DB_UNAVAILABLE", status: 503 },
+      { status: 503 }
+    );
   }
 }

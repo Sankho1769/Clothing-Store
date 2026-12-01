@@ -1,8 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CommerceService } from "@/lib/commerce/commerce-service";
+import { ProductRepository } from "@/lib/commerce/product-repository";
+import { enforceRateLimit, rateLimitedResponse } from "@/lib/security/http";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
+    const maxPerMin = Number(process.env.RATE_LIMIT_SEARCH_PER_MINUTE || 60);
+    const rl = await enforceRateLimit(req, "catalogue_search", maxPerMin, 60);
+    if (!rl.allowed) return rateLimitedResponse(rl.retryAfterSeconds);
+
     const { searchParams } = new URL(req.url);
     const rawQuery = searchParams.get("q") || "";
 
@@ -12,7 +20,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ query: "", results: [], count: 0 }, { status: 200 });
     }
 
-    const results = CommerceService.search(query);
+    const results = await ProductRepository.searchProducts(query);
     const suggestion = CommerceService.getSearchSuggestion(query);
 
     return NextResponse.json(
@@ -29,7 +37,11 @@ export async function GET(req: NextRequest) {
         },
       }
     );
-  } catch (err: any) {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  } catch (err) {
+    console.error("[GET /api/search] Database search failed:", err instanceof Error ? err.message : err);
+    return NextResponse.json(
+      { error: "Search service unavailable", code: "DB_UNAVAILABLE", status: 503 },
+      { status: 503 }
+    );
   }
 }

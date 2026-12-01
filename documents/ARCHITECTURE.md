@@ -124,9 +124,9 @@ sequenceDiagram
 - **Rendering Architecture**: Static Site Generation (SSG) pre-renders 63 core editorial and department pages at build time. Dynamic catalog filtering and customer accounts execute via React Server Components and typed client stores.
 - **API Boundary**: Server-side Next.js route handlers (`src/app/api/*`) encapsulate all database and authentication logic, completely shielding database credentials from browser clients.
 
-### 2.2 Medusa v2 Commerce Core
-- **Framework Integration**: Decoupled Node.js headless commerce framework managing product models, variant options, cart state machines, and order lifecycles.
-- **Compatibility**: Configured to interface with PostgreSQL 16 via direct database connections for schema provisioning and through Supavisor transaction pooler for runtime requests.
+### 2.2 Authoritative Commerce Engine (`src/lib/db/*` + `src/lib/commerce/*`)
+- **Single Backend Architecture**: Codebase inspection confirmed Medusa v2 (`@medusajs/*`) is not installed. All commerce workflows (catalogue repository, persistent guest/customer carts, wishlist isolation, atomic stock reservations, server-authoritative order creation, and signed webhook boundaries) execute directly in Next.js App Router API routes backed by PostgreSQL 16 (`commerce` schema via `pg`).
+- **Connection Pool & Fail-Closed TLS**: `src/lib/db/pool.ts` and `src/lib/db/tls.ts` enforce `sslmode=verify-full` (`rejectUnauthorized: true`) for all remote PostgreSQL/Supabase hosts, separate `POSTGRES_DIRECT_URL` (Port 5432 DDL) from `POSTGRES_POOLER_URL` (Port 6543 runtime), and use local `@electric-sql/pglite` only when no remote database URL is configured (failing closed when `ZEQUEE_REQUIRE_POSTGRES=true`).
 
 ---
 

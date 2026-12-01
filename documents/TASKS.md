@@ -16,12 +16,12 @@
 | **04** | **Cinematic Hero & Motion Choreography**| **VERIFIED** | 100% | 7-campaign alternating runway hero, 7-phase continuous spin travel. |
 | **05** | **Frontend Stabilization & Freezing** | **VERIFIED** | 100% | 19 viewports verified, zero overflow, native smooth scrolling, PWA. |
 | **06** | **Backend Architecture & Threat Modeling**| **VERIFIED** | 100% | STRIDE threat model, OWASP ASVS Level 2 baseline, Supabase blueprint. |
-| **07** | **Local Backend & Supabase Integration**| **VERIFIED** | 100% | PostgreSQL 16 schema, least-privilege roles, PGlite integration tests. |
-| **08** | **Database & Catalogue Migration** | **IN PROGRESS**| 65% | PostgreSQL relational schema created; live Medusa product data sync pending. |
-| **09** | **Authentication & Authorization** | **VERIFIED** | 90% | Scrypt hashing, timing-safe equality, `zequee_session` cookie routes verified. |
-| **10** | **Cart, Wishlist & Atomic Inventory** | **VERIFIED** | 85% | Atomic stock locks (`reserve_inventory_atomic`), check constraints verified. |
-| **11** | **Checkout, Payments & Order Pipeline** | **PLANNED** | 35% | Simulated checkout complete; Stripe Elements & live webhook processor pending. |
-| **12** | **Administrative Dashboard & Operations**| **PLANNED** | 15% | Medusa Admin deployment, staff RBAC, and audit review portal planned. |
+| **07** | **PostgreSQL Core Pool & TLS Layer** | **IMPLEMENTED** | 90% | `pg` pool with `sslmode=verify-full`, retries, PGlite local dev/test verified; remote Supabase `.env.local` creds pending. |
+| **08** | **Database & Catalogue Migration** | **IMPLEMENTED** | 85% | 3 SQL migrations + idempotent seed for 36 verified products (`is_demo_catalogue`) executed in PGlite; remote Supabase pending. |
+| **09** | **Authentication & Authorization** | **IMPLEMENTED** | 85% | DB-backed `customer`, hashed `customer_session`, logout revocation, verify-email, password-reset, rate limit; email SMTP/admin MFA pending. |
+| **10** | **Cart, Wishlist & Atomic Inventory** | **VERIFIED** | 95% | DB persistent carts (`/api/cart*`), isolated `/api/wishlist`, atomic reserve/commit (`chk_positive_available`) verified. |
+| **11** | **Checkout, Payments & Order Pipeline** | **IMPLEMENTED** | 75% | Server-authoritative `/api/checkout/orders` + idempotency + signed webhook boundary verified; live gateway approval pending. |
+| **12** | **Administrative Dashboard & Operations**| **PLANNED** | 20% | `commerce.admin_user` table & MFA columns provisioned; interactive admin UI & TOTP endpoint pending. |
 | **13** | **International Commerce & DDP Taxation** | **PLANNED** | 40% | Multi-currency client store verified; live Stripe Tax & DHL XML rates pending. |
 | **14** | **Notifications, Returns & Customer RMA**| **PLANNED** | 10% | Support contact forms implemented; automated Resend / RMA returns pending. |
 | **15** | **Security Hardening & Penetration Prep**| **IN PROGRESS**| 80% | Schema postgREST lockdown, immutable audit log, TLS verify-full verified. |
@@ -127,12 +127,13 @@
 
 ### Phase 08: Database & Catalogue Migration
 - **`TASK-DB-004`**: Product Catalogue & Variant Seed Script for PostgreSQL 16.
-  - *Priority*: P1 | *Status*: **IMPLEMENTED** | *Reqs*: `FR-CAT-001`.
-  - *Files*: `src/lib/commerce/products-data.ts`.
-  - *Deliverable*: 96 verified luxury garment records mapped into `commerce.product` and `commerce.product_variant`.
-- **`TASK-BE-008`**: Medusa v2 Product Module Data Ingestion Pipeline.
-  - *Priority*: P1 | *Status*: **PLANNED** | *Reqs*: `FR-CAT-001`.
-  - *Dependencies*: `TASK-DB-004`.
+  - *Priority*: P1 | *Status*: **VERIFIED (LOCAL PGLITE) / BLOCKED (REMOTE SUPABASE CREDS)** | *Reqs*: `FR-CAT-001`.
+  - *Files*: `src/lib/commerce/products-data.ts`, `src/lib/db/seed-catalog.ts`, `supabase/migrations/20261201000000_zequee_core_commerce.sql`.
+  - *Deliverable*: Exact **36** verified garment records (16 Women, 14 Men, 6 Kids) mapped into `commerce.product`, `product_color`, `product_image`, `product_variant`, and `inventory_level` (`is_demo_catalogue = TRUE`).
+- **`TASK-BE-008`**: Storefront Server & API Cutover to PostgreSQL `ProductRepository`.
+  - *Priority*: P1 | *Status*: **VERIFIED** | *Reqs*: `FR-CAT-001`.
+  - *Files*: `src/lib/commerce/product-repository.ts`, `src/app/api/products/route.ts`, `src/app/api/products/[slug]/route.ts`, `src/app/api/search/route.ts`.
+  - *Evidence*: Verified 36 products served dynamically at `http://localhost:3000/api/products` and in `tests/postgres-commerce-integration.test.ts`.
 
 ### Phase 09: Authentication & Authorization
 - **`TASK-BE-001`**: Customer Registration Route with Zod Complexity & Scrypt Hashing.
