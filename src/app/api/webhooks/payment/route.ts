@@ -19,11 +19,14 @@ const webhookEventSchema = z
       "payment.captured",
       "payment.failed",
       "payment.refunded",
+      "payment.refund_failed",
     ]),
     data: z
       .object({
         orderId: z.string().min(4).max(64),
         providerIntentId: z.string().min(4).max(120),
+        providerRefundId: z.string().min(4).max(120).optional(),
+        failureReason: z.string().max(240).optional(),
         amountUsdCents: z.number().int().min(0),
         refundedUsdCents: z.number().int().min(0).optional(),
       })
@@ -146,8 +149,12 @@ export const POST = withApiPipeline(
             [event.data.orderId]
           );
         } else if (event.type === "payment.refunded") {
-          const payRes = await tx.query<{ refunded_usd_cents: number }>(
-            `SELECT refunded_usd_cents FROM commerce.payment_record WHERE order_id = $1 FOR UPDATE;`,
+          const payRes = await tx.query<{
+            refunded_usd_cents: number;
+            refund_pending_cents: number;
+          }>(
+            `SELECT refunded_usd_cents, COALESCE(refund_pending_cents, 0) AS refund_pending_cents
+             FROM commerce.payment_record WHERE order_id = $1 FOR UPDATE;`,
             [event.data.orderId]
           );
           const alreadyRefunded = Number(payRes.rows[0]?.refunded_usd_cents ?? 0);
@@ -159,16 +166,71 @@ export const POST = withApiPipeline(
           const nextStatus = cumulativeRefund === persistedTotal ? "refunded" : "partially_refunded";
           await tx.query(
             `UPDATE commerce.payment_record
-             SET status = $1, refunded_usd_cents = $2, updated_at = NOW()
-             WHERE order_id = $3;`,
-            [nextStatus, cumulativeRefund, event.data.orderId]
+             SET status = $1,
+                 refunded_usd_cents = $2,
+                 refund_pending_cents = GREATEST(0, COALESCE(refund_pending_cents, 0) - $3),
+                 updated_at = NOW()
+             WHERE order_id = $4;`,
+            [nextStatus, cumulativeRefund, refundDelta, event.data.orderId]
           );
-          if (cumulativeRefund === persistedTotal) {
+          if (event.data.providerRefundId) {
             await tx.query(
-              `UPDATE commerce."order" SET status = 'refunded', updated_at = NOW() WHERE id = $1;`,
+              `UPDATE commerce.return_request
+               SET status = 'refunded', updated_at = NOW()
+               WHERE order_id = $1 AND provider_refund_id = $2 AND status = 'refund_submitted';`,
+              [event.data.orderId, event.data.providerRefundId]
+            );
+          } else {
+            await tx.query(
+              `UPDATE commerce.return_request
+               SET status = 'refunded', updated_at = NOW()
+               WHERE order_id = $1 AND status = 'refund_submitted';`,
               [event.data.orderId]
             );
           }
+          if (cumulativeRefund === persistedTotal) {
+            await tx.query(
+              `UPDATE commerce."order"
+               SET status = 'refunded', fulfillment_status = 'returned', updated_at = NOW()
+               WHERE id = $1;`,
+              [event.data.orderId]
+            );
+          }
+          await tx.query(
+            `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
+             VALUES ('order', $1, 'ORDER_REFUNDED', $2::jsonb);`,
+            [event.data.orderId, JSON.stringify({ orderId: event.data.orderId, refundDelta, cumulativeRefund })]
+          );
+        } else if (event.type === "payment.refund_failed") {
+          const payRes = await tx.query<{ refunded_usd_cents: number }>(
+            `SELECT refunded_usd_cents FROM commerce.payment_record WHERE order_id = $1 FOR UPDATE;`,
+            [event.data.orderId]
+          );
+          const alreadyRefunded = Number(payRes.rows[0]?.refunded_usd_cents ?? 0);
+          const failedDelta = event.data.refundedUsdCents ?? event.data.amountUsdCents;
+          const restoredStatus = alreadyRefunded > 0 ? "partially_refunded" : "captured";
+          await tx.query(
+            `UPDATE commerce.payment_record
+             SET status = $1,
+                 refund_pending_cents = GREATEST(0, COALESCE(refund_pending_cents, 0) - $2),
+                 updated_at = NOW()
+             WHERE order_id = $3;`,
+            [restoredStatus, failedDelta, event.data.orderId]
+          );
+          await tx.query(
+            `UPDATE commerce.return_request
+             SET status = 'refund_failed',
+                 refund_failure_reason = COALESCE($2, 'Provider refund rejected'),
+                 updated_at = NOW()
+             WHERE order_id = $1 AND status = 'refund_submitted'
+               AND ($3::text IS NULL OR provider_refund_id = $3);`,
+            [event.data.orderId, event.data.failureReason ?? null, event.data.providerRefundId ?? null]
+          );
+          await tx.query(
+            `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
+             VALUES ('order', $1, 'REFUND_FAILED', $2::jsonb);`,
+            [event.data.orderId, JSON.stringify({ orderId: event.data.orderId, reason: event.data.failureReason ?? "Provider error" })]
+          );
         }
 
         return { duplicate: false as const };

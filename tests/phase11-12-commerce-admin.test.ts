@@ -272,10 +272,26 @@ describe("Phase 11.0-12.0 Complete Commerce, Orders, RBAC, Discounts & Storage A
       makeReq("http://localhost:3000/api/admin/orders", {
         method: "PATCH",
         cookies: { zequee_admin_session: fulfill.rawToken },
-        body: { orderId: "ZKQ-ADM-1", status: "refunded" },
+        body: { orderId: "ZKQ-ADM-1", status: "cancelled" },
       })
     );
-    expect(forbiddenRefund.status).toBe(403);
+    expect(forbiddenRefund.status).toBe(200);
+
+    const retAdm = await dbQuery<{ id: string }>(
+      `INSERT INTO commerce.return_request (order_id, reason, status, requested_refund_cents)
+       VALUES ('ZKQ-ADM-1', 'Unauthorized refund submit test', 'approved', 1000) RETURNING id;`
+    );
+    const forbiddenSubmit = await adminUpdateOrder(
+      makeReq("http://localhost:3000/api/admin/orders", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: fulfill.rawToken },
+        body: {
+          orderId: "ZKQ-ADM-1",
+          returnAction: { returnId: retAdm.rows[0].id, nextStatus: "refund_submitted" },
+        },
+      })
+    );
+    expect(forbiddenSubmit.status).toBe(403);
   });
 
   it("validates image magic bytes, isolates studio-private object keys, and executes shipping/email adapters cleanly", async () => {
@@ -505,63 +521,149 @@ describe("Phase 11.0-12.0 Complete Commerce, Orders, RBAC, Discounts & Storage A
       `SELECT stocked_quantity FROM commerce.inventory_level WHERE variant_id = 'var-pklm-w-tr-001-sig-l';`
     );
 
-    // Partial refund 6000c with restock succeeds
+    // Partial refund submission (6000c) + restock: order MUST NOT be marked refunded before provider webhook confirmation
     const refund1Res = await adminUpdateOrder(
       makeReq("http://localhost:3000/api/admin/orders", {
         method: "PATCH",
         cookies: { zequee_admin_session: finance.rawToken },
         body: {
           orderId: "ZKQ-REF-1",
-          returnAction: { returnId: ret1.rows[0].id, nextStatus: "refunded", approvedRefundCents: 6000, restock: true },
+          returnAction: { returnId: ret1.rows[0].id, nextStatus: "refund_submitted", approvedRefundCents: 6000, restock: true },
         },
       })
     );
     expect(refund1Res.status).toBe(200);
 
-    const stockAfter = await dbQuery<{ stocked_quantity: number }>(
+    // Order remains 'paid' (not 'refunded') while payment_record holds refund_pending_cents = 6000
+    const ordPreConfirm = await dbQuery<{ status: string }>(`SELECT status FROM commerce."order" WHERE id = 'ZKQ-REF-1';`);
+    expect(ordPreConfirm.rows[0].status).toBe("paid");
+    const payPending = await dbQuery<{ status: string; refund_pending_cents: number; refunded_usd_cents: number }>(
+      `SELECT status, refund_pending_cents, refunded_usd_cents FROM commerce.payment_record WHERE order_id = 'ZKQ-REF-1';`
+    );
+    expect(payPending.rows[0].status).toBe("refund_pending");
+    expect(Number(payPending.rows[0].refund_pending_cents)).toBe(6000);
+    expect(Number(payPending.rows[0].refunded_usd_cents)).toBe(0);
+
+    // Repeated approval / restock call on same return MUST NOT restock inventory twice
+    const stockAfterFirst = await dbQuery<{ stocked_quantity: number }>(
       `SELECT stocked_quantity FROM commerce.inventory_level WHERE variant_id = 'var-pklm-w-tr-001-sig-l';`
     );
-    expect(Number(stockAfter.rows[0].stocked_quantity)).toBe(Number(stockBefore.rows[0].stocked_quantity) + 1);
+    expect(Number(stockAfterFirst.rows[0].stocked_quantity)).toBe(Number(stockBefore.rows[0].stocked_quantity) + 1);
 
-    // Second refund 5000c pushes cumulative total to 11000c > 10000c -> 409 rejected!
+    // Second concurrent refund submission 5000c pushes (6000 pending + 5000 = 11000c > 10000c) -> 409 rejected!
     const refund2Res = await adminUpdateOrder(
       makeReq("http://localhost:3000/api/admin/orders", {
         method: "PATCH",
         cookies: { zequee_admin_session: finance.rawToken },
         body: {
           orderId: "ZKQ-REF-1",
-          returnAction: { returnId: ret2.rows[0].id, nextStatus: "refunded", approvedRefundCents: 5000 },
+          returnAction: { returnId: ret2.rows[0].id, nextStatus: "refund_submitted", approvedRefundCents: 5000 },
         },
       })
     );
     expect(refund2Res.status).toBe(409);
 
-    // Out-of-order webhook `payment.authorized` on an already `paid` order must NOT downgrade status!
+    // Signed webhook confirms partial refund 6000c -> settles refund_pending_cents=0, refunded_usd_cents=6000
     const webhookSecret = "whsec_test_signed_webhook_secret_key_001";
     const prevSecret = process.env.PAYMENT_WEBHOOK_SECRET;
     process.env.PAYMENT_WEBHOOK_SECRET = webhookSecret;
     try {
-      const payload = JSON.stringify({
+      const sendSignedWebhook = async (evtObj: unknown) => {
+        const payload = JSON.stringify(evtObj);
+        const ts = Math.floor(Date.now() / 1000);
+        const sig = crypto.createHmac("sha256", webhookSecret).update(`${ts}.${payload}`).digest("hex");
+        return handlePaymentWebhook(
+          new NextRequest("http://localhost:3000/api/webhooks/payment", {
+            method: "POST",
+            headers: {
+              host: "localhost:3000",
+              "content-type": "application/json",
+              "x-zequee-payment-signature": `t=${ts},v1=${sig}`,
+            },
+            body: payload,
+          })
+        );
+      };
+
+      const confirmRes = await sendSignedWebhook({
+        id: "evt_ref_conf_1",
+        provider: "approved_gateway",
+        type: "payment.refunded",
+        data: { orderId: "ZKQ-REF-1", providerIntentId: "pi_123", amountUsdCents: 10000, refundedUsdCents: 6000 },
+      });
+      expect(confirmRes.status).toBe(200);
+
+      const payConfirmed = await dbQuery<{ status: string; refund_pending_cents: number; refunded_usd_cents: number }>(
+        `SELECT status, refund_pending_cents, refunded_usd_cents FROM commerce.payment_record WHERE order_id = 'ZKQ-REF-1';`
+      );
+      expect(payConfirmed.rows[0].status).toBe("partially_refunded");
+      expect(Number(payConfirmed.rows[0].refund_pending_cents)).toBe(0);
+      expect(Number(payConfirmed.rows[0].refunded_usd_cents)).toBe(6000);
+
+      // Submit valid 4000c refund on ret2, then test provider `payment.refund_failed` rollback cleanly
+      const validSecond = await adminUpdateOrder(
+        makeReq("http://localhost:3000/api/admin/orders", {
+          method: "PATCH",
+          cookies: { zequee_admin_session: finance.rawToken },
+          body: {
+            orderId: "ZKQ-REF-1",
+            returnAction: { returnId: ret2.rows[0].id, nextStatus: "refund_submitted", approvedRefundCents: 4000, restock: true },
+          },
+        })
+      );
+      expect(validSecond.status).toBe(200);
+
+      const failRes = await sendSignedWebhook({
+        id: "evt_ref_fail_1",
+        provider: "approved_gateway",
+        type: "payment.refund_failed",
+        data: {
+          orderId: "ZKQ-REF-1",
+          providerIntentId: "pi_123",
+          amountUsdCents: 10000,
+          refundedUsdCents: 4000,
+          failureReason: "Card network expired",
+        },
+      });
+      expect(failRes.status).toBe(200);
+
+      const ret2Row = await dbQuery<{ status: string; refund_failure_reason: string | null }>(
+        `SELECT status, refund_failure_reason FROM commerce.return_request WHERE id = $1;`,
+        [ret2.rows[0].id]
+      );
+      expect(ret2Row.rows[0].status).toBe("refund_failed");
+      expect(ret2Row.rows[0].refund_failure_reason).toBe("Card network expired");
+
+      // Retrying ret2 submission + restock=true a second time MUST NOT restock stock again!
+      const stockBeforeRetry = await dbQuery<{ stocked_quantity: number }>(
+        `SELECT stocked_quantity FROM commerce.inventory_level WHERE variant_id = 'var-pklm-w-tr-001-sig-l';`
+      );
+      const retryRes = await adminUpdateOrder(
+        makeReq("http://localhost:3000/api/admin/orders", {
+          method: "PATCH",
+          cookies: { zequee_admin_session: finance.rawToken },
+          body: {
+            orderId: "ZKQ-REF-1",
+            returnAction: { returnId: ret2.rows[0].id, nextStatus: "refund_submitted", approvedRefundCents: 4000, restock: true },
+          },
+        })
+      );
+      expect(retryRes.status).toBe(200);
+      const stockAfterRetry = await dbQuery<{ stocked_quantity: number }>(
+        `SELECT stocked_quantity FROM commerce.inventory_level WHERE variant_id = 'var-pklm-w-tr-001-sig-l';`
+      );
+      expect(Number(stockAfterRetry.rows[0].stocked_quantity)).toBe(Number(stockBeforeRetry.rows[0].stocked_quantity));
+
+      // Out-of-order webhook `payment.authorized` on an already `paid` order must NOT downgrade status!
+      const oooRes = await sendSignedWebhook({
         id: "evt_ooo_auth_1",
         provider: "approved_gateway",
         type: "payment.authorized",
         data: { orderId: "ZKQ-REF-1", providerIntentId: "pi_123", amountUsdCents: 10000 },
       });
-      const ts = Math.floor(Date.now() / 1000);
-      const sig = crypto.createHmac("sha256", webhookSecret).update(`${ts}.${payload}`).digest("hex");
-      const whReq = new NextRequest("http://localhost:3000/api/webhooks/payment", {
-        method: "POST",
-        headers: {
-          host: "localhost:3000",
-          "content-type": "application/json",
-          "x-zequee-payment-signature": `t=${ts},v1=${sig}`,
-        },
-        body: payload,
-      });
-      const whRes = await handlePaymentWebhook(whReq);
-      expect(whRes.status).toBe(200);
-      const whJson = await whRes.json();
-      expect(whJson.note).toBe("out_of_order_ignored");
+      expect(oooRes.status).toBe(200);
+      const oooJson = await oooRes.json();
+      expect(oooJson.note).toBe("out_of_order_ignored");
 
       const ordCheck = await dbQuery<{ status: string }>(`SELECT status FROM commerce."order" WHERE id = 'ZKQ-REF-1';`);
       expect(ordCheck.rows[0].status).toBe("paid");

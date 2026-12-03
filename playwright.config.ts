@@ -41,6 +41,7 @@ export default defineConfig({
     timeout: 120 * 1000,
     env: {
       ZEQUEE_ALLOW_LOCAL_E2E_DB: "true",
+      ZEQUEE_E2E_HARNESS: "playwright-local",
       ZEQUEE_REQUIRE_POSTGRES: "false",
     },
   },

@@ -32,12 +32,20 @@ export function assertValidRuntimeSecret(
 }
 
 /**
- * Embedded PGlite fallback under NODE_ENV=production is ONLY allowed for
- * explicit local/CI Playwright E2E harness execution when no cloud/deployed
- * runtime signals exist. Any deployed staging/production environment fails closed.
+ * Embedded PGlite fallback under NODE_ENV=production is permitted ONLY when
+ * an explicit Playwright local E2E harness declares both flags cleanly AND
+ * no explicit deployment stage (`production`/`staging`) or non-local host exists.
  */
 export function isIsolatedLocalE2ePglitePermitted(): boolean {
-  if (process.env.ZEQUEE_ALLOW_LOCAL_E2E_DB !== "true") {
+  const stage = process.env.ZEQUEE_DEPLOYMENT_STAGE?.trim().toLowerCase();
+  if (stage === "production" || stage === "staging") {
+    return false;
+  }
+
+  if (
+    process.env.ZEQUEE_ALLOW_LOCAL_E2E_DB !== "true" ||
+    process.env.ZEQUEE_E2E_HARNESS !== "playwright-local"
+  ) {
     return false;
   }
 
@@ -47,7 +55,6 @@ export function isIsolatedLocalE2ePglitePermitted(): boolean {
     process.env.FLY_APP_NAME,
     process.env.RENDER,
     process.env.RAILWAY_ENVIRONMENT,
-    process.env.ZEQUEE_DEPLOYMENT_STAGE,
   ];
   if (deployedSignals.some((v) => Boolean(v && v.trim()))) {
     return false;

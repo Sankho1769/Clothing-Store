@@ -72,6 +72,7 @@ jobs:
       - name: Run Playwright E2E regression suite
         env:
           ZEQUEE_ALLOW_LOCAL_E2E_DB: "true"
+          ZEQUEE_E2E_HARNESS: "playwright-local"
           ZEQUEE_REQUIRE_POSTGRES: "false"
           JWT_SECRET: ci_test_jwt_secret_minimum_32_characters_long_001
           COOKIE_SECRET: ci_test_cookie_secret_minimum_32_characters_long_002

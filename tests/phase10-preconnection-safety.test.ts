@@ -43,20 +43,20 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
     try {
       const freshExec = createExecutor(freshDb);
       const firstRun = await applyMigrations(freshExec);
-      expect(firstRun.applied.length).toBe(9);
+      expect(firstRun.applied.length).toBe(10);
       expect(firstRun.skipped.length).toBe(0);
 
       const secondRun = await applyMigrations(freshExec);
       expect(secondRun.applied.length).toBe(0);
-      expect(secondRun.skipped.length).toBe(9);
+      expect(secondRun.skipped.length).toBe(10);
 
-      // Simulate existing pre-audit database containing first 8 applied migrations cleanly
+      // Simulate existing pre-audit database containing first 9 applied migrations cleanly
       const legacyDb = new PGlite();
       await legacyDb.waitReady;
       try {
         const legacyExec = createExecutor(legacyDb);
         const all = loadMigrationFiles();
-        for (const mig of all.slice(0, 8)) {
+        for (const mig of all.slice(0, 9)) {
           await legacyExec.exec("BEGIN;");
           await legacyExec.exec(mig.sql);
           await legacyExec.exec(`
@@ -74,8 +74,8 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
         }
 
         const upgradeRun = await applyMigrations(legacyExec);
-        expect(upgradeRun.skipped).toEqual(all.slice(0, 8).map((m) => m.filename));
-        expect(upgradeRun.applied).toEqual([all[8].filename]);
+        expect(upgradeRun.skipped).toEqual(all.slice(0, 9).map((m) => m.filename));
+        expect(upgradeRun.applied).toEqual([all[9].filename]);
       } finally {
         await legacyDb.close();
       }
@@ -248,13 +248,23 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
     expect(isIsolatedLocalE2ePglitePermitted()).toBe(false);
     expect(() => assertSecureProductionConfig()).toThrow(/ZEQUEE_REQUIRE_POSTGRES=false/);
 
-    // 2. Deployed production signals block E2E PGlite bypass even if ZEQUEE_ALLOW_LOCAL_E2E_DB=true
+    // 2. Deployed production/staging stage & missing harness block E2E PGlite bypass even without cloud env markers
     vi.stubEnv("ZEQUEE_ALLOW_LOCAL_E2E_DB", "true");
-    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("ZEQUEE_E2E_HARNESS", "");
     expect(isIsolatedLocalE2ePglitePermitted()).toBe(false);
-    vi.stubEnv("VERCEL", "");
+
+    vi.stubEnv("ZEQUEE_E2E_HARNESS", "playwright-local");
+    vi.stubEnv("ZEQUEE_DEPLOYMENT_STAGE", "production");
+    expect(isIsolatedLocalE2ePglitePermitted()).toBe(false);
+    expect(() => assertSecureProductionConfig()).toThrow(/ZEQUEE_REQUIRE_POSTGRES=false/);
+
+    vi.stubEnv("ZEQUEE_DEPLOYMENT_STAGE", "");
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://zequee.fashion");
     expect(isIsolatedLocalE2ePglitePermitted()).toBe(false);
+
+    // Explicitly local localhost Playwright harness passes cleanly
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+    expect(isIsolatedLocalE2ePglitePermitted()).toBe(true);
 
     // 3. Transaction pooler detection suppresses unsafe cross-connection pg_cancel_backend
     expect(

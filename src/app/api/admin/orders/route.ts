@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { parseBoundedJsonBody, withApiPipeline } from "@/lib/api/pipeline";
@@ -16,14 +17,14 @@ export const dynamic = "force-dynamic";
 const adminOrderPatchSchema = z
   .object({
     orderId: z.string().min(4).max(64),
-    status: z.enum(["pending_payment", "authorized", "paid", "payment_failed", "fulfilled", "cancelled", "refunded"]).optional(),
+    status: z.enum(["pending_payment", "authorized", "paid", "payment_failed", "fulfilled", "cancelled"]).optional(),
     fulfillmentStatus: z.enum(["unfulfilled", "processing", "packed", "shipped", "delivered", "cancelled", "returned"]).optional(),
     carrier: z.string().trim().max(60).optional(),
     trackingNumber: z.string().trim().max(120).optional(),
     returnAction: z
       .object({
         returnId: z.string().uuid(),
-        nextStatus: z.enum(["approved", "rejected", "received", "refunded"]),
+        nextStatus: z.enum(["approved", "rejected", "received", "refund_submitted"]),
         approvedRefundCents: z.number().int().min(0).optional(),
         restock: z.boolean().optional(),
         adminNote: z.string().trim().max(300).optional(),
@@ -105,12 +106,10 @@ export const PATCH = withApiPipeline(
   async (req: NextRequest) => {
     const body = await parseBoundedJsonBody(req, adminOrderPatchSchema, { maxBytes: 8 * 1024 });
     const requiredPerm = body.returnAction
-      ? body.returnAction.nextStatus === "refunded"
+      ? body.returnAction.nextStatus === "refund_submitted"
         ? "orders:refund"
         : "returns:review"
-      : body.status === "refunded"
-        ? "orders:refund"
-        : "orders:fulfill";
+      : "orders:fulfill";
     const admin = await requireAdminPermission(req, requiredPerm);
 
     const updated = await withTransaction(
@@ -140,7 +139,7 @@ export const PATCH = withApiPipeline(
           );
         }
 
-        let effectiveStatus = body.status ?? current.status;
+        const effectiveStatus = body.status ?? current.status;
         if (
           body.fulfillmentStatus &&
           !canTransitionFulfillmentStatus(
@@ -195,8 +194,9 @@ export const PATCH = withApiPipeline(
             status: string;
             requested_refund_cents: number;
             approved_refund_cents: number | null;
+            restocked_at: string | null;
           }>(
-            `SELECT id, status, requested_refund_cents, approved_refund_cents
+            `SELECT id, status, requested_refund_cents, approved_refund_cents, restocked_at
              FROM commerce.return_request
              WHERE id = $1 AND order_id = $2
              FOR UPDATE;`,
@@ -214,64 +214,16 @@ export const PATCH = withApiPipeline(
             );
           }
 
-          if (body.returnAction.nextStatus === "refunded") {
-            const refundCents =
-              body.returnAction.approvedRefundCents ??
-              ret.approved_refund_cents ??
-              Number(ret.requested_refund_cents);
-
-            // Lock payment_record FOR UPDATE to prevent concurrent refund duplication
-            const payRes = await tx.query<{ refunded_usd_cents: number; amount_usd_cents: number }>(
-              `SELECT refunded_usd_cents, amount_usd_cents
-               FROM commerce.payment_record
-               WHERE order_id = $1
-               FOR UPDATE;`,
-              [current.id]
-            );
-
-            const alreadyRefunded = Number(payRes.rows[0]?.refunded_usd_cents ?? 0);
-            const paidCap = Number(payRes.rows[0]?.amount_usd_cents ?? current.total_usd_cents);
-            const nextCumulative = alreadyRefunded + refundCents;
-            if (refundCents <= 0 || nextCumulative > paidCap) {
-              throw new AppApiError(
-                409,
-                "REFUND_EXCEEDS_ELIGIBLE_PAID_AMOUNT",
-                `Cumulative refund (${nextCumulative}c) exceeds eligible paid total (${paidCap}c)`
-              );
-            }
-
-            const paymentStatus = nextCumulative === paidCap ? "refunded" : "partially_refunded";
-            if (payRes.rows.length > 0) {
-              await tx.query(
-                `UPDATE commerce.payment_record
-                 SET refunded_usd_cents = $2, status = $3, updated_at = NOW()
-                 WHERE order_id = $1;`,
-                [current.id, nextCumulative, paymentStatus]
-              );
-            }
-
-            if (nextCumulative === paidCap) {
-              effectiveStatus = "refunded";
-              await tx.query(
-                `UPDATE commerce."order"
-                 SET status = 'refunded', fulfillment_status = 'returned', updated_at = NOW()
-                 WHERE id = $1;`,
-                [current.id]
-              );
-            }
-
-            await tx.query(
+          // Guard against double restocking via atomic restocked_at IS NULL compare-and-set
+          if (body.returnAction.restock && !ret.restocked_at) {
+            const restockClaim = await tx.query<{ id: string }>(
               `UPDATE commerce.return_request
-               SET status = 'refunded',
-                   approved_refund_cents = $2,
-                   restock = COALESCE($3, restock),
-                   admin_note = COALESCE($4, admin_note),
-                   updated_at = NOW()
-               WHERE id = $1;`,
-              [ret.id, refundCents, body.returnAction.restock ?? false, body.returnAction.adminNote ?? null]
+               SET restocked_at = NOW(), restock = TRUE
+               WHERE id = $1 AND restocked_at IS NULL
+               RETURNING id;`,
+              [ret.id]
             );
-
-            if (body.returnAction.restock) {
+            if (restockClaim.rows.length > 0) {
               const itemsRes = await tx.query<{ variant_id: string; quantity: number }>(
                 `SELECT variant_id, quantity FROM commerce.order_item WHERE order_id = $1;`,
                 [current.id]
@@ -291,26 +243,80 @@ export const PATCH = withApiPipeline(
                 );
               }
             }
+          }
 
+          if (body.returnAction.nextStatus === "refund_submitted") {
+            const refundCents =
+              body.returnAction.approvedRefundCents ??
+              ret.approved_refund_cents ??
+              Number(ret.requested_refund_cents);
+
+            // Lock payment_record FOR UPDATE: enforce (refunded + pending + new) <= captured amount
+            const payRes = await tx.query<{
+              refunded_usd_cents: number;
+              refund_pending_cents: number;
+              amount_usd_cents: number;
+            }>(
+              `SELECT refunded_usd_cents, COALESCE(refund_pending_cents, 0) AS refund_pending_cents, amount_usd_cents
+               FROM commerce.payment_record
+               WHERE order_id = $1
+               FOR UPDATE;`,
+              [current.id]
+            );
+
+            const alreadyRefunded = Number(payRes.rows[0]?.refunded_usd_cents ?? 0);
+            const alreadyPending = Number(payRes.rows[0]?.refund_pending_cents ?? 0);
+            const paidCap = Number(payRes.rows[0]?.amount_usd_cents ?? current.total_usd_cents);
+            const totalAllocated = alreadyRefunded + alreadyPending + refundCents;
+            if (refundCents <= 0 || totalAllocated > paidCap) {
+              throw new AppApiError(
+                409,
+                "REFUND_EXCEEDS_ELIGIBLE_PAID_AMOUNT",
+                `Allocated refund (${totalAllocated}c) exceeds eligible paid total (${paidCap}c)`
+              );
+            }
+
+            if (payRes.rows.length > 0) {
+              await tx.query(
+                `UPDATE commerce.payment_record
+                 SET refund_pending_cents = COALESCE(refund_pending_cents, 0) + $2,
+                     status = CASE WHEN refunded_usd_cents > 0 THEN status ELSE 'refund_pending' END,
+                     updated_at = NOW()
+                 WHERE order_id = $1;`,
+                [current.id, refundCents]
+              );
+            }
+
+            const providerRefundId = `ref_sandbox_${crypto.randomBytes(8).toString("hex")}`;
+            await tx.query(
+              `UPDATE commerce.return_request
+               SET status = 'refund_submitted',
+                   approved_refund_cents = $2,
+                   provider_refund_id = $3,
+                   admin_note = COALESCE($4, admin_note),
+                   updated_at = NOW()
+               WHERE id = $1;`,
+              [ret.id, refundCents, providerRefundId, body.returnAction.adminNote ?? null]
+            );
+
+            // Do NOT mark order status = 'refunded' until provider webhook confirmation arrives
             await tx.query(
               `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
-               VALUES ('order', $1, 'ORDER_REFUNDED', $2::jsonb);`,
-              [current.id, JSON.stringify({ orderId: current.id, returnId: ret.id, refundCents })]
+               VALUES ('order', $1, 'REFUND_SUBMITTED', $2::jsonb);`,
+              [current.id, JSON.stringify({ orderId: current.id, returnId: ret.id, providerRefundId, refundCents })]
             );
           } else {
             await tx.query(
               `UPDATE commerce.return_request
                SET status = $2,
                    approved_refund_cents = COALESCE($3, approved_refund_cents),
-                   restock = COALESCE($4, restock),
-                   admin_note = COALESCE($5, admin_note),
+                   admin_note = COALESCE($4, admin_note),
                    updated_at = NOW()
                WHERE id = $1;`,
               [
                 ret.id,
                 body.returnAction.nextStatus,
                 body.returnAction.approvedRefundCents ?? null,
-                body.returnAction.restock ?? false,
                 body.returnAction.adminNote ?? null,
               ]
             );
