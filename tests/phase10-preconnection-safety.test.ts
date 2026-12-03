@@ -3,9 +3,10 @@ import { PGlite } from "@electric-sql/pglite";
 import { applyMigrations, loadMigrationFiles, type SqlExecutor } from "../src/lib/db/migrations";
 import { hashIdentifier } from "../src/lib/security/http";
 import { encryptTotpSecret, hashRecoveryCode } from "../src/lib/auth/admin-mfa";
-import { getConfiguredDatabaseUrl, resetLocalTestDb } from "../src/lib/db/pool";
+import { getConfiguredDatabaseUrl, isTransactionPoolerConnection, resetLocalTestDb } from "../src/lib/db/pool";
 import { buildVerifiedPgPoolConfig } from "../src/lib/db/tls";
 import { getRedisClient, setRedisClientForTesting } from "../src/lib/cache/redis";
+import { assertSecureProductionConfig, isIsolatedLocalE2ePglitePermitted } from "../src/lib/security/env";
 
 function createExecutor(db: PGlite): SqlExecutor {
   return {
@@ -42,20 +43,20 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
     try {
       const freshExec = createExecutor(freshDb);
       const firstRun = await applyMigrations(freshExec);
-      expect(firstRun.applied.length).toBe(8);
+      expect(firstRun.applied.length).toBe(9);
       expect(firstRun.skipped.length).toBe(0);
 
       const secondRun = await applyMigrations(freshExec);
       expect(secondRun.applied.length).toBe(0);
-      expect(secondRun.skipped.length).toBe(8);
+      expect(secondRun.skipped.length).toBe(9);
 
-      // Simulate existing pre-audit database containing first 7 applied migrations cleanly
+      // Simulate existing pre-audit database containing first 8 applied migrations cleanly
       const legacyDb = new PGlite();
       await legacyDb.waitReady;
       try {
         const legacyExec = createExecutor(legacyDb);
         const all = loadMigrationFiles();
-        for (const mig of all.slice(0, 7)) {
+        for (const mig of all.slice(0, 8)) {
           await legacyExec.exec("BEGIN;");
           await legacyExec.exec(mig.sql);
           await legacyExec.exec(`
@@ -73,8 +74,8 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
         }
 
         const upgradeRun = await applyMigrations(legacyExec);
-        expect(upgradeRun.skipped).toEqual(all.slice(0, 7).map((m) => m.filename));
-        expect(upgradeRun.applied).toEqual([all[7].filename]);
+        expect(upgradeRun.skipped).toEqual(all.slice(0, 8).map((m) => m.filename));
+        expect(upgradeRun.applied).toEqual([all[8].filename]);
       } finally {
         await legacyDb.close();
       }
@@ -240,5 +241,31 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
         { role: "runtime" }
       )
     ).toThrow(/zequee_app/);
+
+    // 1. Production blocks ZEQUEE_REQUIRE_POSTGRES=false and missing DB URL
+    vi.stubEnv("ZEQUEE_REQUIRE_POSTGRES", "false");
+    vi.stubEnv("ZEQUEE_ALLOW_LOCAL_E2E_DB", "");
+    expect(isIsolatedLocalE2ePglitePermitted()).toBe(false);
+    expect(() => assertSecureProductionConfig()).toThrow(/ZEQUEE_REQUIRE_POSTGRES=false/);
+
+    // 2. Deployed production signals block E2E PGlite bypass even if ZEQUEE_ALLOW_LOCAL_E2E_DB=true
+    vi.stubEnv("ZEQUEE_ALLOW_LOCAL_E2E_DB", "true");
+    vi.stubEnv("VERCEL", "1");
+    expect(isIsolatedLocalE2ePglitePermitted()).toBe(false);
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://zequee.fashion");
+    expect(isIsolatedLocalE2ePglitePermitted()).toBe(false);
+
+    // 3. Transaction pooler detection suppresses unsafe cross-connection pg_cancel_backend
+    expect(
+      isTransactionPoolerConnection(
+        "postgresql://zequee_app.ref:pass@aws-0-us.pooler.supabase.com:6543/postgres?sslmode=verify-full&pgbouncer=true"
+      )
+    ).toBe(true);
+    expect(
+      isTransactionPoolerConnection(
+        "postgresql://postgres.ref:pass@aws-0-us.pooler.supabase.com:5432/postgres?sslmode=verify-full"
+      )
+    ).toBe(false);
   });
 });

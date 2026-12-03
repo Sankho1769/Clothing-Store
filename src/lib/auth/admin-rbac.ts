@@ -22,6 +22,12 @@ export type AdminPermission =
   | "orders:fulfill"
   | "orders:refund"
   | "returns:review"
+  | "customers:read"
+  | "customers:write"
+  | "discounts:read"
+  | "discounts:write"
+  | "staff:read"
+  | "staff:write"
   | "audit:read"
   | "metrics:read"
   | "media:validate";
@@ -37,17 +43,70 @@ const ROLE_PERMISSIONS: Record<AdminRole, Set<AdminPermission>> = {
     "orders:fulfill",
     "orders:refund",
     "returns:review",
+    "customers:read",
+    "customers:write",
+    "discounts:read",
+    "discounts:write",
+    "staff:read",
+    "staff:write",
     "audit:read",
     "metrics:read",
     "media:validate",
   ]),
-  merchandiser: new Set<AdminPermission>(["overview:read", "catalog:read", "catalog:write", "inventory:read", "media:validate"]),
-  inventory_manager: new Set<AdminPermission>(["overview:read", "catalog:read", "inventory:read", "inventory:write"]),
-  order_manager: new Set<AdminPermission>(["overview:read", "orders:read", "orders:fulfill", "returns:review"]),
-  fulfillment_operator: new Set<AdminPermission>(["overview:read", "orders:read", "orders:fulfill", "inventory:read"]),
-  support_agent: new Set<AdminPermission>(["overview:read", "orders:read", "returns:review"]),
-  finance_operator: new Set<AdminPermission>(["overview:read", "orders:read", "orders:refund", "returns:review", "audit:read"]),
-  read_only_auditor: new Set<AdminPermission>(["overview:read", "catalog:read", "inventory:read", "orders:read", "audit:read", "metrics:read"]),
+  merchandiser: new Set<AdminPermission>([
+    "overview:read",
+    "catalog:read",
+    "catalog:write",
+    "inventory:read",
+    "discounts:read",
+    "discounts:write",
+    "media:validate",
+  ]),
+  inventory_manager: new Set<AdminPermission>([
+    "overview:read",
+    "catalog:read",
+    "inventory:read",
+    "inventory:write",
+  ]),
+  order_manager: new Set<AdminPermission>([
+    "overview:read",
+    "orders:read",
+    "orders:fulfill",
+    "returns:review",
+    "customers:read",
+  ]),
+  fulfillment_operator: new Set<AdminPermission>([
+    "overview:read",
+    "orders:read",
+    "orders:fulfill",
+    "inventory:read",
+  ]),
+  support_agent: new Set<AdminPermission>([
+    "overview:read",
+    "orders:read",
+    "returns:review",
+    "customers:read",
+    "customers:write",
+  ]),
+  finance_operator: new Set<AdminPermission>([
+    "overview:read",
+    "orders:read",
+    "orders:refund",
+    "returns:review",
+    "discounts:read",
+    "audit:read",
+  ]),
+  read_only_auditor: new Set<AdminPermission>([
+    "overview:read",
+    "catalog:read",
+    "inventory:read",
+    "orders:read",
+    "customers:read",
+    "discounts:read",
+    "staff:read",
+    "audit:read",
+    "metrics:read",
+  ]),
 };
 
 export function hasAdminPermission(role: string, permission: AdminPermission): boolean {

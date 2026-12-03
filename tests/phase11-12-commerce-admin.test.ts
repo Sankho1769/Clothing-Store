@@ -18,6 +18,15 @@ import { POST as cancelOrder } from "../src/app/api/orders/[id]/cancel/route";
 import { POST as requestReturn } from "../src/app/api/orders/[id]/returns/route";
 import { POST as adjustInventory } from "../src/app/api/admin/inventory/route";
 import { PATCH as adminUpdateOrder } from "../src/app/api/admin/orders/route";
+import { POST as createAdminProduct, PATCH as patchAdminProduct } from "../src/app/api/admin/products/route";
+import { POST as createTaxonomy } from "../src/app/api/admin/taxonomy/route";
+import { POST as createVariant } from "../src/app/api/admin/variants/route";
+import { PATCH as patchCustomer } from "../src/app/api/admin/customers/route";
+import { POST as createDiscount } from "../src/app/api/admin/discounts/route";
+import { GET as listStaff, PATCH as patchStaff } from "../src/app/api/admin/staff/route";
+import { GET as getAdminAuditLogs } from "../src/app/api/admin/audit-logs/route";
+import { GET as getAdminMetrics } from "../src/app/api/admin/metrics/route";
+import { POST as handlePaymentWebhook } from "../src/app/api/webhooks/payment/route";
 
 function makeReq(
   url: string,
@@ -302,5 +311,262 @@ describe("Phase 11.0-12.0 Complete Commerce, Orders, RBAC, Discounts & Storage A
       leaseToken: "lease_1",
     });
     expect(outboxResult.channel).toBe("email_sandbox");
+  });
+
+  it("verifies all 8 admin RBAC roles, catalogue/taxonomy/variant persistence, customer suspension, and staff session revocation", async () => {
+    const roles = {
+      super_admin: await seedAdminSession("super_admin"),
+      merchandiser: await seedAdminSession("merchandiser"),
+      inventory_manager: await seedAdminSession("inventory_manager"),
+      order_manager: await seedAdminSession("order_manager"),
+      support_agent: await seedAdminSession("support_agent"),
+      fulfillment_operator: await seedAdminSession("fulfillment_operator"),
+      finance_operator: await seedAdminSession("finance_operator"),
+      read_only_auditor: await seedAdminSession("read_only_auditor"),
+    };
+
+    // 1. read_only_auditor can read metrics & staff, cannot mutate products/discounts/staff
+    const auditorMetrics = await getAdminMetrics(
+      makeReq("http://localhost:3000/api/admin/metrics", {
+        cookies: { zequee_admin_session: roles.read_only_auditor.rawToken },
+      })
+    );
+    expect(auditorMetrics.status).toBe(200);
+
+    const auditorWriteDisc = await createDiscount(
+      makeReq("http://localhost:3000/api/admin/discounts", {
+        method: "POST",
+        cookies: { zequee_admin_session: roles.read_only_auditor.rawToken },
+        body: {
+          code: "AUDITORNOPE",
+          description: "Denied write",
+          discountType: "percentage",
+          value: 10,
+        },
+      })
+    );
+    expect(auditorWriteDisc.status).toBe(403);
+
+    // 2. merchandiser can create taxonomy, product + sizeChart, variant, discount, archive product; cannot read audit logs
+    const merchTax = await createTaxonomy(
+      makeReq("http://localhost:3000/api/admin/taxonomy", {
+        method: "POST",
+        cookies: { zequee_admin_session: roles.merchandiser.rawToken },
+        body: { kind: "category", id: "cat-silk-capes", slug: "silk-capes", name: "Silk Capes" },
+      })
+    );
+    expect(merchTax.status).toBe(201);
+
+    const colRes = await dbQuery<{ id: string }>(`SELECT id FROM commerce.collection LIMIT 1;`);
+    const collectionId = colRes.rows[0].id;
+
+    const createProd = await createAdminProduct(
+      makeReq("http://localhost:3000/api/admin/products", {
+        method: "POST",
+        cookies: { zequee_admin_session: roles.merchandiser.rawToken },
+        body: {
+          id: "prod-atelier-cape",
+          slug: "atelier-silk-cape",
+          title: "Atelier Silk Cape",
+          subtitle: "Sculpted silk evening cape",
+          description: "Double-faced mulberry silk cape crafted for evening layering.",
+          departmentId: "women",
+          categoryId: "cat-silk-capes",
+          collectionId,
+          material: "100% Mulberry Silk",
+          careInstructions: "Dry clean only.",
+          basePriceUsd: 890,
+          sizes: ["S", "M"],
+          sizeChart: { S: { chestCm: "88" }, M: { chestCm: "94" } },
+          initialStock: 6,
+          status: "published",
+        },
+      })
+    );
+    expect(createProd.status).toBe(201);
+
+    const addVar = await createVariant(
+      makeReq("http://localhost:3000/api/admin/variants", {
+        method: "POST",
+        cookies: { zequee_admin_session: roles.merchandiser.rawToken },
+        body: {
+          productId: "prod-atelier-cape",
+          sku: "ZKQ-CAPE-L",
+          title: "Atelier Silk Cape (L)",
+          size: "L",
+          colorName: "Ink Black",
+          colorHex: "#111111",
+          initialStock: 4,
+        },
+      })
+    );
+    expect(addVar.status).toBe(201);
+
+    const archiveProd = await patchAdminProduct(
+      makeReq("http://localhost:3000/api/admin/products", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: roles.merchandiser.rawToken },
+        body: { productId: "prod-atelier-cape", status: "archived" },
+      })
+    );
+    expect(archiveProd.status).toBe(200);
+
+    const merchAuditDenied = await getAdminAuditLogs(
+      makeReq("http://localhost:3000/api/admin/audit-logs", {
+        cookies: { zequee_admin_session: roles.merchandiser.rawToken },
+      })
+    );
+    expect(merchAuditDenied.status).toBe(403);
+
+    // 3. support_agent can suspend customer -> immediately revokes customer sessions
+    const custRes = await dbQuery<{ id: string }>(`SELECT id FROM commerce.customer LIMIT 1;`);
+    const customerId = custRes.rows[0].id;
+    const { rawToken: custToken } = await createCustomerSession(
+      customerId,
+      makeReq("http://localhost:3000/api/account")
+    );
+    const suspendCust = await patchCustomer(
+      makeReq("http://localhost:3000/api/admin/customers", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: roles.support_agent.rawToken },
+        body: { customerId, isActive: false },
+      })
+    );
+    expect(suspendCust.status).toBe(200);
+
+    const custBlocked = await getAccount(
+      makeReq("http://localhost:3000/api/account", { cookies: { zequee_session: custToken } })
+    );
+    expect(custBlocked.status).toBe(401);
+
+    // 4. finance_operator cannot modify staff permissions (super_admin only); super_admin update revokes target admin sessions
+    const finStaffDenied = await patchStaff(
+      makeReq("http://localhost:3000/api/admin/staff", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: roles.finance_operator.rawToken },
+        body: { adminId: roles.order_manager.adminId, role: "super_admin" },
+      })
+    );
+    expect(finStaffDenied.status).toBe(403);
+
+    const promoteStaff = await patchStaff(
+      makeReq("http://localhost:3000/api/admin/staff", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: roles.super_admin.rawToken },
+        body: { adminId: roles.order_manager.adminId, role: "read_only_auditor" },
+      })
+    );
+    expect(promoteStaff.status).toBe(200);
+
+    // Old order_manager token must now be revoked (401)
+    const oldAdminRevoked = await listStaff(
+      makeReq("http://localhost:3000/api/admin/staff", {
+        cookies: { zequee_admin_session: roles.order_manager.rawToken },
+      })
+    );
+    expect(oldAdminRevoked.status).toBe(401);
+  });
+
+  it("enforces cumulative refund caps, restock ledger on return, and out-of-order webhook protection", async () => {
+    const finance = await seedAdminSession("finance_operator");
+    const custRes = await dbQuery<{ id: string }>(`SELECT id FROM commerce.customer LIMIT 1;`);
+    const customerId = custRes.rows[0].id;
+
+    await dbQuery(
+      `INSERT INTO commerce."order" (
+         id, customer_id, idempotency_key, customer_email, customer_name,
+         shipping_address, subtotal_usd_cents, total_usd_cents, status, fulfillment_status
+       ) VALUES ('ZKQ-REF-1', $1, 'idemp-ref-1', 'c@zequee.fashion', 'Elena', '{}'::jsonb, 10000, 10000, 'paid', 'delivered');`,
+      [customerId]
+    );
+    await dbQuery(
+      `INSERT INTO commerce.order_item (
+         order_id, product_id, variant_id, sku, product_title, size, color_name,
+         unit_price_usd_cents, quantity, line_total_usd_cents
+       ) SELECT 'ZKQ-REF-1', product_id, id, sku, title, size, color_name, 10000, 1, 10000
+         FROM commerce.product_variant WHERE id = 'var-pklm-w-tr-001-sig-l';`
+    );
+    await dbQuery(
+      `INSERT INTO commerce.payment_record (order_id, provider, amount_usd_cents, currency, status)
+       VALUES ('ZKQ-REF-1', 'sandbox_gateway', 10000, 'USD', 'captured');`
+    );
+    const ret1 = await dbQuery<{ id: string }>(
+      `INSERT INTO commerce.return_request (order_id, customer_id, reason, status, requested_refund_cents)
+       VALUES ('ZKQ-REF-1', $1, 'Return 1', 'approved', 6000) RETURNING id;`,
+      [customerId]
+    );
+    const ret2 = await dbQuery<{ id: string }>(
+      `INSERT INTO commerce.return_request (order_id, customer_id, reason, status, requested_refund_cents)
+       VALUES ('ZKQ-REF-1', $1, 'Return 2 over cap', 'approved', 5000) RETURNING id;`,
+      [customerId]
+    );
+
+    const stockBefore = await dbQuery<{ stocked_quantity: number }>(
+      `SELECT stocked_quantity FROM commerce.inventory_level WHERE variant_id = 'var-pklm-w-tr-001-sig-l';`
+    );
+
+    // Partial refund 6000c with restock succeeds
+    const refund1Res = await adminUpdateOrder(
+      makeReq("http://localhost:3000/api/admin/orders", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: finance.rawToken },
+        body: {
+          orderId: "ZKQ-REF-1",
+          returnAction: { returnId: ret1.rows[0].id, nextStatus: "refunded", approvedRefundCents: 6000, restock: true },
+        },
+      })
+    );
+    expect(refund1Res.status).toBe(200);
+
+    const stockAfter = await dbQuery<{ stocked_quantity: number }>(
+      `SELECT stocked_quantity FROM commerce.inventory_level WHERE variant_id = 'var-pklm-w-tr-001-sig-l';`
+    );
+    expect(Number(stockAfter.rows[0].stocked_quantity)).toBe(Number(stockBefore.rows[0].stocked_quantity) + 1);
+
+    // Second refund 5000c pushes cumulative total to 11000c > 10000c -> 409 rejected!
+    const refund2Res = await adminUpdateOrder(
+      makeReq("http://localhost:3000/api/admin/orders", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: finance.rawToken },
+        body: {
+          orderId: "ZKQ-REF-1",
+          returnAction: { returnId: ret2.rows[0].id, nextStatus: "refunded", approvedRefundCents: 5000 },
+        },
+      })
+    );
+    expect(refund2Res.status).toBe(409);
+
+    // Out-of-order webhook `payment.authorized` on an already `paid` order must NOT downgrade status!
+    const webhookSecret = "whsec_test_signed_webhook_secret_key_001";
+    const prevSecret = process.env.PAYMENT_WEBHOOK_SECRET;
+    process.env.PAYMENT_WEBHOOK_SECRET = webhookSecret;
+    try {
+      const payload = JSON.stringify({
+        id: "evt_ooo_auth_1",
+        provider: "approved_gateway",
+        type: "payment.authorized",
+        data: { orderId: "ZKQ-REF-1", providerIntentId: "pi_123", amountUsdCents: 10000 },
+      });
+      const ts = Math.floor(Date.now() / 1000);
+      const sig = crypto.createHmac("sha256", webhookSecret).update(`${ts}.${payload}`).digest("hex");
+      const whReq = new NextRequest("http://localhost:3000/api/webhooks/payment", {
+        method: "POST",
+        headers: {
+          host: "localhost:3000",
+          "content-type": "application/json",
+          "x-zequee-payment-signature": `t=${ts},v1=${sig}`,
+        },
+        body: payload,
+      });
+      const whRes = await handlePaymentWebhook(whReq);
+      expect(whRes.status).toBe(200);
+      const whJson = await whRes.json();
+      expect(whJson.note).toBe("out_of_order_ignored");
+
+      const ordCheck = await dbQuery<{ status: string }>(`SELECT status FROM commerce."order" WHERE id = 'ZKQ-REF-1';`);
+      expect(ordCheck.rows[0].status).toBe("paid");
+    } finally {
+      process.env.PAYMENT_WEBHOOK_SECRET = prevSecret;
+    }
   });
 });

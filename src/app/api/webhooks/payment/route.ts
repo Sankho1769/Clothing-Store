@@ -4,6 +4,7 @@ import { z } from "zod";
 import { withApiPipeline } from "@/lib/api/pipeline";
 import { AppApiError } from "@/lib/api/problem";
 import { withTransaction } from "@/lib/db/pool";
+import { canTransitionOrderStatus } from "@/lib/commerce/order-lifecycle";
 import { verifyWebhookSignature } from "@/lib/payments/provider";
 import { writeAuditLog } from "@/lib/security/http";
 
@@ -94,20 +95,24 @@ export const POST = withApiPipeline(
           return { duplicate: true as const };
         }
 
-        const orderRes = await tx.query<{ id: string; total_usd_cents: number }>(
-          `SELECT id, total_usd_cents FROM commerce."order" WHERE id = $1 FOR UPDATE;`,
+        const orderRes = await tx.query<{ id: string; status: string; total_usd_cents: number }>(
+          `SELECT id, status, total_usd_cents FROM commerce."order" WHERE id = $1 FOR UPDATE;`,
           [event.data.orderId]
         );
         if (orderRes.rows.length === 0) {
           return { duplicate: false as const, missingOrder: true as const };
         }
 
-        const persistedTotal = Number(orderRes.rows[0].total_usd_cents);
+        const orderRow = orderRes.rows[0];
+        const persistedTotal = Number(orderRow.total_usd_cents);
         if (event.type !== "payment.refunded" && event.data.amountUsdCents !== persistedTotal) {
           return { duplicate: false as const, amountMismatch: true as const };
         }
 
         if (event.type === "payment.authorized") {
+          if (!canTransitionOrderStatus(orderRow.status, "authorized") || orderRow.status === "paid") {
+            return { duplicate: false as const, outOfOrder: true as const };
+          }
           await tx.query(
             `UPDATE commerce."order" SET status = 'authorized', updated_at = NOW() WHERE id = $1;`,
             [event.data.orderId]
@@ -117,6 +122,9 @@ export const POST = withApiPipeline(
             [event.data.providerIntentId, event.data.orderId]
           );
         } else if (event.type === "payment.captured") {
+          if (!canTransitionOrderStatus(orderRow.status, "paid")) {
+            return { duplicate: false as const, outOfOrder: true as const };
+          }
           await tx.query(
             `UPDATE commerce."order" SET status = 'paid', updated_at = NOW() WHERE id = $1;`,
             [event.data.orderId]
@@ -126,6 +134,9 @@ export const POST = withApiPipeline(
             [event.data.providerIntentId, event.data.orderId]
           );
         } else if (event.type === "payment.failed") {
+          if (!canTransitionOrderStatus(orderRow.status, "payment_failed")) {
+            return { duplicate: false as const, outOfOrder: true as const };
+          }
           await tx.query(
             `UPDATE commerce."order" SET status = 'payment_failed', updated_at = NOW() WHERE id = $1;`,
             [event.data.orderId]
@@ -135,18 +146,24 @@ export const POST = withApiPipeline(
             [event.data.orderId]
           );
         } else if (event.type === "payment.refunded") {
-          const refundAmount = event.data.refundedUsdCents ?? event.data.amountUsdCents;
-          if (refundAmount > persistedTotal) {
+          const payRes = await tx.query<{ refunded_usd_cents: number }>(
+            `SELECT refunded_usd_cents FROM commerce.payment_record WHERE order_id = $1 FOR UPDATE;`,
+            [event.data.orderId]
+          );
+          const alreadyRefunded = Number(payRes.rows[0]?.refunded_usd_cents ?? 0);
+          const refundDelta = event.data.refundedUsdCents ?? event.data.amountUsdCents;
+          const cumulativeRefund = alreadyRefunded + refundDelta;
+          if (refundDelta <= 0 || cumulativeRefund > persistedTotal) {
             return { duplicate: false as const, amountMismatch: true as const };
           }
-          const nextStatus = refundAmount === persistedTotal ? "refunded" : "partially_refunded";
+          const nextStatus = cumulativeRefund === persistedTotal ? "refunded" : "partially_refunded";
           await tx.query(
             `UPDATE commerce.payment_record
              SET status = $1, refunded_usd_cents = $2, updated_at = NOW()
              WHERE order_id = $3;`,
-            [nextStatus, refundAmount, event.data.orderId]
+            [nextStatus, cumulativeRefund, event.data.orderId]
           );
-          if (refundAmount === persistedTotal) {
+          if (cumulativeRefund === persistedTotal) {
             await tx.query(
               `UPDATE commerce."order" SET status = 'refunded', updated_at = NOW() WHERE id = $1;`,
               [event.data.orderId]
@@ -159,6 +176,9 @@ export const POST = withApiPipeline(
 
       if (outcome.duplicate) {
         return NextResponse.json({ received: true, note: "duplicate_ignored" }, { status: 200 });
+      }
+      if ("outOfOrder" in outcome && outcome.outOfOrder) {
+        return NextResponse.json({ received: true, note: "out_of_order_ignored" }, { status: 200 });
       }
       if ("missingOrder" in outcome && outcome.missingOrder) {
         throw new AppApiError(404, "ORDER_NOT_FOUND", "Order not found");

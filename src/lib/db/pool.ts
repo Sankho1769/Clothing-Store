@@ -4,7 +4,12 @@ import { buildVerifiedPgPoolConfig } from "./tls";
 import { applyMigrations, type SqlExecutor } from "./migrations";
 import { seedCatalog } from "./seed-catalog";
 import { logStructured, Metrics } from "@/lib/observability/logger";
-import { isPlaceholderValue, isRuntimeProduction } from "@/lib/security/env";
+import {
+  assertSecureProductionConfig,
+  isIsolatedLocalE2ePglitePermitted,
+  isPlaceholderValue,
+  isRuntimeProduction,
+} from "@/lib/security/env";
 
 /**
  * ============================================================================
@@ -79,6 +84,7 @@ export function getDatabaseMode(): DatabaseBackendKind {
 }
 
 function getPgPool(role: DbAccessRole = "runtime"): Pool {
+  assertSecureProductionConfig();
   if (!registry.pgPools) {
     registry.pgPools = {};
   }
@@ -109,11 +115,11 @@ function getPgPool(role: DbAccessRole = "runtime"): Pool {
 }
 
 async function getPgliteInstance(): Promise<import("@electric-sql/pglite").PGlite> {
-  const explicitLocalDevFallback = process.env.ZEQUEE_REQUIRE_POSTGRES === "false";
   if (
     process.env.ZEQUEE_REQUIRE_POSTGRES === "true" ||
-    (isRuntimeProduction() && !explicitLocalDevFallback)
+    (isRuntimeProduction() && !isIsolatedLocalE2ePglitePermitted())
   ) {
+    assertSecureProductionConfig();
     throw new Error(
       "Production and strict-Postgres environments fail closed: valid POSTGRES_POOLER_URL is required (local PGlite fallback disabled)."
     );
@@ -245,10 +251,24 @@ async function connectWithSignal(pool: Pool, signal?: AbortSignal): Promise<Pool
   });
 }
 
+export function isTransactionPoolerConnection(rawUrl: string | null): boolean {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    return (
+      parsed.port === "6543" ||
+      parsed.searchParams.get("pgbouncer") === "true"
+    );
+  } catch {
+    return false;
+  }
+}
+
 function attachPgBackendCancel(
   pool: Pool,
   client: PoolClient,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  allowCrossConnectionCancel = true
 ): { detach: () => void; wasCanceled: () => boolean } {
   let canceled = false;
   if (!signal) {
@@ -258,7 +278,10 @@ function attachPgBackendCancel(
   const pid = (client as unknown as { processID?: number }).processID;
   const onAbort = () => {
     canceled = true;
-    if (pid) {
+    // Never issue cross-connection pg_cancel_backend(pid) over Supavisor/PgBouncer
+    // transaction pooling (port 6543 / pgbouncer=true), where proxy/recycled PIDs
+    // could belong to an unrelated pooled transaction.
+    if (allowCrossConnectionCancel && pid) {
       pool.query("SELECT pg_cancel_backend($1);", [pid]).catch(() => {});
     }
   };
@@ -323,8 +346,10 @@ export async function dbQuery<T = Record<string, unknown>>(
         }
       }
 
+      const role = options.role ?? "runtime";
       const client = await connectWithSignal(pool, options.signal);
-      const cancelHook = attachPgBackendCancel(pool, client, options.signal);
+      const allowPidCancel = !isTransactionPoolerConnection(getConfiguredDatabaseUrl(role));
+      const cancelHook = attachPgBackendCancel(pool, client, options.signal, allowPidCancel);
       let destroySocket = false;
       try {
         const res = await client.query(sql, params);
@@ -381,9 +406,11 @@ export async function withTransaction<T>(
   const mode = getDatabaseMode();
 
   if (mode === "postgres") {
-    const pool = getPgPool(options.role ?? "runtime");
+    const role = options.role ?? "runtime";
+    const pool = getPgPool(role);
     const client: PoolClient = await connectWithSignal(pool, options.signal);
-    const cancelHook = attachPgBackendCancel(pool, client, options.signal);
+    const allowPidCancel = !isTransactionPoolerConnection(getConfiguredDatabaseUrl(role));
+    const cancelHook = attachPgBackendCancel(pool, client, options.signal, allowPidCancel);
     let txErr = false;
     try {
       await client.query("BEGIN");

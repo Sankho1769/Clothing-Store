@@ -90,7 +90,29 @@ export const ZEQUEE_OPENAPI_SPEC = {
     "/api/admin/overview": { get: { summary: "Admin Overview Metrics (AAL2)", responses: { "200": { description: "Overview" } } } },
     "/api/admin/products": {
       get: { summary: "Paginated Admin Catalogue Listing (AAL2)", responses: { "200": { description: "Products" } } },
-      patch: { summary: "Update Product Status/Price & Emit Outbox Event (AAL2)", responses: { "200": { description: "Updated" } } },
+      post: { summary: "Create Product, Variants & Initial Stock (AAL2)", responses: { "201": { description: "Created" } } },
+      patch: { summary: "Update Product Status/Size Chart/Price & Emit Outbox Event (AAL2)", responses: { "200": { description: "Updated" } } },
+    },
+    "/api/admin/taxonomy": {
+      get: { summary: "List Departments, Categories & Collections (AAL2)", responses: { "200": { description: "Taxonomy" } } },
+      post: { summary: "Create Category or Collection (AAL2)", responses: { "201": { description: "Created" } } },
+    },
+    "/api/admin/variants": {
+      post: { summary: "Create SKU Variant & Stock Level (AAL2)", responses: { "201": { description: "Created" } } },
+      patch: { summary: "Update Variant Price Override (AAL2)", responses: { "200": { description: "Updated" } } },
+    },
+    "/api/admin/customers": {
+      get: { summary: "Paginated Customer Directory (AAL2)", responses: { "200": { description: "Customers" } } },
+      patch: { summary: "Suspend/Reactivate Customer & Revoke Sessions (AAL2)", responses: { "200": { description: "Updated" } } },
+    },
+    "/api/admin/discounts": {
+      get: { summary: "List Promotional Discount Codes (AAL2)", responses: { "200": { description: "Discounts" } } },
+      post: { summary: "Create Promotional Discount Code (AAL2)", responses: { "201": { description: "Created" } } },
+      patch: { summary: "Activate/Deactivate or Update Discount Cap (AAL2)", responses: { "200": { description: "Updated" } } },
+    },
+    "/api/admin/staff": {
+      get: { summary: "List Administrative Staff & Roles (AAL2)", responses: { "200": { description: "Staff" } } },
+      patch: { summary: "Update Staff Role & Revoke Admin Sessions (AAL2)", responses: { "200": { description: "Updated" } } },
     },
     "/api/admin/inventory": {
       get: { summary: "SKU Stock Levels & Recent Movements (AAL2)", responses: { "200": { description: "Inventory" } } },

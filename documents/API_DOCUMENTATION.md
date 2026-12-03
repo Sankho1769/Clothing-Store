@@ -262,7 +262,12 @@ All errors return RFC 9457 `application/problem+json` via `src/lib/api/problem.t
 | **`EP-ORD-004`** | `POST` | `/api/orders/[id]/returns` | Bounded return request (`<= eligible paid total`) | `src/app/api/orders/[id]/returns/route.ts` | Session / CSRF / Refund Cap |
 | **`EP-SHP-001`** | `GET` | `/api/shipping/quotes` | Provider-independent sandbox shipping estimates | `src/app/api/shipping/quotes/route.ts` | Public Rate-Limited |
 | **`EP-ADM-006`** | `GET` | `/api/admin/overview` | Authoritative admin KPIs, outbox backlog & pool telemetry | `src/app/api/admin/overview/route.ts` | Admin **AAL2 + RBAC** |
-| **`EP-ADM-007`** | `GET/PATCH` | `/api/admin/products` | Paginated catalogue administration & `CATALOGUE_UPDATED` emission | `src/app/api/admin/products/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-007`** | `GET/POST/PATCH` | `/api/admin/products` | Catalogue creation, archival, size charts & `CATALOGUE_UPDATED` emission | `src/app/api/admin/products/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-013`** | `GET/POST` | `/api/admin/taxonomy` | Departments, categories & collections management | `src/app/api/admin/taxonomy/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-014`** | `POST/PATCH` | `/api/admin/variants` | SKU variant creation & price override updates | `src/app/api/admin/variants/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-015`** | `GET/PATCH` | `/api/admin/customers` | Paginated customer directory, suspension & session revocation | `src/app/api/admin/customers/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-016`** | `GET/POST/PATCH` | `/api/admin/discounts` | DB-authoritative promotional discount code management | `src/app/api/admin/discounts/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-017`** | `GET/PATCH` | `/api/admin/staff` | Staff RBAC permission matrix assignment & session revocation | `src/app/api/admin/staff/route.ts` | Admin **AAL2 (`super_admin`)** |
 | **`EP-ADM-008`** | `GET/POST` | `/api/admin/inventory` | SKU stock overview, immutable `inventory_movement` ledger & restock/adjustment | `src/app/api/admin/inventory/route.ts` | Admin **AAL2 + RBAC** |
 | **`EP-ADM-009`** | `GET/PATCH` | `/api/admin/orders` | Paginated orders/returns & state-machine fulfillment/refund actions | `src/app/api/admin/orders/route.ts` | Admin **AAL2 + RBAC** |
 | **`EP-ADM-010`** | `GET` | `/api/admin/audit-logs` | Bounded immutable audit log stream | `src/app/api/admin/audit-logs/route.ts` | Admin **AAL2 + RBAC** |

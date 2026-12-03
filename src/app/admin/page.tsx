@@ -49,7 +49,7 @@ interface AdminOrderRow {
   created_at: string;
 }
 
-type AdminTab = "overview" | "products" | "inventory" | "orders" | "audit";
+type AdminTab = "overview" | "products" | "inventory" | "orders" | "discounts" | "customers" | "staff" | "audit";
 
 export default function AdminDashboardPage() {
   const [phase, setPhase] = useState<"loading" | "login" | "mfa" | "ready">("loading");
@@ -65,6 +65,15 @@ export default function AdminDashboardPage() {
   const [products, setProducts] = useState<AdminProductRow[]>([]);
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
   const [orders, setOrders] = useState<AdminOrderRow[]>([]);
+  const [discounts, setDiscounts] = useState<
+    Array<{ code: string; description: string; discount_type: string; value: number; uses_count: number; is_active: boolean }>
+  >([]);
+  const [customers, setCustomers] = useState<
+    Array<{ id: string; email: string; firstName: string; lastName: string; isActive: boolean; orderCount: number }>
+  >([]);
+  const [staff, setStaff] = useState<
+    Array<{ id: string; email: string; role: string; mfa_enabled: boolean; is_active: boolean }>
+  >([]);
   const [auditLogs, setAuditLogs] = useState<
     Array<{ id: string; actor_role: string; action: string; resource_type: string; resource_id: string; created_at: string }>
   >([]);
@@ -151,7 +160,13 @@ export default function AdminDashboardPage() {
           ? "/api/admin/inventory"
           : selected === "orders"
             ? "/api/admin/orders"
-            : "/api/admin/audit-logs";
+            : selected === "discounts"
+              ? "/api/admin/discounts"
+              : selected === "customers"
+                ? "/api/admin/customers"
+                : selected === "staff"
+                  ? "/api/admin/staff"
+                  : "/api/admin/audit-logs";
 
     const res = await fetch(endpoint, { cache: "no-store" });
     if (res.status === 403) {
@@ -166,6 +181,9 @@ export default function AdminDashboardPage() {
     if (selected === "products") setProducts(data.products ?? []);
     if (selected === "inventory") setInventory(data.levels ?? []);
     if (selected === "orders") setOrders(data.orders ?? []);
+    if (selected === "discounts") setDiscounts(data.discounts ?? []);
+    if (selected === "customers") setCustomers(data.customers ?? []);
+    if (selected === "staff") setStaff(data.staff ?? []);
     if (selected === "audit") setAuditLogs(data.auditLogs ?? []);
   }, [loadDashboard]);
 
@@ -323,7 +341,7 @@ export default function AdminDashboardPage() {
         {phase === "ready" && (
           <>
             <nav className="flex flex-wrap gap-2 border-b border-zinc-800 pb-3">
-              {(["overview", "products", "inventory", "orders", "audit"] as AdminTab[]).map((t) => (
+              {(["overview", "products", "inventory", "orders", "discounts", "customers", "staff", "audit"] as AdminTab[]).map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -458,6 +476,93 @@ export default function AdminDashboardPage() {
                           <td className="p-3">{o.customer_email}</td>
                           <td className="p-3">{o.status} / {o.fulfillment_status}</td>
                           <td className="p-3">${(o.total_usd_cents / 100).toFixed(2)} {o.currency}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </section>
+            )}
+
+            {tab === "discounts" && (
+              <section className="overflow-x-auto rounded border border-zinc-800">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase text-zinc-400">
+                    <tr>
+                      <th className="p-3">Code</th>
+                      <th className="p-3">Type / Value</th>
+                      <th className="p-3">Uses</th>
+                      <th className="p-3">Active</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {discounts.length === 0 ? (
+                      <tr><td colSpan={4} className="p-4 text-zinc-400">No discounts configured.</td></tr>
+                    ) : (
+                      discounts.map((d) => (
+                        <tr key={d.code} className="border-b border-zinc-900">
+                          <td className="p-3 font-mono text-xs">{d.code}</td>
+                          <td className="p-3">{d.discount_type} ({d.value})</td>
+                          <td className="p-3">{d.uses_count}</td>
+                          <td className="p-3">{d.is_active ? "Active" : "Inactive"}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </section>
+            )}
+
+            {tab === "customers" && (
+              <section className="overflow-x-auto rounded border border-zinc-800">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase text-zinc-400">
+                    <tr>
+                      <th className="p-3">Customer</th>
+                      <th className="p-3">Email</th>
+                      <th className="p-3">Orders</th>
+                      <th className="p-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {customers.length === 0 ? (
+                      <tr><td colSpan={4} className="p-4 text-zinc-400">No customer records found.</td></tr>
+                    ) : (
+                      customers.map((c) => (
+                        <tr key={c.id} className="border-b border-zinc-900">
+                          <td className="p-3">{c.firstName} {c.lastName}</td>
+                          <td className="p-3 text-zinc-400">{c.email}</td>
+                          <td className="p-3">{c.orderCount}</td>
+                          <td className="p-3">{c.isActive ? "Active" : "Suspended"}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </section>
+            )}
+
+            {tab === "staff" && (
+              <section className="overflow-x-auto rounded border border-zinc-800">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-zinc-800 bg-zinc-900 text-xs uppercase text-zinc-400">
+                    <tr>
+                      <th className="p-3">Email</th>
+                      <th className="p-3">Role</th>
+                      <th className="p-3">MFA</th>
+                      <th className="p-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {staff.length === 0 ? (
+                      <tr><td colSpan={4} className="p-4 text-zinc-400">No staff accounts found.</td></tr>
+                    ) : (
+                      staff.map((s) => (
+                        <tr key={s.id} className="border-b border-zinc-900">
+                          <td className="p-3">{s.email}</td>
+                          <td className="p-3 font-mono text-xs">{s.role}</td>
+                          <td className="p-3">{s.mfa_enabled ? "Enabled" : "Unenrolled"}</td>
+                          <td className="p-3">{s.is_active ? "Active" : "Disabled"}</td>
                         </tr>
                       ))
                     )}
