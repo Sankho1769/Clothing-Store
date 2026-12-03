@@ -109,7 +109,11 @@ function getPgPool(role: DbAccessRole = "runtime"): Pool {
 }
 
 async function getPgliteInstance(): Promise<import("@electric-sql/pglite").PGlite> {
-  if (process.env.ZEQUEE_REQUIRE_POSTGRES === "true" || isRuntimeProduction()) {
+  const explicitLocalDevFallback = process.env.ZEQUEE_REQUIRE_POSTGRES === "false";
+  if (
+    process.env.ZEQUEE_REQUIRE_POSTGRES === "true" ||
+    (isRuntimeProduction() && !explicitLocalDevFallback)
+  ) {
     throw new Error(
       "Production and strict-Postgres environments fail closed: valid POSTGRES_POOLER_URL is required (local PGlite fallback disabled)."
     );

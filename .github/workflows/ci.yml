@@ -1,0 +1,86 @@
+name: Zequee CI Verification Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: TypeScript, Lint, Security, Vitest & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: ESLint audit
+        run: npm run lint
+
+      - name: Secret leak scan
+        run: npm run security:secrets
+
+      - name: Production dependency audit
+        run: npm audit --omit=dev
+
+      - name: Generate SBOM artifact
+        run: npm run security:sbom
+
+      - name: Validate Docker Compose (Redis-only local topology)
+        env:
+          LOCAL_REDIS_PASSWORD: ci_ephemeral_redis_password_not_production
+        run: docker compose config --quiet
+
+      - name: Run Vitest suite
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci_test_jwt_secret_minimum_32_characters_long_001
+          COOKIE_SECRET: ci_test_cookie_secret_minimum_32_characters_long_002
+          ADMIN_MFA_ENCRYPTION_KEY: ci_test_mfa_key_minimum_32_characters_long_003
+        run: npm test
+
+      - name: Production Next.js build
+        env:
+          NEXT_PHASE: phase-production-build
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        run: npm run build
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install chromium
+
+      - name: Run Playwright E2E regression suite
+        env:
+          ZEQUEE_REQUIRE_POSTGRES: "false"
+          JWT_SECRET: ci_test_jwt_secret_minimum_32_characters_long_001
+          COOKIE_SECRET: ci_test_cookie_secret_minimum_32_characters_long_002
+          ADMIN_MFA_ENCRYPTION_KEY: ci_test_mfa_key_minimum_32_characters_long_003
+        run: npm run test:e2e
+
+      - name: Upload SBOM artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zequee-sbom
+          path: assets/security/sbom-cyclonedx.json
+          if-no-files-found: ignore

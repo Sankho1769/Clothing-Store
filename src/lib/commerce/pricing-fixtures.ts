@@ -34,11 +34,13 @@ const STANDARD_SHIPPING_USD_CENTS = 2500; // Development fixture: $25.00
 export function calculateDevelopmentFixtureTotals(params: {
   rawSubtotalCents: number;
   discountMultiplier: number;
+  fixedDiscountCents?: number;
   freeShippingPromo: boolean;
   regionCode: string;
 }): ServerOrderTotals {
   const region = CommerceService.getRegionByCode(params.regionCode);
-  const discountedSubtotalCents = Math.round(params.rawSubtotalCents * params.discountMultiplier);
+  const afterPct = Math.round(params.rawSubtotalCents * params.discountMultiplier);
+  const discountedSubtotalCents = Math.max(0, afterPct - (params.fixedDiscountCents ?? 0));
   const discountUsdCents = params.rawSubtotalCents - discountedSubtotalCents;
 
   const shippingUsdCents =

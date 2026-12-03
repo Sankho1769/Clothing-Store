@@ -40,6 +40,10 @@ export async function createServerPaymentBoundaryIntent(
     throw new Error("Live payment processing is blocked until merchant authorization is verified.");
   }
 
+  if (!input.orderId) {
+    throw new Error("Order ID is required for payment boundary intent.");
+  }
+
   const approvedProvider = getConfiguredPaymentProvider();
   if (!approvedProvider || process.env.ZEQUEE_SANDBOX_MODE !== "true") {
     return {

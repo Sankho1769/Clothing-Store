@@ -1,8 +1,8 @@
 # API REFERENCE & INTEGRATION CONTRACT SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `API-ZKQ-2026-V9.2`
-### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-12-01
+### Document ID: `API-ZKQ-2026-V10.0-DRAFT`
+### Status: CORE COMMERCE, ORDERS, RETURNS, ADMIN RBAC & CI/CD IMPLEMENTED (LIVE SUPABASE/REDIS BLOCKED) • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-12-03
 
 ---
 
@@ -255,7 +255,19 @@ All errors return RFC 9457 `application/problem+json` via `src/lib/api/problem.t
 | **`EP-ADM-003`** | `POST` | `/api/admin/auth/logout` | Terminate active administrative session | `src/app/api/admin/auth/logout/route.ts` | CSRF |
 | **`EP-ADM-004`** | `POST` | `/api/admin/auth/mfa/enroll` | Enroll & confirm encrypted TOTP authenticator secret + emit 8 recovery codes | `src/app/api/admin/auth/mfa/enroll/route.ts` | Admin Auth + CSRF |
 | **`EP-ADM-005`** | `GET` | `/api/admin/outbox` | Privileged transactional outbox status summary (`AAL2` strictly enforced; `AAL1 -> 403`) | `src/app/api/admin/outbox/route.ts` | Admin **AAL2 Required** |
-| **`EP-ACCT-001`** | `GET/POST` | `/api/account` | Customer profile, orders & saved addresses | `src/app/api/account/route.ts` | Session Required (ID-isolated) |
+| **`EP-ACCT-001`** | `GET/POST/PATCH/DELETE` | `/api/account` | Customer profile, preferences, orders, addresses & GDPR deletion/revocation | `src/app/api/account/route.ts` | Session Required (ID-isolated) |
+| **`EP-ACCT-002`** | `PATCH/DELETE` | `/api/account/addresses/[id]` | Set default address or delete owned address | `src/app/api/account/addresses/[id]/route.ts` | Session Required / CSRF |
+| **`EP-ORD-002`** | `GET` | `/api/orders/[id]` | Customer order detail, items & return requests | `src/app/api/orders/[id]/route.ts` | Ownership Verified |
+| **`EP-ORD-003`** | `POST` | `/api/orders/[id]/cancel` | Pre-shipment atomic order cancellation, stock release & outbox event | `src/app/api/orders/[id]/cancel/route.ts` | Session / CSRF / State Machine |
+| **`EP-ORD-004`** | `POST` | `/api/orders/[id]/returns` | Bounded return request (`<= eligible paid total`) | `src/app/api/orders/[id]/returns/route.ts` | Session / CSRF / Refund Cap |
+| **`EP-SHP-001`** | `GET` | `/api/shipping/quotes` | Provider-independent sandbox shipping estimates | `src/app/api/shipping/quotes/route.ts` | Public Rate-Limited |
+| **`EP-ADM-006`** | `GET` | `/api/admin/overview` | Authoritative admin KPIs, outbox backlog & pool telemetry | `src/app/api/admin/overview/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-007`** | `GET/PATCH` | `/api/admin/products` | Paginated catalogue administration & `CATALOGUE_UPDATED` emission | `src/app/api/admin/products/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-008`** | `GET/POST` | `/api/admin/inventory` | SKU stock overview, immutable `inventory_movement` ledger & restock/adjustment | `src/app/api/admin/inventory/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-009`** | `GET/PATCH` | `/api/admin/orders` | Paginated orders/returns & state-machine fulfillment/refund actions | `src/app/api/admin/orders/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-010`** | `GET` | `/api/admin/audit-logs` | Bounded immutable audit log stream | `src/app/api/admin/audit-logs/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-011`** | `GET` | `/api/admin/metrics` | Pool stats, admission counters, Redis connectivity & process metrics | `src/app/api/admin/metrics/route.ts` | Admin **AAL2 + RBAC** |
+| **`EP-ADM-012`** | `POST` | `/api/admin/media/validate` | Image magic-byte & byte-cap upload validation | `src/app/api/admin/media/validate/route.ts` | Admin **AAL2 + RBAC** |
 | **`EP-CART-001`** | `GET/PATCH` | `/api/cart` | Resolve persistent cart, promo code & region | `src/app/api/cart/route.ts` | Guest Cookie / Session |
 | **`EP-CART-002`** | `POST/PATCH/DELETE` | `/api/cart/items` | Server-validated stock add/update/remove | `src/app/api/cart/items/route.ts` | Guest Cookie / Session / CSRF |
 | **`EP-WISH-001`** | `GET/POST/DELETE` | `/api/wishlist` | Customer-isolated persistent wishlist | `src/app/api/wishlist/route.ts` | Session Required / CSRF |

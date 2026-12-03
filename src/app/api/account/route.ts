@@ -1,11 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { resolveCustomerFromRequest } from "@/lib/auth/session";
+import {
+  clearSessionCookie,
+  resolveCustomerFromRequest,
+  revokeAllCustomerSessions,
+} from "@/lib/auth/session";
 import { parseBoundedJsonBody, withApiPipeline } from "@/lib/api/pipeline";
 import { AppApiError } from "@/lib/api/problem";
-import { dbQuery } from "@/lib/db/pool";
+import { dbQuery, withTransaction } from "@/lib/db/pool";
+import { writeAuditLog } from "@/lib/security/http";
 
 export const dynamic = "force-dynamic";
+
+const profileUpdateSchema = z
+  .object({
+    firstName: z.string().trim().min(1).max(50).optional(),
+    lastName: z.string().trim().min(1).max(50).optional(),
+    phone: z.string().trim().max(30).nullable().optional(),
+    preferences: z
+      .object({
+        preferredRegion: z.enum(["US", "GB", "EU", "IN", "JP", "AE", "AU", "CA"]).optional(),
+        marketingOptIn: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
 
 const addressSchema = z
   .object({
@@ -135,5 +155,122 @@ export const POST = withApiPipeline(
         { message: "Address saved", addressId: inserted.rows[0].id },
         { status: 201 }
       );
+  }
+);
+
+export const PATCH = withApiPipeline(
+  {
+    routeName: "PATCH /api/account",
+    requireCsrf: true,
+    privateResponse: true,
+    rateLimit: { scope: "account_write", maxPerWindow: 20, windowSeconds: 60 },
+  },
+  async (req: NextRequest) => {
+    const customer = await resolveCustomerFromRequest(req, { authoritative: true });
+    if (!customer) {
+      throw new AppApiError(401, "UNAUTHORIZED", "Authentication required");
+    }
+
+    const body = await parseBoundedJsonBody(req, profileUpdateSchema, { maxBytes: 8 * 1024 });
+    const updated = await dbQuery<{
+      id: string;
+      first_name: string;
+      last_name: string;
+      phone: string | null;
+      preferences: Record<string, unknown>;
+    }>(
+      `UPDATE commerce.customer
+       SET first_name = COALESCE($2, first_name),
+           last_name = COALESCE($3, last_name),
+           phone = CASE WHEN $4::boolean THEN $5 ELSE phone END,
+           preferences = COALESCE(preferences, '{}'::jsonb) || COALESCE($6::jsonb, '{}'::jsonb),
+           updated_at = NOW()
+       WHERE id = $1 AND deleted_at IS NULL
+       RETURNING id, first_name, last_name, phone, preferences;`,
+      [
+        customer.id,
+        body.firstName ?? null,
+        body.lastName ?? null,
+        body.phone !== undefined,
+        body.phone ?? null,
+        body.preferences ? JSON.stringify(body.preferences) : null,
+      ],
+      { retryTransient: false }
+    );
+
+    if (updated.rows.length === 0) {
+      throw new AppApiError(404, "CUSTOMER_NOT_FOUND", "Customer account unavailable");
+    }
+
+    await writeAuditLog({
+      actorId: customer.id,
+      actorRole: "customer",
+      action: "CUSTOMER_PROFILE_UPDATED",
+      resourceType: "customer",
+      resourceId: customer.id,
+      req,
+    }).catch(() => {});
+
+    return NextResponse.json(
+      {
+        message: "Profile updated",
+        profile: {
+          firstName: updated.rows[0].first_name,
+          lastName: updated.rows[0].last_name,
+          phone: updated.rows[0].phone,
+          preferences: updated.rows[0].preferences,
+        },
+      },
+      { status: 200 }
+    );
+  }
+);
+
+export const DELETE = withApiPipeline(
+  {
+    routeName: "DELETE /api/account",
+    requireCsrf: true,
+    privateResponse: true,
+    rateLimit: { scope: "account_delete", maxPerWindow: 3, windowSeconds: 3600 },
+  },
+  async (req: NextRequest) => {
+    const customer = await resolveCustomerFromRequest(req, { authoritative: true });
+    if (!customer) {
+      throw new AppApiError(401, "UNAUTHORIZED", "Authentication required");
+    }
+
+    const anonymizedEmail = `deleted+${customer.id}@anonymized.zequee.invalid`;
+    await withTransaction(async (tx) => {
+      await tx.query(
+        `UPDATE commerce.customer
+         SET email = $2,
+             first_name = 'Deleted',
+             last_name = 'Client',
+             phone = NULL,
+             preferences = '{}'::jsonb,
+             is_active = FALSE,
+             deleted_at = NOW(),
+             updated_at = NOW()
+         WHERE id = $1;`,
+        [customer.id, anonymizedEmail]
+      );
+      await tx.query(`DELETE FROM commerce.customer_address WHERE customer_id = $1;`, [customer.id]);
+      await tx.query(`DELETE FROM commerce.wishlist WHERE customer_id = $1;`, [customer.id]);
+    });
+
+    await revokeAllCustomerSessions(customer.id);
+
+    await writeAuditLog({
+      actorId: customer.id,
+      actorRole: "customer",
+      action: "CUSTOMER_ACCOUNT_DELETED",
+      resourceType: "customer",
+      resourceId: customer.id,
+      req,
+    }).catch(() => {});
+
+    const res = NextResponse.json({ message: "Account deleted and sessions revoked" }, { status: 200 });
+    clearSessionCookie(res, req);
+    return res;
   }
 );

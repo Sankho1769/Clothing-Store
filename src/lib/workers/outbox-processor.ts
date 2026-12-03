@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { dbQuery, shutdownDatabasePools, withTransaction } from "@/lib/db/pool";
-import { invalidateCatalogCache, shutdownRedisClient } from "@/lib/cache/redis";
+import { dispatchOutboxDomainEvent } from "@/lib/notifications/email";
+import { shutdownRedisClient } from "@/lib/cache/redis";
 import { logStructured } from "@/lib/observability/logger";
 
 /**
@@ -106,17 +107,18 @@ export async function processOutboxBatch(
 
   for (const evt of claimedRows) {
     try {
+      const claimEvt: ClaimedOutboxEvent = {
+        id: evt.id,
+        aggregateId: evt.aggregate_id,
+        eventType: evt.event_type,
+        idempotencyKey: `outbox:${evt.id}:${evt.event_type}`,
+        payload: evt.payload,
+        leaseToken: claimLeaseToken,
+      };
       if (options.dispatchFn) {
-        await options.dispatchFn({
-          id: evt.id,
-          aggregateId: evt.aggregate_id,
-          eventType: evt.event_type,
-          idempotencyKey: `outbox:${evt.id}:${evt.event_type}`,
-          payload: evt.payload,
-          leaseToken: claimLeaseToken,
-        });
-      } else if (evt.event_type === "CATALOGUE_UPDATED") {
-        await invalidateCatalogCache();
+        await options.dispatchFn(claimEvt);
+      } else {
+        await dispatchOutboxDomainEvent(claimEvt);
       }
 
       // Fenced UPDATE: only succeeds if this worker still holds active claimLeaseToken

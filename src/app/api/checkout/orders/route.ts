@@ -4,6 +4,7 @@ import { z } from "zod";
 import { withTransaction } from "@/lib/db/pool";
 import { GUEST_CART_COOKIE, hashToken, resolveCustomerFromRequest } from "@/lib/auth/session";
 import { getOrCreateActiveCart, resolvePromoDiscount } from "@/lib/commerce/cart-server";
+import { resolveAndConsumeDiscountTx } from "@/lib/commerce/discounts";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 import { calculateDevelopmentFixtureTotals } from "@/lib/commerce/pricing-fixtures";
 import { withApiPipeline, parseBoundedJsonBody } from "@/lib/api/pipeline";
@@ -216,12 +217,25 @@ export const POST = withApiPipeline(
 
       await tx.query(`SELECT commerce.commit_inventory_reservation($1);`, [lockCartId]);
 
-      // 3. Server-authoritative totals (explicit dev pricing fixture)
+      // 3. Server-authoritative totals (DB discount_code when present, with fixture fallback)
       const rawSubtotalCents = resolvedItems.reduce((acc, it) => acc + it.lineTotalUsdCents, 0);
-      const promo = resolvePromoDiscount(input.discountCode ?? cartMeta.discountCode);
+      const submittedCode = input.discountCode ?? cartMeta.discountCode;
+      const dbPromo = await resolveAndConsumeDiscountTx(tx, submittedCode, rawSubtotalCents, {
+        consume: true,
+      }).catch(() => null);
+      const promo = dbPromo
+        ? {
+            normalizedCode: dbPromo.normalizedCode,
+            multiplier: dbPromo.multiplier,
+            fixedDiscountCents: dbPromo.fixedDiscountCents,
+            freeShipping: dbPromo.freeShipping,
+          }
+        : { ...resolvePromoDiscount(submittedCode), fixedDiscountCents: 0 };
+
       const totals = calculateDevelopmentFixtureTotals({
         rawSubtotalCents,
         discountMultiplier: promo.multiplier,
+        fixedDiscountCents: promo.fixedDiscountCents,
         freeShippingPromo: promo.freeShipping,
         regionCode: input.regionCode,
       });

@@ -1,8 +1,8 @@
 # DATABASE DESIGN, DATA DICTIONARY & SECURITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `DB-ZKQ-2026-V9.2`
-### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-12-01
+### Document ID: `DB-ZKQ-2026-V10.0-DRAFT`
+### Status: 8 MIGRATIONS VERIFIED LOCALLY • LIVE SUPABASE EXECUTION PENDING CREDENTIALS
+### Last Updated: 2026-12-03
 
 ---
 
@@ -220,7 +220,9 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
    - Enhances `commerce.customer_session` with `idle_expires_at`, `absolute_expires_at`, `last_active_at`, `session_version`, `aal`, `auth_time`, and `device_label`.
    - Creates `commerce.admin_session`, upgrades `commerce.idempotency_record` with `actor_id` + `state` + `uq_idempotency_actor_key_scope`, and provisions `commerce.outbox_event`.
 6. **`20261201040000_mfa_replay_recovery_session_epoch.sql`** ([file link](../supabase/migrations/20261201040000_mfa_replay_recovery_session_epoch.sql)):
-   - Adds monotonic `session_epoch` across `commerce.customer` and `commerce.customer_session` for race-safe session revocation.
-   - Adds `last_used_totp_step`, `mfa_failed_attempts`, and `mfa_locked_until` on `commerce.admin_user`, plus `commerce.admin_recovery_code` for single-use HMAC-hashed MFA recovery codes.
-   - Adds cryptographic `lease_token` and `locked_by` fencing columns on `commerce.outbox_event`.
-   - Repeatable execution across all 6 migrations and 36-product seed verified locally in `@electric-sql/pglite` across 13 passing Vitest suites + 1 skipped live-Supabase test (`74 passed / 1 skipped`), enforcing `lock_timeout` (`5000ms` runtime / `15000ms` migrator), `query_timeout`, `pg_cancel_backend` abort cancellation, and windowless `ProductRepository` listing without `WindowAgg`; live remote Supabase execution pending `.env.local` connection credentials.
+   - Adds monotonic `session_epoch`, TOTP replay guard (`last_used_totp_step`), MFA lockout columns, `commerce.admin_recovery_code`, and `commerce.outbox_event` `lease_token`/`locked_by`.
+7. **`20261203000000_finalize_role_permissions_and_rls_hygiene.sql`** ([file link](../supabase/migrations/20261203000000_finalize_role_permissions_and_rls_hygiene.sql)):
+   - Enforces `NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS` on all `zequee_*` roles, completes `commerce.admin_recovery_code` RLS policies, removes stale broad policies on read-only catalogue tables, and re-locks `PUBLIC` function `EXECUTE` + `SECURITY DEFINER SET search_path = commerce, pg_catalog`.
+8. **`20261203010000_orders_returns_discounts_inventory_ledger.sql`** ([file link](../supabase/migrations/20261203010000_orders_returns_discounts_inventory_ledger.sql)):
+   - Adds `fulfillment_status`, `carrier`, `tracking_number`, `cancelled_at`, `delivered_at` on `commerce."order"`, `preferences` + deletion tracking on `commerce.customer`, expanded 8-role RBAC check on `commerce.admin_user`, `commerce.discount_code`, `commerce.return_request`, and `commerce.inventory_movement` with isolated RLS grants.
+   - All 8 migrations verified locally in `@electric-sql/pglite` (fresh install, 7-to-8 upgrade compatibility, `pg_advisory_lock` coordination, `pg_proc`/`pg_roles`/`pg_policies` inspection); live remote Supabase execution remains blocked pending authorized `.env.local` credentials and `.certs/prod-ca-2021.crt`.

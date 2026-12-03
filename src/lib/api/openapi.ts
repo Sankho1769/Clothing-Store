@@ -68,7 +68,41 @@ export const ZEQUEE_OPENAPI_SPEC = {
     "/api/account": {
       get: { summary: "Authenticated Customer Orders & Addresses", responses: { "200": { description: "Customer data" } } },
       post: { summary: "Save Customer Delivery Address", responses: { "201": { description: "Address saved" } } },
+      patch: { summary: "Update Profile & Preferences", responses: { "200": { description: "Profile updated" } } },
+      delete: { summary: "Anonymize & Delete Customer Account", responses: { "200": { description: "Deleted" } } },
     },
+    "/api/account/addresses/{id}": {
+      patch: { summary: "Update or Set Default Address", responses: { "200": { description: "Updated" } } },
+      delete: { summary: "Delete Owned Address", responses: { "200": { description: "Deleted" } } },
+    },
+    "/api/orders/{id}": {
+      get: { summary: "Get Customer Order Detail & Return Requests", responses: { "200": { description: "Order detail" } } },
+    },
+    "/api/orders/{id}/cancel": {
+      post: { summary: "Cancel Pre-Shipment Order & Release Inventory", responses: { "200": { description: "Cancelled" }, "409": { description: "Not cancellable" } } },
+    },
+    "/api/orders/{id}/returns": {
+      post: { summary: "Submit Bounded Return Request", responses: { "201": { description: "Return requested" }, "409": { description: "Ineligible or exceeds total" } } },
+    },
+    "/api/shipping/quotes": {
+      get: { summary: "Provider-Independent Sandbox Shipping Quotes", responses: { "200": { description: "Quotes" } } },
+    },
+    "/api/admin/overview": { get: { summary: "Admin Overview Metrics (AAL2)", responses: { "200": { description: "Overview" } } } },
+    "/api/admin/products": {
+      get: { summary: "Paginated Admin Catalogue Listing (AAL2)", responses: { "200": { description: "Products" } } },
+      patch: { summary: "Update Product Status/Price & Emit Outbox Event (AAL2)", responses: { "200": { description: "Updated" } } },
+    },
+    "/api/admin/inventory": {
+      get: { summary: "SKU Stock Levels & Recent Movements (AAL2)", responses: { "200": { description: "Inventory" } } },
+      post: { summary: "Atomic SKU Inventory Adjustment & Ledger Entry (AAL2)", responses: { "200": { description: "Adjusted" }, "409": { description: "Below reserved" } } },
+    },
+    "/api/admin/orders": {
+      get: { summary: "Paginated Admin Orders & Returns (AAL2)", responses: { "200": { description: "Orders" } } },
+      patch: { summary: "Validated Order/Fulfillment/Return Transition (AAL2)", responses: { "200": { description: "Updated" }, "409": { description: "Invalid transition" } } },
+    },
+    "/api/admin/audit-logs": { get: { summary: "Immutable Audit Stream (AAL2)", responses: { "200": { description: "Audit logs" } } } },
+    "/api/admin/metrics": { get: { summary: "Admin Pool, Admission & Redis Telemetry (AAL2)", responses: { "200": { description: "Metrics" } } } },
+    "/api/admin/media/validate": { post: { summary: "Magic-Byte Media Upload Validator (AAL2)", responses: { "200": { description: "Valid" }, "400": { description: "Invalid image" } } } },
     "/api/cart": {
       get: { summary: "Get Active Persistent Cart", responses: { "200": { description: "Cart DTO" } } },
       patch: { summary: "Update Cart Region or Promo", responses: { "200": { description: "Updated cart" } } },

@@ -42,20 +42,20 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
     try {
       const freshExec = createExecutor(freshDb);
       const firstRun = await applyMigrations(freshExec);
-      expect(firstRun.applied.length).toBe(7);
+      expect(firstRun.applied.length).toBe(8);
       expect(firstRun.skipped.length).toBe(0);
 
       const secondRun = await applyMigrations(freshExec);
       expect(secondRun.applied.length).toBe(0);
-      expect(secondRun.skipped.length).toBe(7);
+      expect(secondRun.skipped.length).toBe(8);
 
-      // Simulate existing pre-audit database containing first 6 applied migrations cleanly
+      // Simulate existing pre-audit database containing first 7 applied migrations cleanly
       const legacyDb = new PGlite();
       await legacyDb.waitReady;
       try {
         const legacyExec = createExecutor(legacyDb);
         const all = loadMigrationFiles();
-        for (const mig of all.slice(0, 6)) {
+        for (const mig of all.slice(0, 7)) {
           await legacyExec.exec("BEGIN;");
           await legacyExec.exec(mig.sql);
           await legacyExec.exec(`
@@ -73,8 +73,8 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
         }
 
         const upgradeRun = await applyMigrations(legacyExec);
-        expect(upgradeRun.skipped).toEqual(all.slice(0, 6).map((m) => m.filename));
-        expect(upgradeRun.applied).toEqual([all[6].filename]);
+        expect(upgradeRun.skipped).toEqual(all.slice(0, 7).map((m) => m.filename));
+        expect(upgradeRun.applied).toEqual([all[7].filename]);
       } finally {
         await legacyDb.close();
       }
