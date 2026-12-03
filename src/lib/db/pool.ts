@@ -4,17 +4,20 @@ import { buildVerifiedPgPoolConfig } from "./tls";
 import { applyMigrations, type SqlExecutor } from "./migrations";
 import { seedCatalog } from "./seed-catalog";
 import { logStructured, Metrics } from "@/lib/observability/logger";
+import { isPlaceholderValue, isRuntimeProduction } from "@/lib/security/env";
 
 /**
  * ============================================================================
  * ZEQUEE — AUTHORITATIVE POSTGRESQL CONNECTION POOL & TRANSACTION MANAGER
  * - Primary Mode: Real PostgreSQL / Supabase via pg.Pool (TLS verify-full)
+ * - Separated Identities: Supports role-scoped pool URLs (runtime/admin/worker)
  * - Disposable Local Dev/Test Mode: @electric-sql/pglite (when no remote DB configured)
- * - Fail-Closed: Never silently falls back to mock data if configured Postgres fails.
+ * - Fail-Closed: Never silently falls back to local PGlite in production runtime.
  * ============================================================================
  */
 
 export type DatabaseBackendKind = "postgres" | "pglite-dev" | "pglite-test";
+export type DbAccessRole = "runtime" | "admin" | "worker";
 
 export interface TxClient {
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<{ rows: T[]; rowCount: number }>;
@@ -22,6 +25,7 @@ export interface TxClient {
 
 interface GlobalDbRegistry {
   pgPool?: Pool;
+  pgPools?: Partial<Record<DbAccessRole, Pool>>;
   pgBootstrapped?: Promise<void>;
   pgliteDb?: import("@electric-sql/pglite").PGlite;
   pgliteInitPromise?: Promise<import("@electric-sql/pglite").PGlite>;
@@ -49,12 +53,26 @@ function isTransientError(err: unknown): boolean {
   return Boolean(code && RETRYABLE_PG_CODES.has(code));
 }
 
-export function getConfiguredDatabaseUrl(): string | null {
-  return process.env.POSTGRES_POOLER_URL?.trim() || process.env.POSTGRES_DIRECT_URL?.trim() || null;
+export function getConfiguredDatabaseUrl(role: DbAccessRole = "runtime"): string | null {
+  const raw =
+    role === "admin"
+      ? process.env.POSTGRES_ADMIN_URL?.trim() ||
+        process.env.POSTGRES_POOLER_URL?.trim() ||
+        process.env.POSTGRES_DIRECT_URL?.trim()
+      : role === "worker"
+        ? process.env.POSTGRES_WORKER_URL?.trim() ||
+          process.env.POSTGRES_POOLER_URL?.trim() ||
+          process.env.POSTGRES_DIRECT_URL?.trim()
+        : process.env.POSTGRES_POOLER_URL?.trim() || process.env.POSTGRES_DIRECT_URL?.trim();
+
+  if (!raw || isPlaceholderValue(raw)) {
+    return null;
+  }
+  return raw;
 }
 
 export function getDatabaseMode(): DatabaseBackendKind {
-  if (getConfiguredDatabaseUrl()) {
+  if (getConfiguredDatabaseUrl("runtime")) {
     return "postgres";
   }
   if (process.env.VITEST || process.env.NODE_ENV === "test") {
@@ -63,25 +81,36 @@ export function getDatabaseMode(): DatabaseBackendKind {
   return "pglite-dev";
 }
 
-function getPgPool(): Pool {
-  if (!registry.pgPool) {
-    const url = getConfiguredDatabaseUrl();
+function getPgPool(role: DbAccessRole = "runtime"): Pool {
+  if (!registry.pgPools) {
+    registry.pgPools = {};
+  }
+  if (!registry.pgPools[role]) {
+    const url = getConfiguredDatabaseUrl(role);
     if (!url) {
-      throw new Error("POSTGRES_POOLER_URL or POSTGRES_DIRECT_URL is not configured.");
+      throw new Error(
+        `POSTGRES_POOLER_URL (or role-specific PostgreSQL URL for ${role}) is not configured cleanly.`
+      );
     }
-    const config = buildVerifiedPgPoolConfig(url, { role: "runtime" });
+    const tlsRole = role === "worker" ? "worker" : "runtime";
+    const config = buildVerifiedPgPoolConfig(url, { role: tlsRole });
     const pool = new Pool(config);
     pool.on("error", (err) => {
-      console.error("[zequee-db] Unexpected idle PostgreSQL client error:", err.message);
+      console.error(`[zequee-db:${role}] Unexpected idle PostgreSQL client error:`, err.message);
     });
-    registry.pgPool = pool;
+    registry.pgPools[role] = pool;
+    if (role === "runtime") {
+      registry.pgPool = pool;
+    }
   }
-  return registry.pgPool;
+  return registry.pgPools[role]!;
 }
 
 async function getPgliteInstance(): Promise<import("@electric-sql/pglite").PGlite> {
-  if (process.env.ZEQUEE_REQUIRE_POSTGRES === "true") {
-    throw new Error("ZEQUEE_REQUIRE_POSTGRES=true requires POSTGRES_POOLER_URL to be configured.");
+  if (process.env.ZEQUEE_REQUIRE_POSTGRES === "true" || isRuntimeProduction()) {
+    throw new Error(
+      "Production and strict-Postgres environments fail closed: valid POSTGRES_POOLER_URL is required (local PGlite fallback disabled)."
+    );
   }
 
   if (registry.pgliteDb) return registry.pgliteDb;
@@ -247,7 +276,9 @@ function attachPgBackendCancel(
 export async function dbQuery<T = Record<string, unknown>>(
   sql: string,
   params: unknown[] = [],
-  options: { retryTransient?: boolean; signal?: AbortSignal } = { retryTransient: true }
+  options: { retryTransient?: boolean; signal?: AbortSignal; role?: DbAccessRole } = {
+    retryTransient: true,
+  }
 ): Promise<{ rows: T[]; rowCount: number }> {
   if (options.signal?.aborted) {
     throw new Error("Database query aborted because the client request closed");
@@ -257,8 +288,8 @@ export async function dbQuery<T = Record<string, unknown>>(
   Metrics.incDbQuery();
 
   if (mode === "postgres") {
-    const pool = getPgPool();
-    const maxAttempts = options.retryTransient ? 3 : 1;
+    const pool = getPgPool(options.role ?? "runtime");
+    const maxAttempts = options.retryTransient === false ? 1 : 3;
     let lastErr: unknown;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -336,7 +367,7 @@ export async function dbQuery<T = Record<string, unknown>>(
  */
 export async function withTransaction<T>(
   fn: (tx: TxClient) => Promise<T>,
-  options: { signal?: AbortSignal } = {}
+  options: { signal?: AbortSignal; role?: DbAccessRole } = {}
 ): Promise<T> {
   if (options.signal?.aborted) {
     throw new Error("Transaction aborted before acquisition");
@@ -344,7 +375,7 @@ export async function withTransaction<T>(
   const mode = getDatabaseMode();
 
   if (mode === "postgres") {
-    const pool = getPgPool();
+    const pool = getPgPool(options.role ?? "runtime");
     const client: PoolClient = await connectWithSignal(pool, options.signal);
     const cancelHook = attachPgBackendCancel(pool, client, options.signal);
     let txErr = false;
@@ -435,6 +466,12 @@ export async function resetLocalTestDb(): Promise<void> {
  * Gracefully drains active database pools/handles on SIGTERM/SIGINT shutdown.
  */
 export async function shutdownDatabasePools(): Promise<void> {
+  if (registry.pgPools) {
+    await Promise.all(
+      Object.values(registry.pgPools).map((p) => p?.end().catch(() => {}))
+    );
+    registry.pgPools = undefined;
+  }
   if (registry.pgPool) {
     await registry.pgPool.end().catch(() => {});
     registry.pgPool = undefined;

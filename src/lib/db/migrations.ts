@@ -80,23 +80,30 @@ export async function applyMigrations(
       continue;
     }
 
-    await executor.exec(mig.sql);
+    await executor.exec("BEGIN;");
+    try {
+      await executor.exec(mig.sql);
 
-    // Ensure schema_migrations exists (created by 20261201000000_zequee_core_commerce.sql or bootstrap)
-    await executor.exec(`
-      CREATE TABLE IF NOT EXISTS commerce.schema_migrations (
-        version TEXT PRIMARY KEY,
-        checksum TEXT NOT NULL,
-        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      // Ensure schema_migrations exists (created by 20261201000000_zequee_core_commerce.sql or bootstrap)
+      await executor.exec(`
+        CREATE TABLE IF NOT EXISTS commerce.schema_migrations (
+          version TEXT PRIMARY KEY,
+          checksum TEXT NOT NULL,
+          applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+
+      await executor.query(
+        `INSERT INTO commerce.schema_migrations (version, checksum)
+         VALUES ($1, $2)
+         ON CONFLICT (version) DO NOTHING;`,
+        [mig.version, mig.checksum]
       );
-    `);
-
-    await executor.query(
-      `INSERT INTO commerce.schema_migrations (version, checksum)
-       VALUES ($1, $2)
-       ON CONFLICT (version) DO NOTHING;`,
-      [mig.version, mig.checksum]
-    );
+      await executor.exec("COMMIT;");
+    } catch (err) {
+      await executor.exec("ROLLBACK;").catch(() => {});
+      throw err;
+    }
 
     applied.push(mig.filename);
   }

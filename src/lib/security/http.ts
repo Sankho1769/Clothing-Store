@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { dbQuery } from "@/lib/db/pool";
 import { getRedisClient } from "@/lib/cache/redis";
+import { assertValidRuntimeSecret, isRuntimeProduction } from "@/lib/security/env";
 
 /**
  * ============================================================================
@@ -45,7 +46,9 @@ export function getClientIp(req: NextRequest): string {
 }
 
 export function hashIdentifier(raw: string): string {
-  const pepper = process.env.JWT_SECRET || "zequee-dev-hash-pepper";
+  const pepper = isRuntimeProduction()
+    ? assertValidRuntimeSecret(process.env.JWT_SECRET, "JWT_SECRET", 32)
+    : process.env.JWT_SECRET || "zequee-dev-hash-pepper";
   return crypto.createHmac("sha256", pepper).update(raw).digest("hex");
 }
 

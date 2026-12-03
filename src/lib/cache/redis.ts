@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import Redis from "ioredis";
 import { logStructured, Metrics } from "@/lib/observability/logger";
+import { isPlaceholderValue, isRuntimeProduction } from "@/lib/security/env";
 
 const RENEW_LEASE_LUA = `
   if redis.call("GET", KEYS[1]) == ARGV[1] then
@@ -87,7 +88,14 @@ export function getRedisClient(): RedisLike | null {
   }
 
   const url = process.env.REDIS_URL?.trim();
-  if (!url) return null;
+  if (!url || isPlaceholderValue(url)) {
+    if (isRuntimeProduction()) {
+      logStructured("error", "redis_unconfigured_or_placeholder", {
+        hasUrl: Boolean(url),
+      });
+    }
+    return null;
+  }
 
   try {
     const isTls = url.startsWith("rediss://");

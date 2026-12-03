@@ -42,7 +42,7 @@ export const POST = withApiPipeline(
       await dbQuery(
         `UPDATE commerce.admin_session SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL;`,
         [hashToken(priorToken)],
-        { retryTransient: false }
+        { retryTransient: false, role: "admin" }
       ).catch(() => {});
     }
 
@@ -58,7 +58,8 @@ export const POST = withApiPipeline(
        FROM commerce.admin_user
        WHERE email = $1
        LIMIT 1;`,
-      [normalizedEmail]
+      [normalizedEmail],
+      { role: "admin" }
     );
 
     if (adminRes.rows.length === 0) {
@@ -100,7 +101,7 @@ export const POST = withApiPipeline(
         idleExpires,
         absExpires,
       ],
-      { retryTransient: false }
+      { retryTransient: false, role: "admin" }
     );
 
     await writeAuditLog({

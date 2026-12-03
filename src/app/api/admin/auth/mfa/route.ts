@@ -72,7 +72,8 @@ export const POST = withApiPipeline(
          AND s.absolute_expires_at > NOW()
          AND a.is_active = TRUE
        LIMIT 1;`,
-      [tokenHash]
+      [tokenHash],
+      { role: "admin" }
     );
 
     if (sessionRes.rows.length === 0) {
@@ -100,7 +101,7 @@ export const POST = withApiPipeline(
              mfa_locked_until = COALESCE($3::timestamptz, mfa_locked_until)
          WHERE id = $1;`,
         [row.admin_id, nextFails, lockUntil],
-        { retryTransient: false }
+        { retryTransient: false, role: "admin" }
       ).catch(() => {});
       await writeAuditLog({
         actorId: row.admin_id,
@@ -174,7 +175,7 @@ export const POST = withApiPipeline(
           ]
         );
         return true;
-      });
+      }, { role: "admin" });
 
       if (!replayOk) {
         await recordMfaFailure("ADMIN_MFA_REPLAY_BLOCKED");
@@ -224,7 +225,7 @@ export const POST = withApiPipeline(
           ]
         );
         return true;
-      });
+      }, { role: "admin" });
 
       if (!recoveryOk) {
         await recordMfaFailure("ADMIN_RECOVERY_CODE_FAILED");

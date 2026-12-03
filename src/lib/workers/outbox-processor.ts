@@ -44,7 +44,7 @@ export async function renewOutboxLease(
        AND lease_token = $2
      RETURNING id;`,
     [eventId, leaseToken, extendSeconds],
-    { retryTransient: false }
+    { retryTransient: false, role: "worker" }
   );
   return res.rows.length > 0;
 }
@@ -97,7 +97,7 @@ export async function processOutboxBatch(
     }
 
     return res.rows;
-  });
+  }, { role: "worker" });
 
   let published = 0;
   let retried = 0;
@@ -133,7 +133,7 @@ export async function processOutboxBatch(
            AND lease_token = $2
          RETURNING id;`,
         [evt.id, claimLeaseToken],
-        { retryTransient: false }
+        { retryTransient: false, role: "worker" }
       );
 
       if (ackRes.rows.length > 0) {
@@ -163,7 +163,7 @@ export async function processOutboxBatch(
              AND lease_token = $4
            RETURNING id;`,
           [evt.id, nextAttempt, errMsg, claimLeaseToken],
-          { retryTransient: false }
+          { retryTransient: false, role: "worker" }
         );
         if (dlqRes.rows.length > 0) {
           deadLettered++;
@@ -191,7 +191,7 @@ export async function processOutboxBatch(
              AND lease_token = $5
            RETURNING id;`,
           [evt.id, nextAttempt, backoffSeconds, errMsg, claimLeaseToken],
-          { retryTransient: false }
+          { retryTransient: false, role: "worker" }
         );
         if (retryRes.rows.length > 0) {
           retried++;
@@ -215,7 +215,7 @@ export async function runExpiredReservationSweep(): Promise<number> {
   const res = await dbQuery<{ released: number }>(
     `SELECT commerce.release_expired_reservations() AS released;`,
     [],
-    { retryTransient: false }
+    { retryTransient: false, role: "worker" }
   );
   return Number(res.rows[0]?.released ?? 0);
 }

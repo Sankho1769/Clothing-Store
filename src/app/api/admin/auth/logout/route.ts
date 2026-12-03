@@ -17,7 +17,7 @@ export const POST = withApiPipeline(
       await dbQuery(
         `UPDATE commerce.admin_session SET revoked_at = NOW() WHERE token_hash = $1;`,
         [hashToken(rawToken)],
-        { retryTransient: false }
+        { retryTransient: false, role: "admin" }
       ).catch(() => {});
     }
 

@@ -39,7 +39,8 @@ export const POST = withApiPipeline(
     if (!rawBody.trim()) {
       const existing = await dbQuery<{ mfa_enabled: boolean }>(
         `SELECT mfa_enabled FROM commerce.admin_user WHERE id = $1 LIMIT 1;`,
-        [admin.adminId]
+        [admin.adminId],
+        { role: "admin" }
       );
       if (existing.rows[0]?.mfa_enabled && admin.aal !== "aal2") {
         throw new AppApiError(
@@ -56,7 +57,7 @@ export const POST = withApiPipeline(
          SET totp_secret_encrypted = $2
          WHERE id = $1;`,
         [admin.adminId, encrypted],
-        { retryTransient: false }
+        { retryTransient: false, role: "admin" }
       );
 
       const otpauthUri = `otpauth://totp/Zequee:${encodeURIComponent(
@@ -77,7 +78,8 @@ export const POST = withApiPipeline(
     const { code } = await parseBoundedJsonBody(req, confirmEnrollSchema, { maxBytes: 4 * 1024 });
     const userRes = await dbQuery<{ totp_secret_encrypted: string | null }>(
       `SELECT totp_secret_encrypted FROM commerce.admin_user WHERE id = $1 LIMIT 1;`,
-      [admin.adminId]
+      [admin.adminId],
+      { role: "admin" }
     );
     const enc = userRes.rows[0]?.totp_secret_encrypted;
     if (!enc) {
@@ -109,7 +111,7 @@ export const POST = withApiPipeline(
           [admin.adminId, hashRecoveryCode(rc)]
         );
       }
-    });
+    }, { role: "admin" });
 
     await writeAuditLog({
       actorId: admin.adminId,

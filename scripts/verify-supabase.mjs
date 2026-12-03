@@ -76,6 +76,17 @@ async function main() {
     process.exit(2);
   }
 
+  const placeholderRegex = /\[YOUR-|your_cryptographically_secure|placeholder/i;
+  if (
+    (directUrl && placeholderRegex.test(directUrl)) ||
+    (poolerUrl && placeholderRegex.test(poolerUrl)) ||
+    (redisUrl && placeholderRegex.test(redisUrl))
+  ) {
+    console.error("BLOCKED: .env.local still contains template placeholders ([YOUR-*] / placeholder).");
+    console.error("Populate real development Supabase URLs, .certs/prod-ca-2021.crt, and Redis URL in .env.local.");
+    process.exit(2);
+  }
+
   for (const [label, url] of [
     ["DIRECT (DDL / Session Pooler)", directUrl],
     ["POOLER (Runtime Transaction Pooler)", poolerUrl],

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { NextRequest } from "next/server";
 import { dbQuery } from "@/lib/db/pool";
 import { AppApiError } from "@/lib/api/problem";
+import { assertValidRuntimeSecret, isRuntimeProduction } from "@/lib/security/env";
 import { hashToken } from "./session";
 
 /**
@@ -19,15 +20,15 @@ import { hashToken } from "./session";
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 function deriveMfaAesKey(): Buffer {
-  const raw =
+  const configured =
     process.env.ADMIN_MFA_ENCRYPTION_KEY ||
     process.env.COOKIE_SECRET ||
-    process.env.JWT_SECRET ||
-    (process.env.NODE_ENV === "production"
-      ? ""
-      : "zequee-local-dev-mfa-key-material-32bytes");
+    process.env.JWT_SECRET;
+  const raw = isRuntimeProduction()
+    ? assertValidRuntimeSecret(configured, "ADMIN_MFA_ENCRYPTION_KEY", 16)
+    : configured || "zequee-local-dev-mfa-key-material-32bytes";
   if (!raw || raw.length < 16) {
-    throw new Error("ADMIN_MFA_ENCRYPTION_KEY (or COOKIE_SECRET) must be configured in production.");
+    throw new Error("ADMIN_MFA_ENCRYPTION_KEY (or COOKIE_SECRET) must be at least 16 characters.");
   }
   return crypto.createHash("sha256").update(`zequee-admin-mfa-v1:${raw}`).digest();
 }
@@ -162,10 +163,12 @@ export function generateRecoveryCodes(count = 8): string[] {
 }
 
 export function hashRecoveryCode(code: string): string {
-  const pepper =
+  const configured =
     process.env.ADMIN_MFA_ENCRYPTION_KEY ||
-    process.env.JWT_SECRET ||
-    "zequee-recovery-pepper";
+    process.env.JWT_SECRET;
+  const pepper = isRuntimeProduction()
+    ? assertValidRuntimeSecret(configured, "ADMIN_MFA_ENCRYPTION_KEY", 16)
+    : configured || "zequee-recovery-pepper";
   const normalized = code.trim().toUpperCase();
   return crypto.createHmac("sha256", pepper).update(normalized).digest("hex");
 }
@@ -211,7 +214,8 @@ export async function requireAdminSession(
        AND s.idle_expires_at > NOW()
        AND s.absolute_expires_at > NOW()
      LIMIT 1;`,
-    [tokenHash]
+    [tokenHash],
+    { role: "admin" }
   );
 
   if (res.rows.length === 0 || !res.rows[0].is_active) {

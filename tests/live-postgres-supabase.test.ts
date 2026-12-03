@@ -4,6 +4,7 @@ import Redis from "ioredis";
 import { buildVerifiedPgPoolConfig } from "../src/lib/db/tls";
 import { applyMigrations } from "../src/lib/db/migrations";
 import { seedCatalog } from "../src/lib/db/seed-catalog";
+import { isPlaceholderValue } from "../src/lib/security/env";
 import { loadEnvLocal } from "../scripts/env-loader.mjs";
 
 /**
@@ -19,8 +20,11 @@ loadEnvLocal();
 const directUrl = process.env.POSTGRES_DIRECT_URL?.trim();
 const poolerUrl = process.env.POSTGRES_POOLER_URL?.trim();
 const redisUrl = process.env.REDIS_URL?.trim();
-const hasLiveDb = Boolean(directUrl || poolerUrl);
-const hasLiveRedis = Boolean(redisUrl);
+const hasLiveDb = Boolean(
+  (directUrl && !isPlaceholderValue(directUrl)) ||
+    (poolerUrl && !isPlaceholderValue(poolerUrl))
+);
+const hasLiveRedis = Boolean(redisUrl && !isPlaceholderValue(redisUrl));
 
 describe.skipIf(!hasLiveDb)("Live Supabase / Remote PostgreSQL Verification", () => {
   it("verifies TLS connection, repeatable migrations, 36-product seed, and dual-pool concurrency", async () => {

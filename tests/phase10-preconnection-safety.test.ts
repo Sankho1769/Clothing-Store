@@ -1,0 +1,190 @@
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { PGlite } from "@electric-sql/pglite";
+import { applyMigrations, loadMigrationFiles, type SqlExecutor } from "../src/lib/db/migrations";
+import { hashIdentifier } from "../src/lib/security/http";
+import { encryptTotpSecret, hashRecoveryCode } from "../src/lib/auth/admin-mfa";
+import { getConfiguredDatabaseUrl, resetLocalTestDb } from "../src/lib/db/pool";
+import { getRedisClient, setRedisClientForTesting } from "../src/lib/cache/redis";
+
+function createExecutor(db: PGlite): SqlExecutor {
+  return {
+    async query<T = Record<string, unknown>>(sql: string, params?: unknown[]) {
+      const res = await db.query<T>(sql, params);
+      return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length };
+    },
+    async exec(sql: string) {
+      await db.exec(sql);
+    },
+  };
+}
+
+describe("Phase 10.0 Pre-Connection Safety Audit", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    setRedisClientForTesting(undefined);
+  });
+
+  it("enforces unique 14-digit migration timestamps and deterministic ascending ordering", () => {
+    const migrations = loadMigrationFiles();
+    expect(migrations.length).toBeGreaterThanOrEqual(7);
+
+    const prefixes = migrations.map((m) => m.filename.slice(0, 14));
+    expect(new Set(prefixes).size).toBe(prefixes.length);
+
+    const sorted = [...migrations.map((m) => m.filename)].sort();
+    expect(migrations.map((m) => m.filename)).toEqual(sorted);
+  });
+
+  it("applies all migrations cleanly on a fresh database and upgrades an existing 6-migration database without mutating history", async () => {
+    const freshDb = new PGlite();
+    await freshDb.waitReady;
+    try {
+      const freshExec = createExecutor(freshDb);
+      const firstRun = await applyMigrations(freshExec);
+      expect(firstRun.applied.length).toBe(7);
+      expect(firstRun.skipped.length).toBe(0);
+
+      const secondRun = await applyMigrations(freshExec);
+      expect(secondRun.applied.length).toBe(0);
+      expect(secondRun.skipped.length).toBe(7);
+
+      // Simulate existing pre-audit database containing first 6 applied migrations cleanly
+      const legacyDb = new PGlite();
+      await legacyDb.waitReady;
+      try {
+        const legacyExec = createExecutor(legacyDb);
+        const all = loadMigrationFiles();
+        for (const mig of all.slice(0, 6)) {
+          await legacyExec.exec("BEGIN;");
+          await legacyExec.exec(mig.sql);
+          await legacyExec.exec(`
+            CREATE TABLE IF NOT EXISTS commerce.schema_migrations (
+              version TEXT PRIMARY KEY,
+              checksum TEXT NOT NULL,
+              applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+          `);
+          await legacyExec.query(
+            `INSERT INTO commerce.schema_migrations (version, checksum) VALUES ($1, $2);`,
+            [mig.version, mig.checksum]
+          );
+          await legacyExec.exec("COMMIT;");
+        }
+
+        const upgradeRun = await applyMigrations(legacyExec);
+        expect(upgradeRun.skipped).toEqual(all.slice(0, 6).map((m) => m.filename));
+        expect(upgradeRun.applied).toEqual([all[6].filename]);
+      } finally {
+        await legacyDb.close();
+      }
+    } finally {
+      await freshDb.close();
+    }
+  });
+
+  it("locks SECURITY DEFINER search_path, revokes PUBLIC EXECUTE, completes admin_recovery_code RLS, and enforces least-privilege roles", async () => {
+    const db = new PGlite();
+    await db.waitReady;
+    try {
+      const exec = createExecutor(db);
+      await applyMigrations(exec);
+
+      // 1. Audit all functions in commerce schema
+      const fnRes = await db.query<{
+        proname: string;
+        prosecdef: boolean;
+        proconfig: string[] | null;
+      }>(`
+        SELECT p.proname, p.prosecdef, p.proconfig
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'commerce'
+        ORDER BY p.proname;
+      `);
+
+      expect(fnRes.rows.length).toBe(6);
+      for (const fn of fnRes.rows) {
+        expect(fn.proconfig?.some((c) => c === "search_path=commerce, pg_catalog")).toBe(true);
+        if (fn.proname !== "prevent_audit_log_tampering") {
+          expect(fn.prosecdef).toBe(true);
+        }
+      }
+
+      // 2. Verify zero PUBLIC/anon/authenticated EXECUTE privileges remain on commerce functions
+      const publicFnRes = await db.query<{ routine_name: string; grantee: string }>(`
+        SELECT routine_name, grantee
+        FROM information_schema.routine_privileges
+        WHERE routine_schema = 'commerce'
+          AND grantee IN ('PUBLIC', 'anon', 'authenticated')
+          AND privilege_type = 'EXECUTE';
+      `);
+      expect(publicFnRes.rows).toEqual([]);
+
+      // 3. Verify all Zequee database roles have strict least-privilege attributes
+      const roleRes = await db.query<{
+        rolname: string;
+        rolsuper: boolean;
+        rolcreatedb: boolean;
+        rolcreaterole: boolean;
+        rolbypassrls: boolean;
+      }>(`
+        SELECT rolname, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls
+        FROM pg_roles
+        WHERE rolname LIKE 'zequee_%'
+        ORDER BY rolname;
+      `);
+      expect(roleRes.rows.length).toBe(7);
+      for (const r of roleRes.rows) {
+        expect(r.rolsuper).toBe(false);
+        expect(r.rolcreatedb).toBe(false);
+        expect(r.rolcreaterole).toBe(false);
+        expect(r.rolbypassrls).toBe(false);
+      }
+
+      // 4. Verify complete RLS on commerce.admin_recovery_code and clean SELECT-only policy on commerce.product
+      const policiesRes = await db.query<{ tablename: string; policyname: string; cmd: string }>(`
+        SELECT tablename, policyname, cmd
+        FROM pg_policies
+        WHERE schemaname = 'commerce'
+          AND tablename IN ('admin_recovery_code', 'product', 'audit_log')
+        ORDER BY tablename, policyname;
+      `);
+      expect(
+        policiesRes.rows.some(
+          (p) => p.tablename === "admin_recovery_code" && p.policyname === "zequee_admin_auth_recovery_codes"
+        )
+      ).toBe(true);
+      expect(
+        policiesRes.rows.some(
+          (p) => p.tablename === "product" && p.policyname === "zequee_app_runtime_all"
+        )
+      ).toBe(false);
+      expect(
+        policiesRes.rows.some(
+          (p) => p.tablename === "product" && p.policyname === "zequee_app_runtime_select" && p.cmd === "SELECT"
+        )
+      ).toBe(true);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("fails closed in production when secrets or DB/Redis URLs are missing or still placeholders", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PHASE", "");
+    vi.stubEnv("JWT_SECRET", "your_cryptographically_secure_jwt_secret_min_32_characters");
+    vi.stubEnv("ADMIN_MFA_ENCRYPTION_KEY", "your_cryptographically_secure_mfa_aes256_secret");
+    vi.stubEnv("COOKIE_SECRET", "your_cryptographically_secure_cookie_secret_min_32_characters");
+    vi.stubEnv("POSTGRES_POOLER_URL", "postgresql://zequee_app.[YOUR-PROJECT-REF]:pass@host:6543/postgres");
+    vi.stubEnv("POSTGRES_DIRECT_URL", "");
+    vi.stubEnv("REDIS_URL", "redis://default:[YOUR-REDIS-PASSWORD]@[YOUR-REDIS-HOST]:6379");
+
+    expect(() => hashIdentifier("test-ip")).toThrow(/JWT_SECRET/);
+    expect(() => hashRecoveryCode("ZKQ-AAAA-BBBB")).toThrow(/ADMIN_MFA_ENCRYPTION_KEY/);
+    expect(() => encryptTotpSecret("JBSWY3DPEHPK3PXP")).toThrow(/ADMIN_MFA_ENCRYPTION_KEY/);
+    expect(getConfiguredDatabaseUrl("runtime")).toBeNull();
+    setRedisClientForTesting(undefined);
+    expect(getRedisClient()).toBeNull();
+    await resetLocalTestDb();
+  });
+});

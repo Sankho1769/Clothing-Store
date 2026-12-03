@@ -23,7 +23,9 @@ export const GET = withApiPipeline(
     const stats = await dbQuery<{ status: string; count: string }>(
       `SELECT status, COUNT(*)::text AS count
        FROM commerce.outbox_event
-       GROUP BY status;`
+       GROUP BY status;`,
+      [],
+      { role: "admin" }
     );
 
     return NextResponse.json(
