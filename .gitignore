@@ -49,3 +49,8 @@ playwright-report/
 supabase/.temp/
 .temp/
 .zequee-local-pg/
+
+# TLS Root CA Certificates (Downloaded locally, never commit)
+.certs/
+*.crt
+*.pem
