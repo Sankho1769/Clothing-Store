@@ -100,11 +100,13 @@ describe.skipIf(!hasLiveRedis)("Live Redis Distributed Coordination Verification
       connectTimeout: 2000,
       commandTimeout: 1500,
       maxRetriesPerRequest: 1,
-      enableOfflineQueue: false,
+      retryStrategy: () => null,
       ...(parsed.protocol === "rediss:" ? { tls: { rejectUnauthorized: true } } : {}),
     };
     const clientA = new Redis(redisUrl!, opts);
     const clientB = new Redis(redisUrl!, opts);
+    clientA.on("error", () => {});
+    clientB.on("error", () => {});
     const testKey = `zequee:test:live:${Date.now()}`;
 
     try {
