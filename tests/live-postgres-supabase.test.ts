@@ -20,17 +20,14 @@ loadEnvLocal();
 const directUrl = process.env.POSTGRES_DIRECT_URL?.trim();
 const poolerUrl = process.env.POSTGRES_POOLER_URL?.trim();
 const redisUrl = process.env.REDIS_URL?.trim();
-const hasLiveDb = Boolean(
-  (directUrl && !isPlaceholderValue(directUrl)) ||
-    (poolerUrl && !isPlaceholderValue(poolerUrl))
-);
+const hasLiveDb = Boolean(poolerUrl && !isPlaceholderValue(poolerUrl));
 const hasLiveRedis = Boolean(redisUrl && !isPlaceholderValue(redisUrl));
 
 describe.skipIf(!hasLiveDb)("Live Supabase / Remote PostgreSQL Verification", () => {
   it("verifies TLS connection, repeatable migrations, 36-product seed, and dual-pool concurrency", async () => {
-    const targetUrl = poolerUrl || directUrl!;
-    const poolA = new Pool(buildVerifiedPgPoolConfig(targetUrl, { role: "runtime", maxConnections: 5 }));
-    const poolB = new Pool(buildVerifiedPgPoolConfig(targetUrl, { role: "runtime", maxConnections: 5 }));
+    expect(poolerUrl && !isPlaceholderValue(poolerUrl)).toBeTruthy();
+    const poolA = new Pool(buildVerifiedPgPoolConfig(poolerUrl!, { role: "runtime", maxConnections: 5 }));
+    const poolB = new Pool(buildVerifiedPgPoolConfig(poolerUrl!, { role: "runtime", maxConnections: 5 }));
 
     try {
       const ping = await poolA.query("SELECT current_database() AS db, current_user AS usr;");

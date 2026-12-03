@@ -54,16 +54,13 @@ function isTransientError(err: unknown): boolean {
 }
 
 export function getConfiguredDatabaseUrl(role: DbAccessRole = "runtime"): string | null {
+  // Strictly isolated credentials per database identity — zero fallback to migration or customer roles.
   const raw =
     role === "admin"
-      ? process.env.POSTGRES_ADMIN_URL?.trim() ||
-        process.env.POSTGRES_POOLER_URL?.trim() ||
-        process.env.POSTGRES_DIRECT_URL?.trim()
+      ? process.env.POSTGRES_ADMIN_URL?.trim()
       : role === "worker"
-        ? process.env.POSTGRES_WORKER_URL?.trim() ||
-          process.env.POSTGRES_POOLER_URL?.trim() ||
-          process.env.POSTGRES_DIRECT_URL?.trim()
-        : process.env.POSTGRES_POOLER_URL?.trim() || process.env.POSTGRES_DIRECT_URL?.trim();
+        ? process.env.POSTGRES_WORKER_URL?.trim()
+        : process.env.POSTGRES_POOLER_URL?.trim();
 
   if (!raw || isPlaceholderValue(raw)) {
     return null;
@@ -88,12 +85,17 @@ function getPgPool(role: DbAccessRole = "runtime"): Pool {
   if (!registry.pgPools[role]) {
     const url = getConfiguredDatabaseUrl(role);
     if (!url) {
+      const envName =
+        role === "admin"
+          ? "POSTGRES_ADMIN_URL"
+          : role === "worker"
+            ? "POSTGRES_WORKER_URL"
+            : "POSTGRES_POOLER_URL";
       throw new Error(
-        `POSTGRES_POOLER_URL (or role-specific PostgreSQL URL for ${role}) is not configured cleanly.`
+        `DB identity isolation error: ${envName} is required for PostgreSQL "${role}" operations (no silent fallback allowed).`
       );
     }
-    const tlsRole = role === "worker" ? "worker" : "runtime";
-    const config = buildVerifiedPgPoolConfig(url, { role: tlsRole });
+    const config = buildVerifiedPgPoolConfig(url, { role });
     const pool = new Pool(config);
     pool.on("error", (err) => {
       console.error(`[zequee-db:${role}] Unexpected idle PostgreSQL client error:`, err.message);

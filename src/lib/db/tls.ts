@@ -1,5 +1,6 @@
 import fs from "fs";
 import type { PoolConfig } from "pg";
+import { isPlaceholderValue, isRuntimeProduction } from "@/lib/security/env";
 
 /**
  * ============================================================================
@@ -32,7 +33,7 @@ export function isLocalDatabaseHost(hostname: string): boolean {
 export function buildVerifiedPgPoolConfig(
   rawUrl: string,
   options: {
-    role?: "runtime" | "migrator" | "worker";
+    role?: "runtime" | "migrator" | "admin" | "worker";
     maxConnections?: number;
     statementTimeoutMs?: number;
     connectionTimeoutMs?: number;
@@ -40,8 +41,8 @@ export function buildVerifiedPgPoolConfig(
     caPath?: string;
   } = {}
 ): PoolConfig {
-  if (!rawUrl || !rawUrl.trim()) {
-    throw new Error("Database connection URL is empty.");
+  if (!rawUrl || !rawUrl.trim() || isPlaceholderValue(rawUrl)) {
+    throw new Error("Database connection URL is empty or still contains template placeholders.");
   }
 
   let parsed: URL;
@@ -57,6 +58,8 @@ export function buildVerifiedPgPoolConfig(
 
   const hostname = parsed.hostname;
   const isLocal = isLocalDatabaseHost(hostname);
+  const role = options.role ?? "runtime";
+  const username = decodeURIComponent(parsed.username || "");
   const sslMode = parsed.searchParams.get("sslmode")?.toLowerCase() ?? null;
   const rejectUnauthParam = parsed.searchParams.get("rejectUnauthorized")?.toLowerCase();
 
@@ -70,6 +73,38 @@ export function buildVerifiedPgPoolConfig(
     if (rejectUnauthParam === "false" || rejectUnauthParam === "0") {
       throw new Error(
         `Certificate verification cannot be disabled (rejectUnauthorized=false) for remote PostgreSQL host "${hostname}".`
+      );
+    }
+  }
+
+  if (role !== "migrator") {
+    const isPrivilegedOwnerUser =
+      username === "postgres" ||
+      username.startsWith("postgres.") ||
+      username === "supabase_admin" ||
+      username === "service_role";
+    if (isPrivilegedOwnerUser) {
+      throw new Error(
+        `DB identity isolation violation: role "${role}" cannot connect using privileged user "${username}".`
+      );
+    }
+
+    const expectedPrefix =
+      role === "runtime"
+        ? "zequee_app"
+        : role === "admin"
+          ? "zequee_admin_auth"
+          : "zequee_worker";
+    const validIdentity =
+      username === expectedPrefix || username.startsWith(`${expectedPrefix}.`);
+    const enforceStrictUsername =
+      isRuntimeProduction() ||
+      process.env.ZEQUEE_REQUIRE_POSTGRES === "true" ||
+      username.startsWith("zequee_");
+
+    if (enforceStrictUsername && !validIdentity) {
+      throw new Error(
+        `DB identity isolation violation: role "${role}" must connect as "${expectedPrefix}" (or "${expectedPrefix}.<PROJECT_REF>"), received "${username || "unset"}".`
       );
     }
   }

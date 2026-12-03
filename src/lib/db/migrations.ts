@@ -50,63 +50,78 @@ export async function applyMigrations(
     return { applied, skipped };
   }
 
-  // Check whether schema_migrations already exists
-  const existsRes = await executor.query<{ exists: boolean }>(
-    `SELECT EXISTS (
-      SELECT 1 FROM information_schema.tables
-      WHERE table_schema = 'commerce' AND table_name = 'schema_migrations'
-    ) AS exists;`
-  );
+  // Coordinate competing runners with session-level advisory lock when supported
+  let lockAcquired = false;
+  try {
+    await executor.query(`SELECT pg_advisory_lock(90210, 10001);`);
+    lockAcquired = true;
+  } catch {
+    // Fallback cleanly if an outer wrapper/engine does not expose pg_advisory_lock
+  }
 
-  const appliedMap = new Map<string, string>();
-  if (existsRes.rows[0]?.exists) {
-    const existing = await executor.query<{ version: string; checksum: string }>(
-      `SELECT version, checksum FROM commerce.schema_migrations;`
+  try {
+    // Check whether schema_migrations already exists
+    const existsRes = await executor.query<{ exists: boolean }>(
+      `SELECT EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'commerce' AND table_name = 'schema_migrations'
+      ) AS exists;`
     );
-    for (const row of existing.rows) {
-      appliedMap.set(row.version, row.checksum);
-    }
-  }
 
-  for (const mig of migrations) {
-    const recordedChecksum = appliedMap.get(mig.version);
-    if (recordedChecksum) {
-      if (recordedChecksum !== mig.checksum) {
-        throw new Error(
-          `Migration checksum mismatch for ${mig.filename}. Expected ${recordedChecksum}, got ${mig.checksum}. Never mutate an already-applied migration.`
-        );
-      }
-      skipped.push(mig.filename);
-      continue;
-    }
-
-    await executor.exec("BEGIN;");
-    try {
-      await executor.exec(mig.sql);
-
-      // Ensure schema_migrations exists (created by 20261201000000_zequee_core_commerce.sql or bootstrap)
-      await executor.exec(`
-        CREATE TABLE IF NOT EXISTS commerce.schema_migrations (
-          version TEXT PRIMARY KEY,
-          checksum TEXT NOT NULL,
-          applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-      `);
-
-      await executor.query(
-        `INSERT INTO commerce.schema_migrations (version, checksum)
-         VALUES ($1, $2)
-         ON CONFLICT (version) DO NOTHING;`,
-        [mig.version, mig.checksum]
+    const appliedMap = new Map<string, string>();
+    if (existsRes.rows[0]?.exists) {
+      const existing = await executor.query<{ version: string; checksum: string }>(
+        `SELECT version, checksum FROM commerce.schema_migrations;`
       );
-      await executor.exec("COMMIT;");
-    } catch (err) {
-      await executor.exec("ROLLBACK;").catch(() => {});
-      throw err;
+      for (const row of existing.rows) {
+        appliedMap.set(row.version, row.checksum);
+      }
     }
 
-    applied.push(mig.filename);
-  }
+    for (const mig of migrations) {
+      const recordedChecksum = appliedMap.get(mig.version);
+      if (recordedChecksum) {
+        if (recordedChecksum !== mig.checksum) {
+          throw new Error(
+            `Migration checksum mismatch for ${mig.filename}. Expected ${recordedChecksum}, got ${mig.checksum}. Never mutate an already-applied migration.`
+          );
+        }
+        skipped.push(mig.filename);
+        continue;
+      }
 
-  return { applied, skipped };
+      await executor.exec("BEGIN;");
+      try {
+        await executor.exec(mig.sql);
+
+        // Ensure schema_migrations exists (created by 20261201000000_zequee_core_commerce.sql or bootstrap)
+        await executor.exec(`
+          CREATE TABLE IF NOT EXISTS commerce.schema_migrations (
+            version TEXT PRIMARY KEY,
+            checksum TEXT NOT NULL,
+            applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+        `);
+
+        await executor.query(
+          `INSERT INTO commerce.schema_migrations (version, checksum)
+           VALUES ($1, $2)
+           ON CONFLICT (version) DO NOTHING;`,
+          [mig.version, mig.checksum]
+        );
+        await executor.exec("COMMIT;");
+      } catch (err) {
+        await executor.exec("ROLLBACK;").catch(() => {});
+        throw err;
+      }
+
+      applied.push(mig.filename);
+    }
+
+    return { applied, skipped };
+  } finally {
+    if (lockAcquired) {
+      await executor.query(`SELECT pg_advisory_unlock(90210, 10001);`).catch(() => {});
+    }
+  }
 }

@@ -4,6 +4,7 @@ import { applyMigrations, loadMigrationFiles, type SqlExecutor } from "../src/li
 import { hashIdentifier } from "../src/lib/security/http";
 import { encryptTotpSecret, hashRecoveryCode } from "../src/lib/auth/admin-mfa";
 import { getConfiguredDatabaseUrl, resetLocalTestDb } from "../src/lib/db/pool";
+import { buildVerifiedPgPoolConfig } from "../src/lib/db/tls";
 import { getRedisClient, setRedisClientForTesting } from "../src/lib/cache/redis";
 
 function createExecutor(db: PGlite): SqlExecutor {
@@ -186,5 +187,58 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
     setRedisClientForTesting(undefined);
     expect(getRedisClient()).toBeNull();
     await resetLocalTestDb();
+  });
+
+  it("enforces strict database identity separation with zero fallback to runtime or migration credentials", () => {
+    vi.stubEnv("POSTGRES_DIRECT_URL", "postgresql://postgres.ref:pass@aws-0-us.pooler.supabase.com:5432/postgres?sslmode=verify-full");
+    vi.stubEnv("POSTGRES_POOLER_URL", "postgresql://zequee_app.ref:pass@aws-0-us.pooler.supabase.com:6543/postgres?sslmode=verify-full");
+    vi.stubEnv("POSTGRES_ADMIN_URL", "");
+    vi.stubEnv("POSTGRES_WORKER_URL", "");
+
+    // Admin and worker must NEVER fall back to POSTGRES_POOLER_URL or POSTGRES_DIRECT_URL
+    expect(getConfiguredDatabaseUrl("runtime")).toContain("zequee_app.ref");
+    expect(getConfiguredDatabaseUrl("admin")).toBeNull();
+    expect(getConfiguredDatabaseUrl("worker")).toBeNull();
+
+    // Runtime must NEVER fall back to POSTGRES_DIRECT_URL when POSTGRES_POOLER_URL is unset
+    vi.stubEnv("POSTGRES_POOLER_URL", "");
+    expect(getConfiguredDatabaseUrl("runtime")).toBeNull();
+
+    // TLS policy builder rejects privileged postgres user on non-migrator roles and mismatched role prefixes
+    expect(() =>
+      buildVerifiedPgPoolConfig(
+        "postgresql://postgres.ref:pass@aws-0-us.pooler.supabase.com:6543/postgres?sslmode=verify-full",
+        { role: "runtime" }
+      )
+    ).toThrow(/identity isolation violation/i);
+
+    expect(() =>
+      buildVerifiedPgPoolConfig(
+        "postgresql://zequee_app.ref:pass@aws-0-us.pooler.supabase.com:6543/postgres?sslmode=verify-full",
+        { role: "admin" }
+      )
+    ).toThrow(/zequee_admin_auth/);
+
+    expect(() =>
+      buildVerifiedPgPoolConfig(
+        "postgresql://zequee_app.ref:pass@aws-0-us.pooler.supabase.com:6543/postgres?sslmode=verify-full",
+        { role: "worker" }
+      )
+    ).toThrow(/zequee_worker/);
+
+    const validAdminCfg = buildVerifiedPgPoolConfig(
+      "postgresql://zequee_admin_auth.ref:pass@aws-0-us.pooler.supabase.com:6543/postgres?sslmode=verify-full",
+      { role: "admin" }
+    );
+    expect(validAdminCfg.application_name).toBe("zequee_admin");
+
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PHASE", "");
+    expect(() =>
+      buildVerifiedPgPoolConfig(
+        "postgresql://user:pass@aws-0-us.pooler.supabase.com:6543/postgres?sslmode=verify-full",
+        { role: "runtime" }
+      )
+    ).toThrow(/zequee_app/);
   });
 });

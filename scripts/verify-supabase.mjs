@@ -1,20 +1,49 @@
+import crypto from "crypto";
 import fs from "fs";
+import path from "path";
 import pg from "pg";
 import Redis from "ioredis";
 import { loadEnvLocal } from "./env-loader.mjs";
 
 const { Pool } = pg;
 
-function buildTlsOptions(urlStr) {
+function buildTlsOptions(urlStr, role) {
   const parsed = new URL(urlStr);
   const localHosts = new Set(["localhost", "127.0.0.1", "::1", "postgres", "zequee-postgres"]);
   const isLocal = localHosts.has(parsed.hostname);
   const sslMode = parsed.searchParams.get("sslmode");
+  const username = decodeURIComponent(parsed.username || "");
 
   if (!isLocal && sslMode !== "verify-full") {
     throw new Error(
       `SECURITY FAILURE: Remote host ${parsed.hostname} requires sslmode=verify-full (received: ${sslMode ?? "none"}).`
     );
+  }
+
+  if (role === "migrator" && (parsed.port === "6543" || parsed.searchParams.get("pgbouncer") === "true")) {
+    throw new Error(
+      "POOLER MODE ERROR: Migration connection must target Direct/Session Pooler (port 5432), not Transaction Pooler (port 6543)."
+    );
+  }
+
+  if (role !== "migrator") {
+    if (
+      username === "postgres" ||
+      username.startsWith("postgres.") ||
+      username === "supabase_admin" ||
+      username === "service_role"
+    ) {
+      throw new Error(
+        `DB IDENTITY VIOLATION: ${role} URL must not use privileged owner user "${username}".`
+      );
+    }
+    const expectedPrefix =
+      role === "runtime" ? "zequee_app" : role === "admin" ? "zequee_admin_auth" : "zequee_worker";
+    if (!isLocal && username !== expectedPrefix && !username.startsWith(`${expectedPrefix}.`)) {
+      throw new Error(
+        `DB IDENTITY VIOLATION: ${role} URL must use "${expectedPrefix}.<PROJECT_REF>" (received: "${username || "unset"}").`
+      );
+    }
   }
 
   if (sslMode) parsed.searchParams.delete("sslmode");
@@ -31,6 +60,41 @@ function buildTlsOptions(urlStr) {
     ssl: !isLocal || sslMode === "verify-full" ? { rejectUnauthorized: true, ...(ca ? { ca } : {}) } : false,
     hasCustomCa: Boolean(ca),
   };
+}
+
+async function inspectMigrationHistory(pool) {
+  const migDir = path.resolve(process.cwd(), "supabase/migrations");
+  const files = fs.readdirSync(migDir).filter((f) => f.endsWith(".sql")).sort();
+  const existsRes = await pool.query(`
+    SELECT EXISTS (
+      SELECT 1 FROM information_schema.tables
+      WHERE table_schema = 'commerce' AND table_name = 'schema_migrations'
+    ) AS exists;
+  `);
+
+  const applied = new Map();
+  if (existsRes.rows[0]?.exists) {
+    const rowsRes = await pool.query(`SELECT version, checksum FROM commerce.schema_migrations;`);
+    for (const r of rowsRes.rows) applied.set(r.version, r.checksum);
+  }
+
+  let pendingCount = 0;
+  for (const file of files) {
+    const version = file.replace(/\.sql$/, "");
+    const sql = fs.readFileSync(path.join(migDir, file), "utf8");
+    const checksum = crypto.createHash("sha256").update(sql).digest("hex");
+    if (applied.has(version)) {
+      if (applied.get(version) !== checksum) {
+        throw new Error(`Checksum mismatch for already-applied migration ${file}.`);
+      }
+    } else {
+      pendingCount++;
+    }
+  }
+
+  console.log(
+    `  Migration history check: total=${files.length}, applied=${applied.size}, pending=${pendingCount}`
+  );
 }
 
 async function verifyRedis(redisUrl) {
@@ -59,40 +123,52 @@ async function verifyRedis(redisUrl) {
 }
 
 async function main() {
+  const stageArg = process.argv.find((a) => a.startsWith("--stage="));
+  const stage = stageArg ? stageArg.split("=")[1] : "all";
   const hasEnvLocal = loadEnvLocal();
   const directUrl = process.env.POSTGRES_DIRECT_URL?.trim();
   const poolerUrl = process.env.POSTGRES_POOLER_URL?.trim();
+  const adminUrl = process.env.POSTGRES_ADMIN_URL?.trim();
+  const workerUrl = process.env.POSTGRES_WORKER_URL?.trim();
   const redisUrl = process.env.REDIS_URL?.trim();
 
-  console.log("=== ZEQUEE INFRASTRUCTURE CONNECTIVITY, TLS & REDIS VERIFIER ===");
+  console.log(`=== ZEQUEE INFRASTRUCTURE CONNECTIVITY, TLS & REDIS VERIFIER (stage=${stage}) ===`);
   console.log(`.env.local present: ${hasEnvLocal}`);
   console.log(
     `POSTGRES_SSL_CA_PATH: ${process.env.POSTGRES_SSL_CA_PATH ? `${process.env.POSTGRES_SSL_CA_PATH} (exists=${fs.existsSync(process.env.POSTGRES_SSL_CA_PATH)})` : "unset"}`
   );
 
-  if (!directUrl && !poolerUrl) {
-    console.error("BLOCKED: Neither POSTGRES_DIRECT_URL nor POSTGRES_POOLER_URL is configured.");
+  if (!directUrl && (stage === "pre-migrate" || !poolerUrl)) {
+    console.error("BLOCKED: POSTGRES_DIRECT_URL is not configured.");
     console.error("Configure .env.local from .env.example with development Supabase credentials and rerun.");
     process.exit(2);
   }
 
   const placeholderRegex = /\[YOUR-|your_cryptographically_secure|placeholder/i;
-  if (
-    (directUrl && placeholderRegex.test(directUrl)) ||
-    (poolerUrl && placeholderRegex.test(poolerUrl)) ||
-    (redisUrl && placeholderRegex.test(redisUrl))
-  ) {
+  const activeUrls =
+    stage === "pre-migrate"
+      ? [directUrl]
+      : [directUrl, poolerUrl, adminUrl, workerUrl, redisUrl];
+
+  if (activeUrls.some((u) => u && placeholderRegex.test(u))) {
     console.error("BLOCKED: .env.local still contains template placeholders ([YOUR-*] / placeholder).");
     console.error("Populate real development Supabase URLs, .certs/prod-ca-2021.crt, and Redis URL in .env.local.");
     process.exit(2);
   }
 
-  for (const [label, url] of [
-    ["DIRECT (DDL / Session Pooler)", directUrl],
-    ["POOLER (Runtime Transaction Pooler)", poolerUrl],
-  ]) {
+  const targets =
+    stage === "pre-migrate"
+      ? [["DIRECT (Migration / Session Pooler)", directUrl, "migrator"]]
+      : [
+          ["DIRECT (Migration / Session Pooler)", directUrl, "migrator"],
+          ["POOLER (Runtime zequee_app)", poolerUrl, "runtime"],
+          ...(adminUrl ? [["ADMIN (zequee_admin_auth)", adminUrl, "admin"]] : []),
+          ...(workerUrl ? [["WORKER (zequee_worker)", workerUrl, "worker"]] : []),
+        ];
+
+  for (const [label, url, role] of targets) {
     if (!url) continue;
-    const cfg = buildTlsOptions(url);
+    const cfg = buildTlsOptions(url, role);
     const pool = new Pool({
       connectionString: cfg.connectionString,
       ssl: cfg.ssl,
@@ -109,7 +185,8 @@ async function main() {
                current_user AS role_name,
                version() AS pg_version,
                inet_server_port() AS server_port,
-               (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS is_superuser;
+               (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS is_superuser,
+               (SELECT rolbypassrls FROM pg_roles WHERE rolname = current_user) AS bypass_rls;
       `);
       const queryMs = Number((performance.now() - t0).toFixed(2));
       console.log(
@@ -117,8 +194,12 @@ async function main() {
         res.rows[0]
       );
 
-      if (label.startsWith("POOLER") && res.rows[0]?.is_superuser) {
-        console.warn("WARNING: Runtime POSTGRES_POOLER_URL is using a superuser role; switch to least-privilege zequee_app.");
+      if (role !== "migrator" && (res.rows[0]?.is_superuser || res.rows[0]?.bypass_rls)) {
+        throw new Error(`SECURITY FAILURE: ${label} must not possess rolsuper or rolbypassrls.`);
+      }
+
+      if (role === "migrator") {
+        await inspectMigrationHistory(pool);
       }
 
       const prodCount = await pool
@@ -130,6 +211,11 @@ async function main() {
     } finally {
       await pool.end();
     }
+  }
+
+  if (stage === "pre-migrate") {
+    console.log("PASS [pre-migrate] Ready for `npm run db:migrate`.");
+    return;
   }
 
   if (!redisUrl) {
