@@ -1,7 +1,9 @@
+import path from "path";
 import { test, expect } from "@playwright/test";
 
-const ARTIFACT_DIR =
-  "C:/Users/SHUBHAM/.gemini/antigravity/brain/2dba8efe-476f-4097-bddf-af1a15a87e87/admin-screenshots";
+const ARTIFACT_DIR = process.env.CI
+  ? path.resolve(process.cwd(), "test-results/admin-screenshots")
+  : "C:/Users/SHUBHAM/.gemini/antigravity/brain/2dba8efe-476f-4097-bddf-af1a15a87e87/admin-screenshots";
 
 test.describe("Admin Dashboard Desktop & Mobile Verification", () => {
   test("renders Protected Admin Console cleanly without console errors or horizontal overflow", async ({

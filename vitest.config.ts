@@ -7,8 +7,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    testTimeout: 25000,
-    hookTimeout: 25000,
+    testTimeout: 45000,
+    hookTimeout: 45000,
     exclude: ["tests/e2e/**", "node_modules/**"],
   },
   resolve: {

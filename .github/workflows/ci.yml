@@ -19,6 +19,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -52,13 +63,14 @@ jobs:
           LOCAL_REDIS_PASSWORD: ci_ephemeral_redis_password_not_production
         run: docker compose config --quiet
 
-      - name: Run Vitest suite
+      - name: Run Vitest suite (bounded workers + live CI Redis)
         env:
           NODE_ENV: test
+          REDIS_URL: redis://127.0.0.1:6379
           JWT_SECRET: ci_test_jwt_secret_minimum_32_characters_long_001
           COOKIE_SECRET: ci_test_cookie_secret_minimum_32_characters_long_002
           ADMIN_MFA_ENCRYPTION_KEY: ci_test_mfa_key_minimum_32_characters_long_003
-        run: npm test
+        run: npx vitest run --maxWorkers=2
 
       - name: Production Next.js build
         env:
@@ -74,10 +86,11 @@ jobs:
           ZEQUEE_ALLOW_LOCAL_E2E_DB: "true"
           ZEQUEE_E2E_HARNESS: "playwright-local"
           ZEQUEE_REQUIRE_POSTGRES: "false"
+          REDIS_URL: redis://127.0.0.1:6379
           JWT_SECRET: ci_test_jwt_secret_minimum_32_characters_long_001
           COOKIE_SECRET: ci_test_cookie_secret_minimum_32_characters_long_002
           ADMIN_MFA_ENCRYPTION_KEY: ci_test_mfa_key_minimum_32_characters_long_003
-        run: npm run test:e2e
+        run: npx playwright test --project=chromium --project=mobile-chrome
 
       - name: Upload SBOM artifact
         if: always()
