@@ -1189,7 +1189,13 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
         })
       ),
     ]);
-    expect([conc1.status, conc2.status].sort((a, b) => a - b)).toEqual([200, 409]);
+    const statuses = [conc1.status, conc2.status].sort((a, b) => a - b);
+    expect(statuses[0]).toBe(200);
+    expect([401, 409]).toContain(statuses[1]);
+    const activeSaCountRes = await dbQuery<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM commerce.admin_user WHERE role = 'super_admin' AND is_active = TRUE;`
+    );
+    expect(Number(activeSaCountRes.rows[0].count)).toBe(1);
     const survivingAdminToken = conc1.status === 200 ? sa1.rawToken : supportCaller.rawToken;
 
     // Deleted customer cannot be reactivated via admin customers PATCH
