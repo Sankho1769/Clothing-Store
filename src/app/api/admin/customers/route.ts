@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parseBoundedJsonBody, withApiPipeline } from "@/lib/api/pipeline";
 import { AppApiError } from "@/lib/api/problem";
 import { requireAdminPermission } from "@/lib/auth/admin-rbac";
+import { syncCustomerRevocationToRedis } from "@/lib/auth/session";
 import { dbQuery, withTransaction } from "@/lib/db/pool";
 import { writeAuditLog } from "@/lib/security/http";
 
@@ -87,35 +88,51 @@ export const PATCH = withApiPipeline(
     const admin = await requireAdminPermission(req, "customers:write");
     const body = await parseBoundedJsonBody(req, customerPatchSchema, { maxBytes: 4 * 1024 });
 
-    const updated = await withTransaction(
+    const outcome = await withTransaction(
       async (tx) => {
-        const res = await tx.query<{ id: string; is_active: boolean; tier: string }>(
+        const res = await tx.query<{
+          id: string;
+          is_active: boolean;
+          tier: string;
+          session_epoch: number;
+        }>(
           `UPDATE commerce.customer
            SET is_active = $2,
                tier = COALESCE($3, tier),
-               session_epoch = CASE WHEN $2 = FALSE THEN session_epoch + 1 ELSE session_epoch END,
+               session_epoch = CASE WHEN $2 = FALSE THEN COALESCE(session_epoch, 1) + 1 ELSE COALESCE(session_epoch, 1) END,
                updated_at = NOW()
            WHERE id = $1
-           RETURNING id, is_active, tier;`,
+           RETURNING id, is_active, tier, COALESCE(session_epoch, 1) AS session_epoch;`,
           [body.customerId, body.isActive, body.tier ?? null]
         );
         if (res.rows.length === 0) return null;
 
+        let revokedTokenHashes: string[] = [];
         if (!body.isActive) {
-          await tx.query(
+          const revRes = await tx.query<{ token_hash: string }>(
             `UPDATE commerce.customer_session
              SET revoked_at = NOW()
-             WHERE customer_id = $1 AND revoked_at IS NULL;`,
+             WHERE customer_id = $1 AND revoked_at IS NULL
+             RETURNING token_hash;`,
             [body.customerId]
           );
+          revokedTokenHashes = revRes.rows.map((r) => r.token_hash);
         }
-        return res.rows[0];
+        return { row: res.rows[0], revokedTokenHashes };
       },
       { role: "admin" }
     );
 
-    if (!updated) {
+    if (!outcome) {
       throw new AppApiError(404, "CUSTOMER_NOT_FOUND", "Customer not found");
+    }
+
+    if (!body.isActive) {
+      await syncCustomerRevocationToRedis(
+        outcome.row.id,
+        Number(outcome.row.session_epoch),
+        outcome.revokedTokenHashes
+      );
     }
 
     await writeAuditLog({
@@ -123,10 +140,13 @@ export const PATCH = withApiPipeline(
       actorRole: "admin",
       action: body.isActive ? "ADMIN_CUSTOMER_ACTIVATED" : "ADMIN_CUSTOMER_SUSPENDED",
       resourceType: "customer",
-      resourceId: updated.id,
+      resourceId: outcome.row.id,
       req,
     }).catch(() => {});
 
-    return NextResponse.json({ customer: updated }, { status: 200 });
+    return NextResponse.json(
+      { customer: { id: outcome.row.id, is_active: outcome.row.is_active, tier: outcome.row.tier } },
+      { status: 200 }
+    );
   }
 );

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { withApiPipeline, parseBoundedJsonBody } from "@/lib/api/pipeline";
+import { readBoundedText, withApiPipeline } from "@/lib/api/pipeline";
 import { AppApiError } from "@/lib/api/problem";
 import {
   decryptTotpSecret,
@@ -33,23 +33,25 @@ export const POST = withApiPipeline(
   },
   async (req: NextRequest) => {
     const admin = await requireAdminSession(req, { minAal: "aal1" });
-    const rawBody = await req.clone().text().catch(() => "");
+    const rawBody = await readBoundedText(req, 4 * 1024);
+    const existing = await dbQuery<{
+      mfa_enabled: boolean;
+      totp_secret_encrypted: string | null;
+    }>(
+      `SELECT mfa_enabled, totp_secret_encrypted FROM commerce.admin_user WHERE id = $1 LIMIT 1;`,
+      [admin.adminId],
+      { role: "admin" }
+    );
+    if (existing.rows[0]?.mfa_enabled && admin.aal !== "aal2") {
+      throw new AppApiError(
+        403,
+        "MFA_REQUIRED",
+        "Modifying an active MFA configuration requires an AAL2 session"
+      );
+    }
 
     // Step 1: Begin enrollment by issuing encrypted candidate secret + otpauth URI
     if (!rawBody.trim()) {
-      const existing = await dbQuery<{ mfa_enabled: boolean }>(
-        `SELECT mfa_enabled FROM commerce.admin_user WHERE id = $1 LIMIT 1;`,
-        [admin.adminId],
-        { role: "admin" }
-      );
-      if (existing.rows[0]?.mfa_enabled && admin.aal !== "aal2") {
-        throw new AppApiError(
-          403,
-          "MFA_REQUIRED",
-          "Re-enrolling an active MFA administrator requires an AAL2 session"
-        );
-      }
-
       const plainSecret = generateTotpBase32Secret();
       const encrypted = encryptTotpSecret(plainSecret);
       await dbQuery(
@@ -75,13 +77,27 @@ export const POST = withApiPipeline(
     }
 
     // Step 2: Confirm enrollment by validating a live 6-digit TOTP code & generating recovery codes
-    const { code } = await parseBoundedJsonBody(req, confirmEnrollSchema, { maxBytes: 4 * 1024 });
-    const userRes = await dbQuery<{ totp_secret_encrypted: string | null }>(
-      `SELECT totp_secret_encrypted FROM commerce.admin_user WHERE id = $1 LIMIT 1;`,
-      [admin.adminId],
-      { role: "admin" }
-    );
-    const enc = userRes.rows[0]?.totp_secret_encrypted;
+    const contentType = req.headers.get("content-type")?.toLowerCase() || "";
+    if (contentType && !contentType.includes("application/json")) {
+      throw new AppApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Content-Type must be application/json");
+    }
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(rawBody);
+    } catch {
+      throw new AppApiError(400, "INVALID_JSON", "Malformed JSON request payload");
+    }
+    const parsedEnroll = confirmEnrollSchema.safeParse(parsedJson);
+    if (!parsedEnroll.success) {
+      throw new AppApiError(
+        400,
+        "VALIDATION_ERROR",
+        "Input validation failed",
+        parsedEnroll.error.issues.map((i) => i.message).join("; ")
+      );
+    }
+    const { code } = parsedEnroll.data;
+    const enc = existing.rows[0]?.totp_secret_encrypted;
     if (!enc) {
       throw new AppApiError(400, "ENROLLMENT_NOT_STARTED", "Start MFA enrollment before confirming");
     }

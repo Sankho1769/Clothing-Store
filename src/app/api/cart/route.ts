@@ -7,7 +7,6 @@ import { dbQuery } from "@/lib/db/pool";
 import {
   getOrCreateActiveCart,
   loadCartState,
-  resolvePromoDiscount,
 } from "@/lib/commerce/cart-server";
 
 export const dynamic = "force-dynamic";
@@ -62,16 +61,26 @@ export const PATCH = withApiPipeline(
         if (data.discountCode === null || data.discountCode === "") {
           nextDiscount = null;
         } else {
-          const promo = resolvePromoDiscount(data.discountCode);
-          if (!promo.normalizedCode) {
+          const clean = data.discountCode.trim().toUpperCase();
+          const discRes = await dbQuery<{ code: string }>(
+            `SELECT code
+             FROM commerce.discount_code
+             WHERE code = $1
+               AND is_active = TRUE
+               AND (expires_at IS NULL OR expires_at > NOW())
+               AND (max_uses IS NULL OR uses_count < max_uses)
+             LIMIT 1;`,
+            [clean]
+          );
+          if (discRes.rows.length === 0) {
             throw new AppApiError(
               400,
               "INVALID_PROMO_CODE",
               "Invalid promotional code",
-              "Invalid promotional code. Please try ZEQUEE10."
+              "Promotional code is invalid, inactive, expired, or has reached its redemption limit."
             );
           }
-          nextDiscount = promo.normalizedCode;
+          nextDiscount = discRes.rows[0].code;
         }
       }
 

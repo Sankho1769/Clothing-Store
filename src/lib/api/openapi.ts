@@ -8,6 +8,12 @@ export const ZEQUEE_OPENAPI_SPEC = {
   },
   servers: [{ url: "/" }],
   paths: {
+    "/api/openapi.json": {
+      get: {
+        summary: "OpenAPI 3.1 API Specification",
+        responses: { "200": { description: "OpenAPI document" } },
+      },
+    },
     "/api/health": {
       get: {
         summary: "Public Liveness Check",
@@ -64,6 +70,7 @@ export const ZEQUEE_OPENAPI_SPEC = {
     "/api/auth/password-reset": { post: { summary: "Request or Confirm Password Reset", responses: { "200": { description: "Processed" } } } },
     "/api/admin/auth/login": { post: { summary: "Admin Primary Login (AAL1)", responses: { "200": { description: "MFA required" } } } },
     "/api/admin/auth/mfa": { post: { summary: "Admin TOTP MFA Verification (AAL2)", responses: { "200": { description: "AAL2 granted" } } } },
+    "/api/admin/auth/mfa/enroll": { post: { summary: "Admin TOTP MFA Enrollment & Recovery Code Generation", responses: { "200": { description: "Enrolled or secret issued" } } } },
     "/api/admin/auth/logout": { post: { summary: "Admin Session Revocation", responses: { "200": { description: "Logged out" } } } },
     "/api/account": {
       get: { summary: "Authenticated Customer Orders & Addresses", responses: { "200": { description: "Customer data" } } },
@@ -124,6 +131,7 @@ export const ZEQUEE_OPENAPI_SPEC = {
     },
     "/api/admin/audit-logs": { get: { summary: "Immutable Audit Stream (AAL2)", responses: { "200": { description: "Audit logs" } } } },
     "/api/admin/metrics": { get: { summary: "Admin Pool, Admission & Redis Telemetry (AAL2)", responses: { "200": { description: "Metrics" } } } },
+    "/api/admin/outbox": { get: { summary: "Admin Transactional Outbox Summary (AAL2)", responses: { "200": { description: "Outbox summary" } } } },
     "/api/admin/media/validate": { post: { summary: "Magic-Byte Media Upload Validator (AAL2)", responses: { "200": { description: "Valid" }, "400": { description: "Invalid image" } } } },
     "/api/cart": {
       get: { summary: "Get Active Persistent Cart", responses: { "200": { description: "Cart DTO" } } },

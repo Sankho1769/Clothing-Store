@@ -4,7 +4,6 @@ import { z } from "zod";
 import { hashPassword } from "@/lib/auth/password";
 import { generateOpaqueToken, hashToken } from "@/lib/auth/session";
 import { parseBoundedJsonBody, withApiPipeline } from "@/lib/api/pipeline";
-import { AppApiError } from "@/lib/api/problem";
 import { withTransaction } from "@/lib/db/pool";
 import { writeAuditLog } from "@/lib/security/http";
 
@@ -28,6 +27,7 @@ const registerSchema = z
 export const POST = withApiPipeline(
   {
     routeName: "POST /api/auth/register",
+    lane: "auth",
     requireCsrf: true,
     privateResponse: true,
     rateLimit: { scope: "auth_register", maxPerWindow: 10, windowSeconds: 60 },
@@ -79,11 +79,27 @@ export const POST = withApiPipeline(
       });
 
       if (outcome.conflict) {
-        throw new AppApiError(
-          409,
-          "REGISTRATION_CONFLICT",
-          "Registration conflict",
-          "Unable to complete registration with provided credentials"
+        await writeAuditLog({
+          actorId: normalizedEmail,
+          actorRole: "customer",
+          action: "CUSTOMER_REGISTRATION_DUPLICATE_SUPPRESSED",
+          resourceType: "customer",
+          resourceId: customerId,
+          req,
+        }).catch(() => {});
+
+        // Anti-enumeration: identical status & response shape without leaking existing account state
+        return NextResponse.json(
+          {
+            message: "Registration request accepted. Verification instructions have been queued if eligible.",
+            customer: {
+              email: normalizedEmail,
+              firstName,
+              lastName,
+              isVerified: false,
+            },
+          },
+          { status: 201 }
         );
       }
 
@@ -99,14 +115,12 @@ export const POST = withApiPipeline(
 
       return NextResponse.json(
         {
-          message: "Customer registered successfully. Verification email dispatched.",
+          message: "Registration request accepted. Verification instructions have been queued if eligible.",
           customer: {
-            id: outcome.row.id,
             email: outcome.row.email,
             firstName: outcome.row.first_name,
             lastName: outcome.row.last_name,
             isVerified: outcome.row.is_verified,
-            createdAt: outcome.row.created_at,
           },
         },
         { status: 201 }

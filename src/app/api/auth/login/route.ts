@@ -49,10 +49,13 @@ export const POST = withApiPipeline(
       last_name: string;
       tier: string;
       is_verified: boolean;
+      is_active: boolean;
+      deleted_at: string | null;
       failed_login_attempts: number;
       locked_until: string | null;
     }>(
       `SELECT id, email, password_hash, first_name, last_name, tier, is_verified,
+              COALESCE(is_active, TRUE) AS is_active, deleted_at,
               failed_login_attempts, locked_until
        FROM commerce.customer
        WHERE email = $1
@@ -68,10 +71,11 @@ export const POST = withApiPipeline(
     const customerRow = custRes.rows[0];
     const isLocked =
       customerRow.locked_until !== null && new Date(customerRow.locked_until).getTime() > Date.now();
+    const isDisabledOrDeleted = !customerRow.is_active || customerRow.deleted_at !== null;
 
     const passwordValid = await verifyPassword(password, customerRow.password_hash);
 
-    if (isLocked || !passwordValid) {
+    if (isLocked || isDisabledOrDeleted || !passwordValid) {
       await dbQuery(
         `UPDATE commerce.customer
          SET failed_login_attempts = failed_login_attempts + 1,
@@ -88,7 +92,11 @@ export const POST = withApiPipeline(
       await writeAuditLog({
         actorId: customerRow.id,
         actorRole: "customer",
-        action: isLocked ? "LOGIN_LOCKED_ATTEMPT" : "LOGIN_FAILED",
+        action: isDisabledOrDeleted
+          ? "LOGIN_DISABLED_OR_DELETED_BLOCKED"
+          : isLocked
+          ? "LOGIN_LOCKED_ATTEMPT"
+          : "LOGIN_FAILED",
         resourceType: "customer",
         resourceId: customerRow.id,
         req,

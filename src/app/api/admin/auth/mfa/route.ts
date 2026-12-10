@@ -90,17 +90,15 @@ export const POST = withApiPipeline(
     }
 
     const recordMfaFailure = async (action: string) => {
-      const nextFails = Number(row.mfa_failed_attempts) + 1;
-      const lockUntil =
-        nextFails >= MAX_MFA_ATTEMPTS
-          ? new Date(Date.now() + 15 * 60 * 1000).toISOString()
-          : null;
       await dbQuery(
         `UPDATE commerce.admin_user
-         SET mfa_failed_attempts = $2,
-             mfa_locked_until = COALESCE($3::timestamptz, mfa_locked_until)
+         SET mfa_failed_attempts = COALESCE(mfa_failed_attempts, 0) + 1,
+             mfa_locked_until = CASE
+               WHEN COALESCE(mfa_failed_attempts, 0) + 1 >= $2 THEN NOW() + INTERVAL '15 minutes'
+               ELSE mfa_locked_until
+             END
          WHERE id = $1;`,
-        [row.admin_id, nextFails, lockUntil],
+        [row.admin_id, MAX_MFA_ATTEMPTS],
         { retryTransient: false, role: "admin" }
       ).catch(() => {});
       await writeAuditLog({

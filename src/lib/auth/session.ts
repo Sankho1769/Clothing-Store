@@ -289,6 +289,8 @@ export async function resolveCustomerFromRequest(
        AND s.absolute_expires_at > NOW()
        AND s.expires_at > NOW()
        AND COALESCE(s.session_epoch, 1) = COALESCE(c.session_epoch, 1)
+       AND COALESCE(c.is_active, TRUE) = TRUE
+       AND c.deleted_at IS NULL
      LIMIT 1;`,
     [tokenHash]
   );
@@ -424,6 +426,35 @@ export async function revokeCustomerSessionById(
   return true;
 }
 
+export async function syncCustomerRevocationToRedis(
+  customerId: string,
+  newEpoch: number,
+  revokedTokenHashes: string[] = []
+): Promise<void> {
+  const redis = getRedisClient();
+  if (!redis) return;
+  try {
+    await redis.set(
+      `zequee:custepoch:${customerId}`,
+      String(newEpoch),
+      "EX",
+      REVOCATION_TOMBSTONE_SECONDS
+    );
+    await redis.set(
+      `zequee:custrev:${customerId}`,
+      String(Date.now()),
+      "EX",
+      REVOCATION_TOMBSTONE_SECONDS
+    );
+    for (const tokenHash of revokedTokenHashes) {
+      await redis.set(`zequee:revoked:${tokenHash}`, "1", "EX", REVOCATION_TOMBSTONE_SECONDS);
+      await redis.del(`zequee:sess:${tokenHash}`);
+    }
+  } catch {
+    // PostgreSQL remains authoritative
+  }
+}
+
 export async function revokeAllCustomerSessions(customerId: string): Promise<number> {
   const epochRes = await dbQuery<{ session_epoch: number }>(
     `UPDATE commerce.customer
@@ -445,29 +476,11 @@ export async function revokeAllCustomerSessions(customerId: string): Promise<num
     { retryTransient: false }
   );
 
-  const redis = getRedisClient();
-  if (redis) {
-    try {
-      await redis.set(
-        `zequee:custepoch:${customerId}`,
-        String(newEpoch),
-        "EX",
-        REVOCATION_TOMBSTONE_SECONDS
-      );
-      await redis.set(
-        `zequee:custrev:${customerId}`,
-        String(Date.now()),
-        "EX",
-        REVOCATION_TOMBSTONE_SECONDS
-      );
-      for (const r of res.rows) {
-        await redis.set(`zequee:revoked:${r.token_hash}`, "1", "EX", REVOCATION_TOMBSTONE_SECONDS);
-        await redis.del(`zequee:sess:${r.token_hash}`);
-      }
-    } catch {
-      // PostgreSQL remains authoritative
-    }
-  }
+  await syncCustomerRevocationToRedis(
+    customerId,
+    newEpoch,
+    res.rows.map((r) => r.token_hash)
+  );
 
   return res.rows.length;
 }

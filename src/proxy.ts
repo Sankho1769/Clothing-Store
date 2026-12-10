@@ -21,9 +21,12 @@ const PRIVATE_PREFIXES = [
   "/api/cart",
   "/api/wishlist",
   "/api/checkout",
+  "/api/orders",
   "/api/payments",
   "/api/admin",
 ];
+
+const NOINDEX_PREFIXES = ["/admin", "/api/admin", "/dev-garments"];
 
 function sanitizeCorrelationId(raw?: string | null): string {
   if (raw && /^[a-zA-Z0-9_-]{8,64}$/.test(raw.trim())) {
@@ -68,6 +71,9 @@ export function proxy(req: NextRequest) {
     res.headers.set("Cache-Control", "private, no-store, max-age=0");
     res.headers.set("Pragma", "no-cache");
     res.headers.set("Vary", "Cookie");
+  }
+  if (NOINDEX_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    res.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
   }
 
   return res;

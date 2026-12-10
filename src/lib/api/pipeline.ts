@@ -289,12 +289,17 @@ export function withApiPipeline(
       }
 
       if (options.rateLimit) {
-        const actorCookie = options.rateLimit.preferActorScope
+        const rawActorCookie = options.rateLimit.preferActorScope
           ? req.cookies.get("__Host-zequee_session")?.value ||
             req.cookies.get("zequee_session")?.value ||
             req.cookies.get("zequee_cart")?.value ||
             null
           : null;
+        // Reject trivially short/forged junk cookies from creating unique actor buckets
+        const actorCookie =
+          rawActorCookie && /^(sess|gcart)_[0-9a-f]{32,128}$/i.test(rawActorCookie)
+            ? rawActorCookie
+            : null;
 
         const rl = await enforceRateLimit(
           req,

@@ -80,6 +80,11 @@ export async function POST(
         await tx.query(`SELECT commerce.release_cart_reservation($1);`, [order.cart_id]);
       }
 
+      await tx.query(`SELECT commerce.restore_order_inventory_atomic($1, $2);`, [
+        order.id,
+        customer.id,
+      ]);
+
       await tx.query(
         `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
          VALUES ('order', $1, 'ORDER_CANCELLED', $2::jsonb);`,

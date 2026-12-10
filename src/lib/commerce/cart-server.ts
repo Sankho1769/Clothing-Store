@@ -191,7 +191,34 @@ export async function loadCartState(
     [cartId]
   );
 
-  const promo = resolvePromoDiscount(meta.discountCode);
+  let normalizedDiscountCode: string | null = null;
+  let discountMultiplier = 1.0;
+  if (meta.discountCode) {
+    const cleanDisc = meta.discountCode.trim().toUpperCase();
+    const dRes = await executor
+      .query<{
+        code: string;
+        discount_type: string;
+        value: number;
+      }>(
+        `SELECT code, discount_type, value
+         FROM commerce.discount_code
+         WHERE code = $1
+           AND is_active = TRUE
+           AND (expires_at IS NULL OR expires_at > NOW())
+           AND (max_uses IS NULL OR uses_count < max_uses)
+         LIMIT 1;`,
+        [cleanDisc]
+      )
+      .catch(() => ({ rows: [] }));
+    if (dRes.rows.length > 0) {
+      normalizedDiscountCode = dRes.rows[0].code;
+      if (dRes.rows[0].discount_type === "percentage") {
+        discountMultiplier = Math.max(0, (100 - Number(dRes.rows[0].value)) / 100);
+      }
+    }
+  }
+
   const items: ServerCartLineItem[] = rowsRes.rows.map((r) => ({
     id: r.id,
     productId: r.product_id,
@@ -214,10 +241,10 @@ export async function loadCartState(
     cartId,
     customerId: meta.customerId,
     regionCode: meta.regionCode,
-    discountCode: promo.normalizedCode,
-    discountMultiplier: promo.multiplier,
+    discountCode: normalizedDiscountCode,
+    discountMultiplier,
     items,
-    subtotalUSD: Math.round(rawSubtotal * promo.multiplier),
+    subtotalUSD: Math.round(rawSubtotal * discountMultiplier),
     newGuestToken: meta.newGuestToken,
   };
 }

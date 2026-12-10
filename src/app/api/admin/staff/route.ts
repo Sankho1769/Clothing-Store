@@ -78,6 +78,34 @@ export const PATCH = withApiPipeline(
 
     const updated = await withTransaction(
       async (tx) => {
+        const targetRes = await tx.query<{ id: string; role: string; is_active: boolean }>(
+          `SELECT id, role, is_active FROM commerce.admin_user WHERE id = $1 FOR UPDATE;`,
+          [body.adminId]
+        );
+        if (targetRes.rows.length === 0) return null;
+        const target = targetRes.rows[0];
+
+        const demotingOrDisablingSuperAdmin =
+          target.role === "super_admin" &&
+          target.is_active &&
+          (body.isActive === false || (body.role !== undefined && body.role !== "super_admin"));
+
+        if (demotingOrDisablingSuperAdmin) {
+          const remainingRes = await tx.query<{ count: string }>(
+            `SELECT COUNT(*)::text AS count
+             FROM commerce.admin_user
+             WHERE role = 'super_admin' AND is_active = TRUE AND id <> $1;`,
+            [body.adminId]
+          );
+          if (Number(remainingRes.rows[0]?.count ?? "0") < 1) {
+            throw new AppApiError(
+              409,
+              "LAST_SUPER_ADMIN_REQUIRED",
+              "At least one active super_admin account must remain active"
+            );
+          }
+        }
+
         const res = await tx.query<{ id: string; role: string; is_active: boolean }>(
           `UPDATE commerce.admin_user
            SET role = COALESCE($2, role),

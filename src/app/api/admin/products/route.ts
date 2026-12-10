@@ -27,7 +27,29 @@ const createProductSchema = z
     sizeChart: z.record(z.string(), z.record(z.string(), z.string())).default({}),
     initialColorName: z.string().trim().min(1).max(40).default("Ink Black"),
     initialColorHex: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#111111"),
-    initialImageUrl: z.string().trim().min(1).max(300).default("/campaigns/campaign-01-partywear.webp"),
+    initialImageUrl: z
+      .string()
+      .trim()
+      .min(1)
+      .max(300)
+      .refine(
+        (val) => {
+          if (val.startsWith("/") && !val.startsWith("//") && !val.includes("..")) {
+            return /^\/[a-zA-Z0-9._\-\/]+$/.test(val);
+          }
+          try {
+            const u = new URL(val);
+            return (
+              u.protocol === "https:" &&
+              ["images.unsplash.com", "res.cloudinary.com"].includes(u.hostname.toLowerCase())
+            );
+          } catch {
+            return false;
+          }
+        },
+        { message: "initialImageUrl must be a safe local asset path or allowlisted HTTPS CDN URL" }
+      )
+      .default("/campaigns/campaign-01-partywear.webp"),
     initialStock: z.number().int().min(0).max(10000).default(10),
     status: z.enum(["draft", "published", "archived"]).default("draft"),
   })

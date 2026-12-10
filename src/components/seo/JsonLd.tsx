@@ -5,6 +5,15 @@ interface ProductJsonLdProps {
   product: Product;
 }
 
+function safeJsonLdSerialize(schema: unknown): string {
+  return JSON.stringify(schema)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 export function ProductJsonLd({ product }: ProductJsonLdProps) {
   const schema = {
     "@context": "https://schema.org/",
@@ -33,7 +42,7 @@ export function ProductJsonLd({ product }: ProductJsonLdProps) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: safeJsonLdSerialize(schema) }}
     />
   );
 }
@@ -57,7 +66,7 @@ export function OrganizationJsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: safeJsonLdSerialize(schema) }}
     />
   );
 }

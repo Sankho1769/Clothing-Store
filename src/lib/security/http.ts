@@ -160,6 +160,32 @@ export function csrfForbiddenResponse(): NextResponse {
   );
 }
 
+const LOCAL_RL_MAX_KEYS = 5000;
+const localRateLimitFallback = new Map<string, { count: number; resetAtMs: number }>();
+
+function checkInProcessFallbackBucket(
+  key: string,
+  limit: number,
+  windowSeconds: number
+): boolean {
+  const now = Date.now();
+  if (localRateLimitFallback.size >= LOCAL_RL_MAX_KEYS) {
+    for (const [k, v] of Array.from(localRateLimitFallback.entries())) {
+      if (v.resetAtMs <= now) localRateLimitFallback.delete(k);
+    }
+    if (localRateLimitFallback.size >= LOCAL_RL_MAX_KEYS) {
+      localRateLimitFallback.clear();
+    }
+  }
+  const existing = localRateLimitFallback.get(key);
+  if (!existing || existing.resetAtMs <= now) {
+    localRateLimitFallback.set(key, { count: 1, resetAtMs: now + windowSeconds * 1000 });
+    return 1 <= limit;
+  }
+  existing.count += 1;
+  return existing.count <= limit;
+}
+
 const RATE_LIMIT_LUA = `
   local c = redis.call("INCR", KEYS[1])
   if c == 1 then redis.call("EXPIRE", KEYS[1], tonumber(ARGV[1])) end
@@ -168,9 +194,10 @@ const RATE_LIMIT_LUA = `
 
 /**
  * Enforces sliding-window rate limiting backed by atomic Redis INCR+EXPIRE Lua
- * with PostgreSQL fallback. Supports optional actor-scoped keys (e.g. session or
- * cart token) paired with an upper IP ceiling so shared-NAT legitimate users do
- * not collide while single-IP floods stay bounded.
+ * with PostgreSQL fallback and bounded in-memory outage guard (never fails open).
+ * Supports optional actor-scoped keys (e.g. session or cart token) paired with an
+ * upper IP ceiling so shared-NAT legitimate users do not collide while single-IP
+ * floods stay bounded.
  */
 export async function enforceRateLimit(
   req: NextRequest,
@@ -218,9 +245,9 @@ export async function enforceRateLimit(
         [key, limit, windowSeconds],
         { retryTransient: false, signal: req.signal }
       );
-      return res.rows[0]?.check_rate_limit ?? true;
+      return res.rows[0]?.check_rate_limit ?? checkInProcessFallbackBucket(key, limit, windowSeconds);
     } catch {
-      return true;
+      return checkInProcessFallbackBucket(key, limit, windowSeconds);
     }
   };
 

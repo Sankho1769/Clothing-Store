@@ -1,8 +1,8 @@
 # DATABASE DESIGN, DATA DICTIONARY & SECURITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `DB-ZKQ-2026-V10.0-DRAFT`
-### Status: 8 MIGRATIONS VERIFIED LOCALLY • LIVE SUPABASE EXECUTION PENDING CREDENTIALS
-### Last Updated: 2026-12-03
+### Document ID: `DB-ZKQ-2026-V10.1-DRAFT`
+### Status: 11 MIGRATIONS VERIFIED LOCALLY • LIVE SUPABASE EXECUTION PENDING CREDENTIALS
+### Last Updated: 2026-12-10
 
 ---
 
@@ -229,4 +229,6 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
    - Adds `size_chart` JSONB column on `commerce.product` and expands `zequee_admin_auth` scoped grants & RLS policies across `category`, `collection`, `product_color`, `product_image`, `product_variant`, `inventory_level`, `customer`, and `customer_session`.
 10. **`20261203030000_refund_lifecycle_stages_and_restock_guard.sql`** ([file link](../supabase/migrations/20261203030000_refund_lifecycle_stages_and_restock_guard.sql)):
    - Separates refund lifecycle states (`requested`, `approved`, `received`, `refund_submitted`, `refunded`, `refund_failed`, `rejected`), adds idempotent `restocked_at` guard & `provider_refund_id` on `commerce.return_request`, adds `refund_pending_cents` allocation tracking on `commerce.payment_record`, and ensures orders are marked `refunded` only after signed provider webhook confirmation.
-   - All 10 migrations verified locally in `@electric-sql/pglite` (fresh install, 9-to-10 upgrade compatibility, `pg_advisory_lock` coordination, `pg_proc`/`pg_roles`/`pg_policies` inspection); live remote Supabase execution remains blocked pending authorized `.env.local` credentials and `.certs/prod-ca-2021.crt`.
+11. **`20261210000000_security_audit_privileges_and_definer_functions.sql`** ([file link](../supabase/migrations/20261210000000_security_audit_privileges_and_definer_functions.sql)):
+   - Adds administrative login lockout columns (`failed_login_attempts`, `locked_until` on `commerce.admin_user`), idempotent `restocked_on_cancel_at` guard on `commerce."order"`, grants `INSERT` on `commerce.outbox_event` to `zequee_admin_auth`, and adds `SECURITY DEFINER SET search_path = commerce, pg_catalog` functions `commerce.consume_discount_atomic` and `commerce.restore_order_inventory_atomic` (locked from `PUBLIC`/`anon`/`authenticated`).
+   - All 11 migrations verified locally in `@electric-sql/pglite` (`tests/phase10-preconnection-safety.test.ts` + `tests/security-penetration-audit.test.ts` including real `SET LOCAL ROLE` permission enforcement); live remote Supabase execution remains blocked pending authorized `.env.local` credentials and `.certs/prod-ca-2021.crt`.

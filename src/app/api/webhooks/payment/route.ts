@@ -27,6 +27,7 @@ const webhookEventSchema = z
         providerIntentId: z.string().min(4).max(120),
         providerRefundId: z.string().min(4).max(120).optional(),
         failureReason: z.string().max(240).optional(),
+        currency: z.string().min(3).max(8).optional(),
         amountUsdCents: z.number().int().min(0),
         refundedUsdCents: z.number().int().min(0).optional(),
       })
@@ -98,8 +99,13 @@ export const POST = withApiPipeline(
           return { duplicate: true as const };
         }
 
-        const orderRes = await tx.query<{ id: string; status: string; total_usd_cents: number }>(
-          `SELECT id, status, total_usd_cents FROM commerce."order" WHERE id = $1 FOR UPDATE;`,
+        const orderRes = await tx.query<{
+          id: string;
+          status: string;
+          total_usd_cents: number;
+          currency: string;
+        }>(
+          `SELECT id, status, total_usd_cents, currency FROM commerce."order" WHERE id = $1 FOR UPDATE;`,
           [event.data.orderId]
         );
         if (orderRes.rows.length === 0) {
@@ -107,8 +113,31 @@ export const POST = withApiPipeline(
         }
 
         const orderRow = orderRes.rows[0];
+        if (
+          event.data.currency &&
+          event.data.currency.trim().toUpperCase() !== orderRow.currency.toUpperCase()
+        ) {
+          return { duplicate: false as const, amountMismatch: true as const };
+        }
+
+        const payMetaRes = await tx.query<{ provider_intent_id: string | null }>(
+          `SELECT provider_intent_id FROM commerce.payment_record WHERE order_id = $1 LIMIT 1;`,
+          [event.data.orderId]
+        );
+        const boundIntentId = payMetaRes.rows[0]?.provider_intent_id;
+        if (
+          boundIntentId &&
+          event.data.providerIntentId &&
+          boundIntentId !== event.data.providerIntentId
+        ) {
+          return { duplicate: false as const, outOfOrder: true as const };
+        }
+
         const persistedTotal = Number(orderRow.total_usd_cents);
-        if (event.type !== "payment.refunded" && event.data.amountUsdCents !== persistedTotal) {
+        if (
+          !["payment.refunded", "payment.refund_failed"].includes(event.type) &&
+          event.data.amountUsdCents !== persistedTotal
+        ) {
           return { duplicate: false as const, amountMismatch: true as const };
         }
 

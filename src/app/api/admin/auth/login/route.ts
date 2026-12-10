@@ -53,8 +53,12 @@ export const POST = withApiPipeline(
       role: string;
       mfa_enabled: boolean;
       is_active: boolean;
+      failed_login_attempts: number;
+      locked_until: string | null;
     }>(
-      `SELECT id, email, password_hash, role, mfa_enabled, is_active
+      `SELECT id, email, password_hash, role, mfa_enabled, is_active,
+              COALESCE(failed_login_attempts, 0) AS failed_login_attempts,
+              locked_until
        FROM commerce.admin_user
        WHERE email = $1
        LIMIT 1;`,
@@ -68,18 +72,41 @@ export const POST = withApiPipeline(
     }
 
     const admin = adminRes.rows[0];
-    const valid = admin.is_active && (await verifyPassword(password, admin.password_hash));
+    const isLocked =
+      admin.locked_until !== null && new Date(admin.locked_until).getTime() > Date.now();
+    const passwordMatches = await verifyPassword(password, admin.password_hash);
+    const valid = admin.is_active && !isLocked && passwordMatches;
     if (!valid) {
+      await dbQuery(
+        `UPDATE commerce.admin_user
+         SET failed_login_attempts = COALESCE(failed_login_attempts, 0) + 1,
+             locked_until = CASE
+               WHEN COALESCE(failed_login_attempts, 0) + 1 >= 10 THEN NOW() + INTERVAL '15 minutes'
+               ELSE locked_until
+             END
+         WHERE id = $1;`,
+        [admin.id],
+        { retryTransient: false, role: "admin" }
+      ).catch(() => {});
+
       await writeAuditLog({
         actorId: admin.id,
         actorRole: "admin",
-        action: "ADMIN_LOGIN_FAILED",
+        action: isLocked ? "ADMIN_LOGIN_LOCKED_ATTEMPT" : "ADMIN_LOGIN_FAILED",
         resourceType: "admin_user",
         resourceId: admin.id,
         req,
       }).catch(() => {});
       throw new AppApiError(401, "INVALID_CREDENTIALS", "Invalid credentials");
     }
+
+    await dbQuery(
+      `UPDATE commerce.admin_user
+       SET failed_login_attempts = 0, locked_until = NULL
+       WHERE id = $1;`,
+      [admin.id],
+      { retryTransient: false, role: "admin" }
+    ).catch(() => {});
 
     // Short-lived AAL1 pre-MFA credential (5m idle / 10m absolute)
     const rawToken = generateOpaqueToken("adms");

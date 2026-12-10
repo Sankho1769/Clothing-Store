@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/checkout/", "/account/", "/api/"],
+      disallow: ["/admin/", "/checkout/", "/account/", "/bag/", "/wishlist/", "/dev-garments/", "/api/"],
     },
     sitemap: "https://zequee.fashion/sitemap.xml",
   };

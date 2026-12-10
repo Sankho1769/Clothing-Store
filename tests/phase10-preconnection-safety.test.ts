@@ -43,20 +43,20 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
     try {
       const freshExec = createExecutor(freshDb);
       const firstRun = await applyMigrations(freshExec);
-      expect(firstRun.applied.length).toBe(10);
+      expect(firstRun.applied.length).toBe(11);
       expect(firstRun.skipped.length).toBe(0);
 
       const secondRun = await applyMigrations(freshExec);
       expect(secondRun.applied.length).toBe(0);
-      expect(secondRun.skipped.length).toBe(10);
+      expect(secondRun.skipped.length).toBe(11);
 
-      // Simulate existing pre-audit database containing first 9 applied migrations cleanly
+      // Simulate existing pre-audit database containing first 10 applied migrations cleanly
       const legacyDb = new PGlite();
       await legacyDb.waitReady;
       try {
         const legacyExec = createExecutor(legacyDb);
         const all = loadMigrationFiles();
-        for (const mig of all.slice(0, 9)) {
+        for (const mig of all.slice(0, 10)) {
           await legacyExec.exec("BEGIN;");
           await legacyExec.exec(mig.sql);
           await legacyExec.exec(`
@@ -74,8 +74,8 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
         }
 
         const upgradeRun = await applyMigrations(legacyExec);
-        expect(upgradeRun.skipped).toEqual(all.slice(0, 9).map((m) => m.filename));
-        expect(upgradeRun.applied).toEqual([all[9].filename]);
+        expect(upgradeRun.skipped).toEqual(all.slice(0, 10).map((m) => m.filename));
+        expect(upgradeRun.applied).toEqual([all[10].filename]);
       } finally {
         await legacyDb.close();
       }
@@ -104,7 +104,7 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
         ORDER BY p.proname;
       `);
 
-      expect(fnRes.rows.length).toBe(6);
+      expect(fnRes.rows.length).toBe(8);
       for (const fn of fnRes.rows) {
         expect(fn.proconfig?.some((c) => c === "search_path=commerce, pg_catalog")).toBe(true);
         if (fn.proname !== "prevent_audit_log_tampering") {

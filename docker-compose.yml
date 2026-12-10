@@ -23,7 +23,7 @@ services:
     command:
       - sh
       - -c
-      - exec redis-server --appendonly yes --maxmemory 384mb --maxmemory-policy allkeys-lru --requirepass "$$LOCAL_REDIS_PASSWORD"
+      - exec redis-server --appendonly yes --maxmemory 384mb --maxmemory-policy volatile-lru --requirepass "$$LOCAL_REDIS_PASSWORD"
     ports:
       - "127.0.0.1:6379:6379"
     volumes:

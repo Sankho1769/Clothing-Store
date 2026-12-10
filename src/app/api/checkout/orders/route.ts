@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withTransaction } from "@/lib/db/pool";
 import { GUEST_CART_COOKIE, hashToken, resolveCustomerFromRequest } from "@/lib/auth/session";
-import { getOrCreateActiveCart, resolvePromoDiscount } from "@/lib/commerce/cart-server";
-import { resolveAndConsumeDiscountTx } from "@/lib/commerce/discounts";
+import { getOrCreateActiveCart } from "@/lib/commerce/cart-server";
+import { resolveAndConsumeDiscountResultTx } from "@/lib/commerce/discounts";
 import { CommerceService } from "@/lib/commerce/commerce-service";
 import { calculateDevelopmentFixtureTotals } from "@/lib/commerce/pricing-fixtures";
 import { withApiPipeline, parseBoundedJsonBody } from "@/lib/api/pipeline";
@@ -217,20 +217,33 @@ export const POST = withApiPipeline(
 
       await tx.query(`SELECT commerce.commit_inventory_reservation($1);`, [lockCartId]);
 
-      // 3. Server-authoritative totals (DB discount_code when present, with fixture fallback)
+      // 3. Server-authoritative totals (fail-closed against PostgreSQL discount_code ledger)
       const rawSubtotalCents = resolvedItems.reduce((acc, it) => acc + it.lineTotalUsdCents, 0);
       const submittedCode = input.discountCode ?? cartMeta.discountCode;
-      const dbPromo = await resolveAndConsumeDiscountTx(tx, submittedCode, rawSubtotalCents, {
+      const discountResolution = await resolveAndConsumeDiscountResultTx(tx, submittedCode, rawSubtotalCents, {
         consume: true,
-      }).catch(() => null);
-      const promo = dbPromo
-        ? {
-            normalizedCode: dbPromo.normalizedCode,
-            multiplier: dbPromo.multiplier,
-            fixedDiscountCents: dbPromo.fixedDiscountCents,
-            freeShipping: dbPromo.freeShipping,
-          }
-        : { ...resolvePromoDiscount(submittedCode), fixedDiscountCents: 0 };
+      });
+      if (discountResolution.status === "rejected") {
+        throw new AppApiError(
+          409,
+          discountResolution.reason,
+          "Promotional discount code is invalid, inactive, expired, exhausted, or below minimum order amount"
+        );
+      }
+      const promo =
+        discountResolution.status === "valid"
+          ? {
+              normalizedCode: discountResolution.normalizedCode,
+              multiplier: discountResolution.multiplier,
+              fixedDiscountCents: discountResolution.fixedDiscountCents,
+              freeShipping: discountResolution.freeShipping,
+            }
+          : {
+              normalizedCode: null,
+              multiplier: 1.0,
+              fixedDiscountCents: 0,
+              freeShipping: false,
+            };
 
       const totals = calculateDevelopmentFixtureTotals({
         rawSubtotalCents,
@@ -248,7 +261,7 @@ export const POST = withApiPipeline(
         pricingMetadata,
       } = totals;
 
-      const orderId = `ZKQ-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+      const orderId = `ZKQ-${crypto.randomBytes(10).toString("hex").toUpperCase()}`;
       const customerName = `${input.firstName} ${input.lastName}`.trim();
 
       await tx.query(
