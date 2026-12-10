@@ -35,13 +35,13 @@ const securityHeaders = [
   },
   {
     key: "Content-Security-Policy",
-    value: `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; media-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';`,
+    value: `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com; media-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com; font-src 'self' data:; connect-src 'self' blob: https://images.unsplash.com https://res.cloudinary.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /api/security/csp-report;`,
   },
 ];
 
 const nextConfig = {
   reactStrictMode: true,
-  serverExternalPackages: ["pg", "@electric-sql/pglite", "ioredis"],
+  serverExternalPackages: ["pg", "@electric-sql/pglite", "ioredis", "sharp"],
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },

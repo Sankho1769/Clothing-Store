@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { withApiPipeline } from "@/lib/api/pipeline";
 import { AppApiError } from "@/lib/api/problem";
 import { requireAdminPermission } from "@/lib/auth/admin-rbac";
-import { validateUploadedImage } from "@/lib/storage/media";
+import { processAndValidateUploadedImage } from "@/lib/storage/media";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +63,7 @@ export const POST = withApiPipeline(
     const declaredMime = req.headers.get("content-type") || "";
     const bytes = await readBoundedBinaryBody(req, MAX_UPLOAD_BYTES);
 
-    const validation = validateUploadedImage({
+    const validation = await processAndValidateUploadedImage({
       bytes,
       declaredMime,
       purpose: "product_public",
@@ -80,6 +80,10 @@ export const POST = withApiPipeline(
         mime: validation.mime,
         objectKey: validation.objectKey,
         sizeBytes: validation.sizeBytes,
+        sanitizedSizeBytes: validation.sanitizedSizeBytes,
+        strippedMetadataBytes: validation.strippedMetadataBytes,
+        width: validation.width,
+        height: validation.height,
       },
       { status: 200 }
     );

@@ -222,6 +222,34 @@ export async function runExpiredReservationSweep(): Promise<number> {
   return Number(res.rows[0]?.released ?? 0);
 }
 
+/**
+ * Cancels unpaid 'pending_payment' orders older than `olderThanMinutes` (default 30m)
+ * and restores committed stock once via restore_order_inventory_atomic (SEC-013).
+ */
+export async function runExpiredPendingOrdersSweep(
+  olderThanMinutes = 30,
+  maxBatches = 5
+): Promise<number> {
+  const minutes = Math.min(10080, Math.max(1, Math.floor(olderThanMinutes)));
+  const safeBatches = Math.min(20, Math.max(1, Math.floor(maxBatches)));
+  let totalExpired = 0;
+
+  for (let i = 0; i < safeBatches; i++) {
+    const res = await dbQuery<{ expired: number }>(
+      `SELECT commerce.expire_unpaid_pending_orders($1) AS expired;`,
+      [minutes],
+      { retryTransient: false, role: "worker" }
+    );
+    const expired = Number(res.rows[0]?.expired ?? 0);
+    totalExpired += expired;
+    if (expired < 50) {
+      break;
+    }
+  }
+
+  return totalExpired;
+}
+
 export interface ManagedOutboxWorker {
   workerId: string;
   stop: () => Promise<void>;
@@ -263,6 +291,9 @@ export function startOutboxWorker(
         });
         totalPublished += batch.published;
         totalSwept += await runExpiredReservationSweep();
+        totalSwept += await runExpiredPendingOrdersSweep(
+          Number(process.env.UNPAID_ORDER_TIMEOUT_MINUTES || 30)
+        );
       } catch (err) {
         logStructured("error", "outbox_worker_cycle_failed", {
           workerId,

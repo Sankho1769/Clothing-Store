@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   clearSessionCookie,
   resolveCustomerFromRequest,
-  revokeAllCustomerSessions,
+  syncCustomerRevocationToRedis,
 } from "@/lib/auth/session";
 import { parseBoundedJsonBody, withApiPipeline } from "@/lib/api/pipeline";
 import { AppApiError } from "@/lib/api/problem";
@@ -240,8 +240,8 @@ export const DELETE = withApiPipeline(
     }
 
     const anonymizedEmail = `deleted+${customer.id}@anonymized.zequee.invalid`;
-    await withTransaction(async (tx) => {
-      await tx.query(
+    const deletionRevocation = await withTransaction(async (tx) => {
+      const epochRes = await tx.query<{ session_epoch: number }>(
         `UPDATE commerce.customer
          SET email = $2,
              first_name = 'Deleted',
@@ -250,15 +250,37 @@ export const DELETE = withApiPipeline(
              preferences = '{}'::jsonb,
              is_active = FALSE,
              deleted_at = NOW(),
+             session_epoch = COALESCE(session_epoch, 1) + 1,
              updated_at = NOW()
-         WHERE id = $1;`,
+         WHERE id = $1
+         RETURNING COALESCE(session_epoch, 2) AS session_epoch;`,
         [customer.id, anonymizedEmail]
       );
       await tx.query(`DELETE FROM commerce.customer_address WHERE customer_id = $1;`, [customer.id]);
       await tx.query(`DELETE FROM commerce.wishlist WHERE customer_id = $1;`, [customer.id]);
+      await tx.query(
+        `UPDATE commerce.auth_token SET consumed_at = NOW()
+         WHERE customer_id = $1 AND consumed_at IS NULL;`,
+        [customer.id]
+      );
+      const revRes = await tx.query<{ token_hash: string }>(
+        `UPDATE commerce.customer_session
+         SET revoked_at = NOW()
+         WHERE customer_id = $1 AND revoked_at IS NULL
+         RETURNING token_hash;`,
+        [customer.id]
+      );
+      return {
+        newEpoch: Number(epochRes.rows[0]?.session_epoch ?? 2),
+        revokedTokenHashes: revRes.rows.map((r) => r.token_hash),
+      };
     });
 
-    await revokeAllCustomerSessions(customer.id);
+    await syncCustomerRevocationToRedis(
+      customer.id,
+      deletionRevocation.newEpoch,
+      deletionRevocation.revokedTokenHashes
+    );
 
     await writeAuditLog({
       actorId: customer.id,

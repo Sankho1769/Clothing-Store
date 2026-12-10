@@ -120,10 +120,22 @@ export const POST = withApiPipeline(
           return { duplicate: false as const, amountMismatch: true as const };
         }
 
-        const payMetaRes = await tx.query<{ provider_intent_id: string | null }>(
-          `SELECT provider_intent_id FROM commerce.payment_record WHERE order_id = $1 LIMIT 1;`,
+        const payMetaRes = await tx.query<{
+          provider: string | null;
+          provider_intent_id: string | null;
+        }>(
+          `SELECT provider, provider_intent_id FROM commerce.payment_record WHERE order_id = $1 FOR UPDATE;`,
           [event.data.orderId]
         );
+        const boundProvider = payMetaRes.rows[0]?.provider;
+        if (
+          boundProvider &&
+          !["unassigned_sandbox", "sandbox_gateway"].includes(boundProvider) &&
+          event.provider &&
+          event.provider !== boundProvider
+        ) {
+          return { duplicate: false as const, outOfOrder: true as const };
+        }
         const boundIntentId = payMetaRes.rows[0]?.provider_intent_id;
         if (
           boundIntentId &&
@@ -142,6 +154,29 @@ export const POST = withApiPipeline(
         }
 
         if (event.type === "payment.authorized") {
+          if (orderRow.status === "cancelled") {
+            await tx.query(
+              `UPDATE commerce.payment_record
+               SET status = 'voided',
+                   provider_intent_id = COALESCE($1, provider_intent_id),
+                   metadata = COALESCE(metadata, '{}'::jsonb) || '{"lateAuthorizationAfterCancel":true}'::jsonb,
+                   updated_at = NOW()
+               WHERE order_id = $2;`,
+              [event.data.providerIntentId, event.data.orderId]
+            );
+            await tx.query(
+              `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
+               VALUES ('order', $1, 'LATE_PAYMENT_AUTHORIZED_REQUIRES_VOID', $2::jsonb);`,
+              [
+                event.data.orderId,
+                JSON.stringify({
+                  orderId: event.data.orderId,
+                  providerIntentId: event.data.providerIntentId,
+                }),
+              ]
+            );
+            return { duplicate: false as const };
+          }
           if (!canTransitionOrderStatus(orderRow.status, "authorized") || orderRow.status === "paid") {
             return { duplicate: false as const, outOfOrder: true as const };
           }
@@ -154,6 +189,31 @@ export const POST = withApiPipeline(
             [event.data.providerIntentId, event.data.orderId]
           );
         } else if (event.type === "payment.captured") {
+          if (orderRow.status === "cancelled") {
+            await tx.query(
+              `UPDATE commerce.payment_record
+               SET status = 'refund_pending',
+                   provider_intent_id = COALESCE($1, provider_intent_id),
+                   refund_pending_cents = GREATEST(0, $2 - COALESCE(refunded_usd_cents, 0)),
+                   metadata = COALESCE(metadata, '{}'::jsonb) || '{"lateCaptureAfterCancel":true}'::jsonb,
+                   updated_at = NOW()
+               WHERE order_id = $3;`,
+              [event.data.providerIntentId, persistedTotal, event.data.orderId]
+            );
+            await tx.query(
+              `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
+               VALUES ('order', $1, 'LATE_PAYMENT_CAPTURED_REQUIRES_REFUND', $2::jsonb);`,
+              [
+                event.data.orderId,
+                JSON.stringify({
+                  orderId: event.data.orderId,
+                  providerIntentId: event.data.providerIntentId,
+                  amountUsdCents: persistedTotal,
+                }),
+              ]
+            );
+            return { duplicate: false as const };
+          }
           if (!canTransitionOrderStatus(orderRow.status, "paid")) {
             return { duplicate: false as const, outOfOrder: true as const };
           }
@@ -179,20 +239,31 @@ export const POST = withApiPipeline(
           );
         } else if (event.type === "payment.refunded") {
           const payRes = await tx.query<{
+            status: string;
+            amount_usd_cents: number;
             refunded_usd_cents: number;
             refund_pending_cents: number;
           }>(
-            `SELECT refunded_usd_cents, COALESCE(refund_pending_cents, 0) AS refund_pending_cents
+            `SELECT status, amount_usd_cents, refunded_usd_cents,
+                    COALESCE(refund_pending_cents, 0) AS refund_pending_cents
              FROM commerce.payment_record WHERE order_id = $1 FOR UPDATE;`,
             [event.data.orderId]
           );
+          const payStatus = payRes.rows[0]?.status ?? "";
+          if (
+            !["paid", "fulfilled", "refunded", "cancelled"].includes(orderRow.status) ||
+            !["captured", "partially_refunded", "refund_pending"].includes(payStatus)
+          ) {
+            return { duplicate: false as const, outOfOrder: true as const };
+          }
+          const capturedCap = Number(payRes.rows[0]?.amount_usd_cents ?? persistedTotal);
           const alreadyRefunded = Number(payRes.rows[0]?.refunded_usd_cents ?? 0);
           const refundDelta = event.data.refundedUsdCents ?? event.data.amountUsdCents;
           const cumulativeRefund = alreadyRefunded + refundDelta;
-          if (refundDelta <= 0 || cumulativeRefund > persistedTotal) {
+          if (refundDelta <= 0 || cumulativeRefund > capturedCap) {
             return { duplicate: false as const, amountMismatch: true as const };
           }
-          const nextStatus = cumulativeRefund === persistedTotal ? "refunded" : "partially_refunded";
+          const nextStatus = cumulativeRefund === capturedCap ? "refunded" : "partially_refunded";
           await tx.query(
             `UPDATE commerce.payment_record
              SET status = $1,
@@ -217,10 +288,17 @@ export const POST = withApiPipeline(
               [event.data.orderId]
             );
           }
-          if (cumulativeRefund === persistedTotal) {
+          if (cumulativeRefund === capturedCap && orderRow.status !== "cancelled") {
             await tx.query(
               `UPDATE commerce."order"
                SET status = 'refunded', fulfillment_status = 'returned', updated_at = NOW()
+               WHERE id = $1;`,
+              [event.data.orderId]
+            );
+          } else if (cumulativeRefund === capturedCap && orderRow.status === "cancelled") {
+            await tx.query(
+              `UPDATE commerce."order"
+               SET status = 'refunded', updated_at = NOW()
                WHERE id = $1;`,
               [event.data.orderId]
             );
@@ -231,12 +309,29 @@ export const POST = withApiPipeline(
             [event.data.orderId, JSON.stringify({ orderId: event.data.orderId, refundDelta, cumulativeRefund })]
           );
         } else if (event.type === "payment.refund_failed") {
-          const payRes = await tx.query<{ refunded_usd_cents: number }>(
-            `SELECT refunded_usd_cents FROM commerce.payment_record WHERE order_id = $1 FOR UPDATE;`,
+          const payRes = await tx.query<{
+            status: string;
+            refunded_usd_cents: number;
+            refund_pending_cents: number;
+          }>(
+            `SELECT status, refunded_usd_cents, COALESCE(refund_pending_cents, 0) AS refund_pending_cents
+             FROM commerce.payment_record WHERE order_id = $1 FOR UPDATE;`,
             [event.data.orderId]
           );
+          const payStatus = payRes.rows[0]?.status ?? "";
+          const refundPending = Number(payRes.rows[0]?.refund_pending_cents ?? 0);
+          if (
+            !["paid", "fulfilled", "cancelled"].includes(orderRow.status) ||
+            !["refund_pending", "partially_refunded"].includes(payStatus) ||
+            refundPending <= 0
+          ) {
+            return { duplicate: false as const, outOfOrder: true as const };
+          }
           const alreadyRefunded = Number(payRes.rows[0]?.refunded_usd_cents ?? 0);
           const failedDelta = event.data.refundedUsdCents ?? event.data.amountUsdCents;
+          if (failedDelta <= 0 || failedDelta > refundPending) {
+            return { duplicate: false as const, amountMismatch: true as const };
+          }
           const restoredStatus = alreadyRefunded > 0 ? "partially_refunded" : "captured";
           await tx.query(
             `UPDATE commerce.payment_record

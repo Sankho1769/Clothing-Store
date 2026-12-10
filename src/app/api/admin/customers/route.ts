@@ -90,6 +90,19 @@ export const PATCH = withApiPipeline(
 
     const outcome = await withTransaction(
       async (tx) => {
+        const existingRes = await tx.query<{ id: string; deleted_at: string | null }>(
+          `SELECT id, deleted_at FROM commerce.customer WHERE id = $1 FOR UPDATE;`,
+          [body.customerId]
+        );
+        if (existingRes.rows.length === 0) return null;
+        if (existingRes.rows[0].deleted_at !== null) {
+          throw new AppApiError(
+            409,
+            "ACCOUNT_DELETED",
+            "Deleted accounts cannot be reactivated or modified"
+          );
+        }
+
         const res = await tx.query<{
           id: string;
           is_active: boolean;
@@ -101,7 +114,7 @@ export const PATCH = withApiPipeline(
                tier = COALESCE($3, tier),
                session_epoch = CASE WHEN $2 = FALSE THEN COALESCE(session_epoch, 1) + 1 ELSE COALESCE(session_epoch, 1) END,
                updated_at = NOW()
-           WHERE id = $1
+           WHERE id = $1 AND deleted_at IS NULL
            RETURNING id, is_active, tier, COALESCE(session_epoch, 1) AS session_epoch;`,
           [body.customerId, body.isActive, body.tier ?? null]
         );

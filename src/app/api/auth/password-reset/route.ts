@@ -4,7 +4,7 @@ import { hashPassword } from "@/lib/auth/password";
 import {
   generateOpaqueToken,
   hashToken,
-  revokeAllCustomerSessions,
+  syncCustomerRevocationToRedis,
 } from "@/lib/auth/session";
 import { parseBoundedJsonBody, withApiPipeline } from "@/lib/api/pipeline";
 import { AppApiError } from "@/lib/api/problem";
@@ -52,7 +52,11 @@ export const POST = withApiPipeline(
       if (body.action === "request") {
         const normalizedEmail = body.email.toLowerCase().trim();
         const custRes = await dbQuery<{ id: string }>(
-          `SELECT id FROM commerce.customer WHERE email = $1 LIMIT 1;`,
+          `SELECT id FROM commerce.customer
+           WHERE email = $1
+             AND COALESCE(is_active, TRUE) = TRUE
+             AND deleted_at IS NULL
+           LIMIT 1;`,
           [normalizedEmail]
         );
 
@@ -91,35 +95,66 @@ export const POST = withApiPipeline(
       const tokenHash = hashToken(body.token.trim());
       const newHash = await hashPassword(body.newPassword);
 
-      const customerId = await withTransaction(async (tx) => {
+      const resetOutcome = await withTransaction(async (tx) => {
         const tokenRes = await tx.query<{ id: string; customer_id: string }>(
-          `SELECT id, customer_id
-           FROM commerce.auth_token
-           WHERE token_hash = $1
-             AND purpose = 'password_reset'
-             AND consumed_at IS NULL
-             AND expires_at > NOW()
-           FOR UPDATE;`,
+          `SELECT t.id, t.customer_id
+           FROM commerce.auth_token t
+           JOIN commerce.customer c ON c.id = t.customer_id
+           WHERE t.token_hash = $1
+             AND t.purpose = 'password_reset'
+             AND t.consumed_at IS NULL
+             AND t.expires_at > NOW()
+             AND COALESCE(c.is_active, TRUE) = TRUE
+             AND c.deleted_at IS NULL
+           FOR UPDATE OF t, c;`,
           [tokenHash]
         );
 
         if (tokenRes.rows.length === 0) return null;
 
         const row = tokenRes.rows[0];
-        await tx.query(`UPDATE commerce.auth_token SET consumed_at = NOW() WHERE id = $1;`, [
-          row.id,
-        ]);
+        // Consume all outstanding password_reset tokens for this customer atomically
         await tx.query(
+          `UPDATE commerce.auth_token
+           SET consumed_at = NOW()
+           WHERE customer_id = $1 AND purpose = 'password_reset' AND consumed_at IS NULL;`,
+          [row.customer_id]
+        );
+
+        const custUpdateRes = await tx.query<{ session_epoch: number }>(
           `UPDATE commerce.customer
-           SET password_hash = $1, failed_login_attempts = 0, locked_until = NULL, updated_at = NOW()
-           WHERE id = $2;`,
+           SET password_hash = $1,
+               failed_login_attempts = 0,
+               locked_until = NULL,
+               session_epoch = COALESCE(session_epoch, 1) + 1,
+               updated_at = NOW()
+           WHERE id = $2
+             AND COALESCE(is_active, TRUE) = TRUE
+             AND deleted_at IS NULL
+           RETURNING session_epoch;`,
           [newHash, row.customer_id]
         );
 
-        return row.customer_id;
+        if (custUpdateRes.rows.length === 0) {
+          return null;
+        }
+
+        const revRes = await tx.query<{ token_hash: string }>(
+          `UPDATE commerce.customer_session
+           SET revoked_at = NOW()
+           WHERE customer_id = $1 AND revoked_at IS NULL
+           RETURNING token_hash;`,
+          [row.customer_id]
+        );
+
+        return {
+          customerId: row.customer_id,
+          newEpoch: Number(custUpdateRes.rows[0].session_epoch ?? 2),
+          revokedTokenHashes: revRes.rows.map((r) => r.token_hash),
+        };
       });
 
-      if (!customerId) {
+      if (!resetOutcome) {
         throw new AppApiError(
           400,
           "INVALID_RESET_TOKEN",
@@ -128,8 +163,9 @@ export const POST = withApiPipeline(
         );
       }
 
-      // Revoke all DB sessions and write distributed Redis tombstones
-      await revokeAllCustomerSessions(customerId);
+      const { customerId, newEpoch, revokedTokenHashes } = resetOutcome;
+      // Propagate atomic DB session revocation & epoch bump to Redis tombstones
+      await syncCustomerRevocationToRedis(customerId, newEpoch, revokedTokenHashes);
 
       await writeAuditLog({
         actorId: customerId,

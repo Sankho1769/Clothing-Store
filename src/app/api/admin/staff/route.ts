@@ -68,6 +68,14 @@ export const PATCH = withApiPipeline(
     const caller = await requireAdminPermission(req, "staff:write");
     const body = await parseBoundedJsonBody(req, staffPatchSchema, { maxBytes: 4 * 1024 });
 
+    if (body.role === undefined && body.isActive === undefined) {
+      throw new AppApiError(
+        400,
+        "VALIDATION_ERROR",
+        "At least one of role or isActive must be provided"
+      );
+    }
+
     if (body.adminId === caller.adminId && (body.isActive === false || body.role)) {
       throw new AppApiError(
         409,
@@ -91,13 +99,16 @@ export const PATCH = withApiPipeline(
           (body.isActive === false || (body.role !== undefined && body.role !== "super_admin"));
 
         if (demotingOrDisablingSuperAdmin) {
-          const remainingRes = await tx.query<{ count: string }>(
-            `SELECT COUNT(*)::text AS count
+          // Lock all active super_admin rows in deterministic order to eliminate concurrent last-admin demotion race
+          const lockedSuperAdmins = await tx.query<{ id: string }>(
+            `SELECT id
              FROM commerce.admin_user
-             WHERE role = 'super_admin' AND is_active = TRUE AND id <> $1;`,
-            [body.adminId]
+             WHERE role = 'super_admin' AND is_active = TRUE
+             ORDER BY id ASC
+             FOR UPDATE;`
           );
-          if (Number(remainingRes.rows[0]?.count ?? "0") < 1) {
+          const remainingSuperAdmins = lockedSuperAdmins.rows.filter((r) => r.id !== body.adminId);
+          if (remainingSuperAdmins.length < 1) {
             throw new AppApiError(
               409,
               "LAST_SUPER_ADMIN_REQUIRED",

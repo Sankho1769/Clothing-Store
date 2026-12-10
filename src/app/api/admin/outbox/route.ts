@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withApiPipeline } from "@/lib/api/pipeline";
-import { requireAdminSession } from "@/lib/auth/admin-mfa";
+import { requireAdminPermission } from "@/lib/auth/admin-rbac";
 import { dbQuery } from "@/lib/db/pool";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Privileged administrative outbox inspection endpoint.
- * Strictly requires AAL2 (primary auth + verified TOTP MFA); AAL1 sessions receive 403.
+ * Strictly requires AAL2 + `metrics:read` permission; AAL1 or unauthorized roles receive 403.
  */
 export const GET = withApiPipeline(
   {
@@ -18,7 +18,7 @@ export const GET = withApiPipeline(
     rateLimit: { scope: "admin_outbox_read", maxPerWindow: 30, windowSeconds: 60 },
   },
   async (req: NextRequest) => {
-    const admin = await requireAdminSession(req, { minAal: "aal2" });
+    const admin = await requireAdminPermission(req, "metrics:read");
 
     const stats = await dbQuery<{ status: string; count: string }>(
       `SELECT status, COUNT(*)::text AS count

@@ -43,20 +43,20 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
     try {
       const freshExec = createExecutor(freshDb);
       const firstRun = await applyMigrations(freshExec);
-      expect(firstRun.applied.length).toBe(11);
+      expect(firstRun.applied.length).toBe(13);
       expect(firstRun.skipped.length).toBe(0);
 
       const secondRun = await applyMigrations(freshExec);
       expect(secondRun.applied.length).toBe(0);
-      expect(secondRun.skipped.length).toBe(11);
+      expect(secondRun.skipped.length).toBe(13);
 
-      // Simulate existing pre-audit database containing first 10 applied migrations cleanly
+      // Simulate existing pre-audit database containing first 12 applied migrations cleanly
       const legacyDb = new PGlite();
       await legacyDb.waitReady;
       try {
         const legacyExec = createExecutor(legacyDb);
         const all = loadMigrationFiles();
-        for (const mig of all.slice(0, 10)) {
+        for (const mig of all.slice(0, 12)) {
           await legacyExec.exec("BEGIN;");
           await legacyExec.exec(mig.sql);
           await legacyExec.exec(`
@@ -74,8 +74,8 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
         }
 
         const upgradeRun = await applyMigrations(legacyExec);
-        expect(upgradeRun.skipped).toEqual(all.slice(0, 10).map((m) => m.filename));
-        expect(upgradeRun.applied).toEqual([all[10].filename]);
+        expect(upgradeRun.skipped).toEqual(all.slice(0, 12).map((m) => m.filename));
+        expect(upgradeRun.applied).toEqual([all[12].filename]);
       } finally {
         await legacyDb.close();
       }
@@ -104,7 +104,7 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
         ORDER BY p.proname;
       `);
 
-      expect(fnRes.rows.length).toBe(8);
+      expect(fnRes.rows.length).toBe(9);
       for (const fn of fnRes.rows) {
         expect(fn.proconfig?.some((c) => c === "search_path=commerce, pg_catalog")).toBe(true);
         if (fn.proname !== "prevent_audit_log_tampering") {
@@ -112,7 +112,8 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
         }
       }
 
-      // 2. Verify zero PUBLIC/anon/authenticated EXECUTE privileges remain on commerce functions
+      // 2. Verify zero PUBLIC/anon/authenticated EXECUTE privileges remain on commerce functions,
+      // and expire_unpaid_pending_orders is restricted strictly to zequee_worker
       const publicFnRes = await db.query<{ routine_name: string; grantee: string }>(`
         SELECT routine_name, grantee
         FROM information_schema.routine_privileges
@@ -121,6 +122,18 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
           AND privilege_type = 'EXECUTE';
       `);
       expect(publicFnRes.rows).toEqual([]);
+
+      const sweeperPrivRes = await db.query<{ grantee: string }>(`
+        SELECT grantee
+        FROM information_schema.routine_privileges
+        WHERE routine_schema = 'commerce'
+          AND routine_name = 'expire_unpaid_pending_orders'
+          AND privilege_type = 'EXECUTE'
+        ORDER BY grantee;
+      `);
+      expect(sweeperPrivRes.rows.map((r) => r.grantee)).toContain("zequee_worker");
+      expect(sweeperPrivRes.rows.map((r) => r.grantee)).not.toContain("zequee_admin_auth");
+      expect(sweeperPrivRes.rows.map((r) => r.grantee)).not.toContain("service_role");
 
       // 3. Verify all Zequee database roles have strict least-privilege attributes
       const roleRes = await db.query<{
@@ -143,17 +156,27 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
         expect(r.rolbypassrls).toBe(false);
       }
 
-      // 4. Verify complete RLS on commerce.admin_recovery_code and clean SELECT-only policy on commerce.product
+      // 4. Verify complete RLS on commerce.admin_recovery_code, WebAuthn tables, and SELECT-only policy on commerce.product
       const policiesRes = await db.query<{ tablename: string; policyname: string; cmd: string }>(`
         SELECT tablename, policyname, cmd
         FROM pg_policies
         WHERE schemaname = 'commerce'
-          AND tablename IN ('admin_recovery_code', 'product', 'audit_log')
+          AND tablename IN ('admin_recovery_code', 'admin_webauthn_credential', 'admin_webauthn_challenge', 'product', 'audit_log')
         ORDER BY tablename, policyname;
       `);
       expect(
         policiesRes.rows.some(
           (p) => p.tablename === "admin_recovery_code" && p.policyname === "zequee_admin_auth_recovery_codes"
+        )
+      ).toBe(true);
+      expect(
+        policiesRes.rows.some(
+          (p) => p.tablename === "admin_webauthn_credential" && p.policyname === "zequee_admin_auth_webauthn_cred"
+        )
+      ).toBe(true);
+      expect(
+        policiesRes.rows.some(
+          (p) => p.tablename === "admin_webauthn_challenge" && p.policyname === "zequee_admin_auth_webauthn_challenge"
         )
       ).toBe(true);
       expect(

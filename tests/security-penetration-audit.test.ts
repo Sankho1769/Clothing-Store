@@ -29,6 +29,27 @@ import { POST as submitOrder } from "../src/app/api/checkout/orders/route";
 import { POST as cancelOrder } from "../src/app/api/orders/[id]/cancel/route";
 import { POST as createPaymentIntent } from "../src/app/api/payments/intent/route";
 import { POST as paymentWebhook } from "../src/app/api/webhooks/payment/route";
+import { PATCH as adminPatchOrder } from "../src/app/api/admin/orders/route";
+import { GET as getAdminOutbox } from "../src/app/api/admin/outbox/route";
+import { POST as passwordReset } from "../src/app/api/auth/password-reset/route";
+import { runExpiredPendingOrdersSweep } from "../src/lib/workers/outbox-processor";
+import {
+  isCustomerPhotoProcessingEnabled,
+  processAndValidateUploadedImage,
+  validateUploadedImage,
+} from "../src/lib/storage/media";
+import { POST as reportCsp } from "../src/app/api/security/csp-report/route";
+import { POST as webauthnRegisterOpts } from "../src/app/api/admin/auth/webauthn/register/options/route";
+import { POST as webauthnRegisterVerify } from "../src/app/api/admin/auth/webauthn/register/verify/route";
+import { POST as webauthnLoginOpts } from "../src/app/api/admin/auth/webauthn/login/options/route";
+import { POST as webauthnLoginVerify } from "../src/app/api/admin/auth/webauthn/login/verify/route";
+import {
+  GET as webauthnListCreds,
+  DELETE as webauthnDeleteCred,
+} from "../src/app/api/admin/auth/webauthn/credentials/route";
+import { GET as adminGetOverview } from "../src/app/api/admin/overview/route";
+import nextConfig from "../next.config.mjs";
+import sharp from "sharp";
 
 function createInMemoryRedis(): RedisLike {
   const store = new Map<string, string>();
@@ -606,5 +627,937 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
     const rules = Array.isArray(rob.rules) ? rob.rules[0] : rob.rules;
     expect(rules.disallow).toContain("/admin/");
     expect(rules.disallow).toContain("/dev-garments/");
+  });
+
+  it("SEC-012: blocks PNG/JPEG decompression bombs and strips EXIF/XMP/tEXt metadata cleanly", async () => {
+    const aal2Sa = await seedAdmin("super_admin", { aal: "aal2" });
+
+    // Helper to build a PNG chunk
+    const makePngChunk = (type: string, data: Buffer) => {
+      const lenBuf = Buffer.alloc(4);
+      lenBuf.writeUInt32BE(data.length, 0);
+      const typeBuf = Buffer.from(type, "ascii");
+      const crcBuf = Buffer.alloc(4); // structural framing
+      return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+    };
+    const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const makeIhdr = (w: number, h: number) => {
+      const d = Buffer.alloc(13);
+      d.writeUInt32BE(w, 0);
+      d.writeUInt32BE(h, 4);
+      d[8] = 8;
+      d[9] = 2;
+      return makePngChunk("IHDR", d);
+    };
+
+    // 1. Decompression bomb PNG (20000x20000) MUST fail with 400
+    const bombPng = Buffer.concat([pngSig, makeIhdr(20000, 20000), makePngChunk("IEND", Buffer.alloc(0))]);
+    const bombRes = await adminValidateMedia(
+      new NextRequest("http://localhost:3000/api/admin/media/validate", {
+        method: "POST",
+        headers: {
+          origin: "http://localhost:3000",
+          "content-type": "image/png",
+          cookie: `zequee_admin_session=${aal2Sa.rawToken}`,
+        },
+        body: new Uint8Array(bombPng),
+      })
+    );
+    expect(bombRes.status).toBe(400);
+
+    // 2. PNG with embedded tEXt GPS metadata MUST strip metadata bytes
+    const dirtyPng = Buffer.concat([
+      pngSig,
+      makeIhdr(64, 64),
+      makePngChunk("tEXt", Buffer.from("Comment\0GPS:37.77,-122.41")),
+      makePngChunk("IEND", Buffer.alloc(0)),
+    ]);
+    const cleanPngRes = validateUploadedImage({
+      bytes: dirtyPng,
+      declaredMime: "image/png",
+      purpose: "studio_private",
+      ownerId: "cust_1",
+      strictStructure: true,
+    });
+    expect(cleanPngRes.ok).toBe(true);
+    if (cleanPngRes.ok) {
+      expect(cleanPngRes.width).toBe(64);
+      expect(cleanPngRes.height).toBe(64);
+      expect(cleanPngRes.strippedMetadataBytes).toBeGreaterThan(0);
+      expect(cleanPngRes.sanitizedBytes.includes(Buffer.from("GPS:37.77"))).toBe(false);
+    }
+
+    // 3. JPEG with APP1 EXIF marker MUST strip APP1 cleanly via API endpoint
+    const jpegExif = Buffer.concat([
+      Buffer.from([0xff, 0xd8]), // SOI
+      Buffer.from([0xff, 0xe1, 0x00, 0x10]), // APP1 len=16 (2 len bytes + 14 payload bytes)
+      Buffer.from("Exif\0\0GPS_DATA"), // 14 payload bytes -> total 18-byte APP1 segment
+      Buffer.from([0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x40, 0x00, 0x40, 0x01, 0x01, 0x11, 0x00]), // SOF0 64x64
+      Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x00]), // SOS
+      Buffer.from([0xff, 0xd9]), // EOI
+    ]);
+    const sanitizedJpeg = validateUploadedImage({
+      bytes: jpegExif,
+      declaredMime: "image/jpeg",
+      purpose: "product_public",
+      ownerId: aal2Sa.adminId,
+      strictStructure: true,
+    });
+    expect(sanitizedJpeg.ok).toBe(true);
+    if (sanitizedJpeg.ok) {
+      expect(sanitizedJpeg.width).toBe(64);
+      expect(sanitizedJpeg.height).toBe(64);
+      expect(sanitizedJpeg.strippedMetadataBytes).toBe(18);
+      expect(sanitizedJpeg.sanitizedBytes.includes(Buffer.from("GPS_DATA"))).toBe(false);
+    }
+  });
+
+  it("SEC-013: expires stale pending_payment orders after 30m and restores stock once via sweeper", async () => {
+    const variantId = "var-pklm-w-tr-001-sig-m";
+    await dbQuery(
+      `UPDATE commerce.inventory_level SET stocked_quantity = 8, reserved_quantity = 0 WHERE variant_id = $1;`,
+      [variantId]
+    );
+
+    const ordRes = await submitOrder(
+      makeReq("http://localhost:3000/api/checkout/orders", {
+        method: "POST",
+        headers: { "Idempotency-Key": `idemp-hoard-${Date.now()}` },
+        body: {
+          email: "hoard@zequee-test.com",
+          firstName: "Max",
+          lastName: "H",
+          address: "221B Baker St",
+          city: "London",
+          postalCode: "NW1 6XE",
+          country: "GB",
+          regionCode: "US",
+          items: [{ variantId, quantity: 5 }],
+        },
+      })
+    );
+    expect(ordRes.status).toBe(201);
+    const { order } = await ordRes.json();
+
+    const afterCommit = await dbQuery<{ stocked_quantity: number }>(
+      `SELECT stocked_quantity FROM commerce.inventory_level WHERE variant_id = $1;`,
+      [variantId]
+    );
+    expect(afterCommit.rows[0].stocked_quantity).toBe(3);
+
+    // Order created <30m ago MUST NOT expire prematurely
+    expect(await runExpiredPendingOrdersSweep(30)).toBe(0);
+
+    // Age order beyond 30m -> sweeper cancels order, cancels payment_record, restores stock once
+    await dbQuery(
+      `UPDATE commerce."order" SET created_at = NOW() - INTERVAL '45 minutes' WHERE id = $1;`,
+      [order.id]
+    );
+    const expiredCount = await withTransaction(async (tx) => {
+      await tx.query(`SET LOCAL ROLE zequee_worker;`);
+      const res = await tx.query<{ expired: number }>(
+        `SELECT commerce.expire_unpaid_pending_orders(30) AS expired;`
+      );
+      return Number(res.rows[0]?.expired ?? 0);
+    });
+    expect(expiredCount).toBe(1);
+
+    const ordAfter = await dbQuery<{ status: string }>(
+      `SELECT status FROM commerce."order" WHERE id = $1;`,
+      [order.id]
+    );
+    expect(ordAfter.rows[0].status).toBe("cancelled");
+
+    const stockAfter = await dbQuery<{ stocked_quantity: number }>(
+      `SELECT stocked_quantity FROM commerce.inventory_level WHERE variant_id = $1;`,
+      [variantId]
+    );
+    expect(stockAfter.rows[0].stocked_quantity).toBe(8);
+
+    // Runtime zequee_app role MUST be denied direct execution of worker sweeper
+    await expect(
+      withTransaction(async (tx) => {
+        await tx.query(`SET LOCAL ROLE zequee_app;`);
+        await tx.query(`SELECT commerce.expire_unpaid_pending_orders(30);`);
+      })
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("SEC-018, SEC-019 & SEC-020: closes RBAC piggyback bypass in PATCH /api/admin/orders, unpaid webhook refund corruption, outbox RBAC, and suspended password resets", async () => {
+    // 1. Order setup
+    const ordRes = await submitOrder(
+      makeReq("http://localhost:3000/api/checkout/orders", {
+        method: "POST",
+        headers: { "Idempotency-Key": `idemp-rbac-${Date.now()}` },
+        body: {
+          email: "rbac@zequee-test.com",
+          firstName: "Clara",
+          lastName: "R",
+          address: "10 Rue Royale",
+          city: "Paris",
+          postalCode: "75008",
+          country: "FR",
+          regionCode: "US",
+          items: [{ variantId: "var-pklm-w-tr-001-sig-s", quantity: 1 }],
+        },
+      })
+    );
+    expect(ordRes.status).toBe(201);
+    const { order } = await ordRes.json();
+
+    // 2. SEC-019: Signed payment.refund_failed / payment.refunded against unpaid pending_payment order MUST NOT corrupt state
+    const prevSecret = process.env.PAYMENT_WEBHOOK_SECRET;
+    process.env.PAYMENT_WEBHOOK_SECRET = "zequee_test_webhook_secret_32_bytes_min";
+    try {
+      const makeWebhookReq = (eventId: string, type: "payment.refunded" | "payment.refund_failed") => {
+        const payload = JSON.stringify({
+          id: eventId,
+          provider: "sandbox_gateway",
+          type,
+          data: {
+            orderId: order.id,
+            providerIntentId: `pi_forged_${Date.now()}`,
+            currency: "USD",
+            amountUsdCents: order.totalUsdCents,
+            refundedUsdCents: order.totalUsdCents,
+          },
+        });
+        const ts = Math.floor(Date.now() / 1000);
+        const sig = crypto
+          .createHmac("sha256", process.env.PAYMENT_WEBHOOK_SECRET!)
+          .update(`${ts}.${payload}`)
+          .digest("hex");
+        return new NextRequest("http://localhost:3000/api/webhooks/payment", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-zequee-payment-signature": `t=${ts},v1=${sig}`,
+          },
+          body: payload,
+        });
+      };
+
+      const r1 = await paymentWebhook(makeWebhookReq(`evt_rf_unpaid_${Date.now()}`, "payment.refund_failed"));
+      expect((await r1.json()).note).toBe("out_of_order_ignored");
+      const r2 = await paymentWebhook(makeWebhookReq(`evt_ref_unpaid_${Date.now()}`, "payment.refunded"));
+      expect((await r2.json()).note).toBe("out_of_order_ignored");
+
+      const payRow = await dbQuery<{ status: string }>(
+        `SELECT status FROM commerce.payment_record WHERE order_id = $1;`,
+        [order.id]
+      );
+      expect(payRow.rows[0].status).toBe("requires_provider_approval");
+    } finally {
+      if (prevSecret === undefined) delete process.env.PAYMENT_WEBHOOK_SECRET;
+      else process.env.PAYMENT_WEBHOOK_SECRET = prevSecret;
+    }
+
+    // 3. SEC-018: finance_operator (has orders:refund, lacks orders:fulfill) MUST NOT piggyback status:'paid' via returnAction
+    const finAdmin = await seedAdmin("finance_operator", { aal: "aal2" });
+    const retId = crypto.randomUUID();
+    await dbQuery(
+      `INSERT INTO commerce.return_request (id, order_id, reason, status, requested_refund_cents)
+       VALUES ($1, $2, 'Defective seam test', 'received', 1000);`,
+      [retId, order.id]
+    );
+
+    const piggybackRes = await adminPatchOrder(
+      makeReq("http://localhost:3000/api/admin/orders", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: finAdmin.rawToken },
+        body: {
+          orderId: order.id,
+          status: "paid",
+          returnAction: { returnId: retId, nextStatus: "refund_submitted", approvedRefundCents: 1000 },
+        },
+      })
+    );
+    expect(piggybackRes.status).toBe(403);
+
+    const ordCheck = await dbQuery<{ status: string }>(
+      `SELECT status FROM commerce."order" WHERE id = $1;`,
+      [order.id]
+    );
+    expect(ordCheck.rows[0].status).toBe("pending_payment");
+
+    // 4. SEC-020: GET /api/admin/outbox MUST reject roles lacking metrics:read (e.g., support_agent)
+    const supAdmin = await seedAdmin("support_agent", { aal: "aal2" });
+    const outboxDenied = await getAdminOutbox(
+      makeReq("http://localhost:3000/api/admin/outbox", {
+        cookies: { zequee_admin_session: supAdmin.rawToken },
+      })
+    );
+    expect(outboxDenied.status).toBe(403);
+
+    // 5. SEC-020: Suspended customer MUST NOT issue password reset tokens
+    const susId = `cust_${crypto.randomBytes(6).toString("hex")}`;
+    const susEmail = `susp-reset.${susId}@zequee-test.com`;
+    await dbQuery(
+      `INSERT INTO commerce.customer (id, email, password_hash, first_name, last_name, is_verified, is_active)
+       VALUES ($1, $2, 'hash', 'Sus', 'P', TRUE, FALSE);`,
+      [susId, susEmail]
+    );
+    const resetReq = await passwordReset(
+      makeReq("http://localhost:3000/api/auth/password-reset", {
+        method: "POST",
+        body: { action: "request", email: susEmail },
+      })
+    );
+    expect(resetReq.status).toBe(200);
+    const tokRows = await dbQuery<{ count: string }>(
+      `SELECT COUNT(*)::text AS count FROM commerce.auth_token WHERE customer_id = $1 AND purpose = 'password_reset';`,
+      [susId]
+    );
+    expect(Number(tokRows.rows[0].count)).toBe(0);
+  });
+
+  it("V10.3-FIN: enforces authorized-vs-captured refunds, void on authorized cancel, refund queue on paid cancel, and late capture recovery", async () => {
+    const custId = `cust_${crypto.randomBytes(6).toString("hex")}`;
+    await dbQuery(
+      `INSERT INTO commerce.customer (id, email, password_hash, first_name, last_name, is_verified)
+       VALUES ($1, $2, 'hash', 'Vero', 'L', TRUE);`,
+      [custId, `${custId}@zequee-test.com`]
+    );
+    const { rawToken } = await createCustomerSession(custId, makeReq("http://localhost:3000/api/auth/login"));
+
+    const prevSecret = process.env.PAYMENT_WEBHOOK_SECRET;
+    process.env.PAYMENT_WEBHOOK_SECRET = "zequee_test_webhook_secret_32_bytes_min";
+    const sendWh = async (orderId: string, type: string, intentId: string, amountUsdCents: number, extra: Record<string, unknown> = {}) => {
+      const payload = JSON.stringify({
+        id: `evt_${crypto.randomBytes(6).toString("hex")}`,
+        provider: "sandbox_gateway",
+        type,
+        data: { orderId, providerIntentId: intentId, currency: "USD", amountUsdCents, ...extra },
+      });
+      const ts = Math.floor(Date.now() / 1000);
+      const sig = crypto
+        .createHmac("sha256", process.env.PAYMENT_WEBHOOK_SECRET!)
+        .update(`${ts}.${payload}`)
+        .digest("hex");
+      return paymentWebhook(
+        new NextRequest("http://localhost:3000/api/webhooks/payment", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-zequee-payment-signature": `t=${ts},v1=${sig}`,
+          },
+          body: payload,
+        })
+      );
+    };
+
+    try {
+      // 1. Authorized order MUST reject refund submission & payment.refunded; customer cancel voids authorization
+      const o1Res = await submitOrder(
+        makeReq("http://localhost:3000/api/checkout/orders", {
+          method: "POST",
+          cookies: { zequee_session: rawToken },
+          headers: { "Idempotency-Key": `idemp-v103-auth-${Date.now()}` },
+          body: {
+            email: `${custId}@zequee-test.com`,
+            firstName: "Vero",
+            lastName: "L",
+            address: "1 Place Vendome",
+            city: "Paris",
+            postalCode: "75001",
+            country: "FR",
+            regionCode: "US",
+            items: [{ variantId: "var-pklm-w-tr-001-sig-s", quantity: 1 }],
+          },
+        })
+      );
+      const { order: o1 } = await o1Res.json();
+      expect((await sendWh(o1.id, "payment.authorized", `pi_auth_${o1.id}`, o1.totalUsdCents)).status).toBe(200);
+      const badRefWh = await sendWh(o1.id, "payment.refunded", `pi_auth_${o1.id}`, o1.totalUsdCents, {
+        refundedUsdCents: o1.totalUsdCents,
+      });
+      expect((await badRefWh.json()).note).toBe("out_of_order_ignored");
+
+      const finAdmin = await seedAdmin("finance_operator", { aal: "aal2" });
+      const retAuthId = crypto.randomUUID();
+      await dbQuery(
+        `INSERT INTO commerce.return_request (id, order_id, reason, status, requested_refund_cents)
+         VALUES ($1, $2, 'Test auth refund block', 'received', 500);`,
+        [retAuthId, o1.id]
+      );
+      const badAdminRef = await adminPatchOrder(
+        makeReq("http://localhost:3000/api/admin/orders", {
+          method: "PATCH",
+          cookies: { zequee_admin_session: finAdmin.rawToken },
+          body: {
+            orderId: o1.id,
+            returnAction: { returnId: retAuthId, nextStatus: "refund_submitted", approvedRefundCents: 500 },
+          },
+        })
+      );
+      expect(badAdminRef.status).toBe(409);
+
+      const c1Res = await cancelOrder(
+        makeReq(`http://localhost:3000/api/orders/${o1.id}/cancel`, {
+          method: "POST",
+          cookies: { zequee_session: rawToken },
+        }),
+        { params: Promise.resolve({ id: o1.id }) }
+      );
+      expect(c1Res.status).toBe(200);
+      const pr1 = await dbQuery<{ status: string }>(`SELECT status FROM commerce.payment_record WHERE order_id = $1;`, [o1.id]);
+      expect(pr1.rows[0].status).toBe("voided");
+
+      // 2. Captured ('paid') order cancel queues refund_pending + ORDER_CANCELLED_REFUND_REQUIRED
+      const o2Res = await submitOrder(
+        makeReq("http://localhost:3000/api/checkout/orders", {
+          method: "POST",
+          cookies: { zequee_session: rawToken },
+          headers: { "Idempotency-Key": `idemp-v103-paid-${Date.now()}` },
+          body: {
+            email: `${custId}@zequee-test.com`,
+            firstName: "Vero",
+            lastName: "L",
+            address: "1 Place Vendome",
+            city: "Paris",
+            postalCode: "75001",
+            country: "FR",
+            regionCode: "US",
+            items: [{ variantId: "var-pklm-w-tr-001-sig-s", quantity: 1 }],
+          },
+        })
+      );
+      const { order: o2 } = await o2Res.json();
+      expect((await sendWh(o2.id, "payment.captured", `pi_cap_${o2.id}`, o2.totalUsdCents)).status).toBe(200);
+      const c2Res = await cancelOrder(
+        makeReq(`http://localhost:3000/api/orders/${o2.id}/cancel`, {
+          method: "POST",
+          cookies: { zequee_session: rawToken },
+        }),
+        { params: Promise.resolve({ id: o2.id }) }
+      );
+      expect(c2Res.status).toBe(200);
+      const pr2 = await dbQuery<{ status: string; refund_pending_cents: number }>(
+        `SELECT status, refund_pending_cents FROM commerce.payment_record WHERE order_id = $1;`,
+        [o2.id]
+      );
+      expect(pr2.rows[0].status).toBe("refund_pending");
+      expect(Number(pr2.rows[0].refund_pending_cents)).toBe(o2.totalUsdCents);
+
+      // 3. Delayed payment.captured arriving on cancelled order MUST trigger LATE_PAYMENT_CAPTURED_REQUIRES_REFUND
+      const o3Res = await submitOrder(
+        makeReq("http://localhost:3000/api/checkout/orders", {
+          method: "POST",
+          cookies: { zequee_session: rawToken },
+          headers: { "Idempotency-Key": `idemp-v103-late-${Date.now()}` },
+          body: {
+            email: `${custId}@zequee-test.com`,
+            firstName: "Vero",
+            lastName: "L",
+            address: "1 Place Vendome",
+            city: "Paris",
+            postalCode: "75001",
+            country: "FR",
+            regionCode: "US",
+            items: [{ variantId: "var-pklm-w-tr-001-sig-s", quantity: 1 }],
+          },
+        })
+      );
+      const { order: o3 } = await o3Res.json();
+      await cancelOrder(
+        makeReq(`http://localhost:3000/api/orders/${o3.id}/cancel`, {
+          method: "POST",
+          cookies: { zequee_session: rawToken },
+        }),
+        { params: Promise.resolve({ id: o3.id }) }
+      );
+      const lateWhRes = await sendWh(o3.id, "payment.captured", `pi_late_${o3.id}`, o3.totalUsdCents);
+      expect(lateWhRes.status).toBe(200);
+      const lateEvt = await dbQuery<{ count: string }>(
+        `SELECT COUNT(*)::text AS count FROM commerce.outbox_event WHERE aggregate_id = $1 AND event_type = 'LATE_PAYMENT_CAPTURED_REQUIRES_REFUND';`,
+        [o3.id]
+      );
+      expect(Number(lateEvt.rows[0].count)).toBe(1);
+    } finally {
+      if (prevSecret === undefined) delete process.env.PAYMENT_WEBHOOK_SECRET;
+      else process.env.PAYMENT_WEBHOOK_SECRET = prevSecret;
+    }
+  });
+
+  it("V10.3-EXP & RBAC: skips unresolved gateway intents during expiration, drains >50 backlog without double-restock, blocks zequee_admin_auth from sweeper, protects last super_admin & soft-deleted accounts", async () => {
+    const variantId = "var-pklm-w-tr-001-sig-m";
+    await dbQuery(`UPDATE commerce.inventory_level SET stocked_quantity = 100, reserved_quantity = 0 WHERE variant_id = $1;`, [variantId]);
+
+    // 1. Order with unresolved non-failed provider_intent_id MUST NOT be expired/restocked
+    const unresRes = await submitOrder(
+      makeReq("http://localhost:3000/api/checkout/orders", {
+        method: "POST",
+        headers: { "Idempotency-Key": `idemp-v103-unres-${Date.now()}` },
+        body: {
+          email: "unres@zequee-test.com",
+          firstName: "A",
+          lastName: "B",
+          address: "10 St",
+          city: "NYC",
+          postalCode: "10001",
+          country: "US",
+          regionCode: "US",
+          items: [{ variantId, quantity: 2 }],
+        },
+      })
+    );
+    const { order: unresOrd } = await unresRes.json();
+    await dbQuery(
+      `UPDATE commerce."order" SET created_at = NOW() - INTERVAL '60 minutes' WHERE id = $1;`,
+      [unresOrd.id]
+    );
+    await dbQuery(
+      `UPDATE commerce.payment_record SET provider_intent_id = 'pi_unresolved_v103', status = 'requires_payment_method' WHERE order_id = $1;`,
+      [unresOrd.id]
+    );
+    expect(await runExpiredPendingOrdersSweep(30, 5)).toBe(0);
+    const unresCheck = await dbQuery<{ status: string }>(`SELECT status FROM commerce."order" WHERE id = $1;`, [unresOrd.id]);
+    expect(unresCheck.rows[0].status).toBe("pending_payment");
+
+    // 2. zequee_admin_auth role MUST be denied EXECUTE on expire_unpaid_pending_orders
+    await expect(
+      withTransaction(async (tx) => {
+        await tx.query(`SET LOCAL ROLE zequee_admin_auth;`);
+        await tx.query(`SELECT commerce.expire_unpaid_pending_orders(30);`);
+      })
+    ).rejects.toThrow(/permission denied/);
+
+    // 3. Seed 55 stale unpaid orders (backlog > 50 LIMIT) -> bounded loop drains all 55 cleanly and restores exact 55 qty
+    for (let i = 0; i < 55; i++) {
+      const bId = `ORD-V103-BG-${i}-${crypto.randomBytes(4).toString("hex")}`;
+      await dbQuery(
+        `INSERT INTO commerce."order" (id, idempotency_key, customer_email, customer_name, shipping_address, subtotal_usd_cents, total_usd_cents, status, created_at)
+         VALUES ($1, $2, 'bg@zequee-test.com', 'BG Client', '{}'::jsonb, 1000, 1000, 'pending_payment', NOW() - INTERVAL '60 minutes');`,
+        [bId, `idemp-bg-${bId}`]
+      );
+      await dbQuery(
+        `INSERT INTO commerce.order_item (id, order_id, product_id, variant_id, sku, product_title, size, color_name, unit_price_usd_cents, quantity, line_total_usd_cents)
+         VALUES ($1, $2, 'PKLM-W-TR-001', $3, 'SKU-BG', 'Coat', 'M', 'Black', 1000, 1, 1000);`,
+        [crypto.randomUUID(), bId, variantId]
+      );
+      await dbQuery(
+        `UPDATE commerce.inventory_level SET stocked_quantity = stocked_quantity - 1 WHERE variant_id = $1;`,
+        [variantId]
+      );
+    }
+    const sweptTotal = await runExpiredPendingOrdersSweep(30, 5);
+    expect(sweptTotal).toBe(55);
+    const stockRestored = await dbQuery<{ stocked_quantity: number }>(
+      `SELECT stocked_quantity FROM commerce.inventory_level WHERE variant_id = $1;`,
+      [variantId]
+    );
+    expect(stockRestored.rows[0].stocked_quantity).toBe(98); // 100 - 2 held by unresOrd
+
+    // 4. Empty staff PATCH & last super_admin protection & deleted customer non-reactivation
+    const sa1 = await seedAdmin("super_admin", { aal: "aal2" });
+    const sa2 = await seedAdmin("super_admin", { aal: "aal2" });
+    const emptyPatch = await adminPatchStaff(
+      makeReq("http://localhost:3000/api/admin/staff", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: sa1.rawToken },
+        body: { adminId: sa2.adminId },
+      })
+    );
+    expect(emptyPatch.status).toBe(400);
+
+    // Clear seed admins except sa1/sa2, then demote sa2 leaving sa1 as last super_admin, then attempt disabling sa1 from another caller fails 409
+    await dbQuery(`DELETE FROM commerce.admin_user WHERE id NOT IN ($1, $2);`, [sa1.adminId, sa2.adminId]);
+    const demote2 = await adminPatchStaff(
+      makeReq("http://localhost:3000/api/admin/staff", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: sa1.rawToken },
+        body: { adminId: sa2.adminId, isActive: false },
+      })
+    );
+    expect(demote2.status).toBe(200);
+    const supportCaller = await seedAdmin("support_agent", { aal: "aal2" });
+    await dbQuery(`UPDATE commerce.admin_user SET role = 'super_admin' WHERE id = $1;`, [supportCaller.adminId]);
+    // Exactly 2 active super_admins remain (sa1 & supportCaller): concurrent mutual deactivation MUST leave 1 alive (200 + 409)
+    const [conc1, conc2] = await Promise.all([
+      adminPatchStaff(
+        makeReq("http://localhost:3000/api/admin/staff", {
+          method: "PATCH",
+          cookies: { zequee_admin_session: sa1.rawToken },
+          body: { adminId: supportCaller.adminId, isActive: false },
+        })
+      ),
+      adminPatchStaff(
+        makeReq("http://localhost:3000/api/admin/staff", {
+          method: "PATCH",
+          cookies: { zequee_admin_session: supportCaller.rawToken },
+          body: { adminId: sa1.adminId, isActive: false },
+        })
+      ),
+    ]);
+    expect([conc1.status, conc2.status].sort((a, b) => a - b)).toEqual([200, 409]);
+    const survivingAdminToken = conc1.status === 200 ? sa1.rawToken : supportCaller.rawToken;
+
+    // Deleted customer cannot be reactivated via admin customers PATCH
+    const delCustId = `cust_del_${crypto.randomBytes(4).toString("hex")}`;
+    await dbQuery(
+      `INSERT INTO commerce.customer (id, email, password_hash, first_name, last_name, is_verified, is_active, deleted_at)
+       VALUES ($1, $2, 'hash', 'Del', 'Usr', TRUE, FALSE, NOW());`,
+      [delCustId, `deleted+${delCustId}@anonymized.zequee.invalid`]
+    );
+    const reactivateDel = await adminPatchCustomer(
+      makeReq("http://localhost:3000/api/admin/customers", {
+        method: "PATCH",
+        cookies: { zequee_admin_session: survivingAdminToken },
+        body: { customerId: delCustId, isActive: true },
+      })
+    );
+    expect(reactivateDel.status).toBe(409);
+
+    // Concurrent password-reset confirm invalidates ALL reset tokens, bumps session_epoch, and revokes existing session
+    const rstCustId = `cust_rst_${crypto.randomBytes(4).toString("hex")}`;
+    await dbQuery(
+      `INSERT INTO commerce.customer (id, email, password_hash, first_name, last_name, is_verified)
+       VALUES ($1, $2, 'oldhash', 'Rst', 'C', TRUE);`,
+      [rstCustId, `${rstCustId}@zequee-test.com`]
+    );
+    const { rawToken: oldSessTok } = await createCustomerSession(rstCustId, makeReq("http://localhost:3000/api/auth/login"));
+    const rawRst1 = `rst_${crypto.randomBytes(24).toString("hex")}`;
+    const rawRst2 = `rst_${crypto.randomBytes(24).toString("hex")}`;
+    await dbQuery(
+      `INSERT INTO commerce.auth_token (id, customer_id, purpose, token_hash, expires_at)
+       VALUES ($1, $2, 'password_reset', $3, NOW() + INTERVAL '30 minutes'),
+              ($4, $2, 'password_reset', $5, NOW() + INTERVAL '30 minutes');`,
+      [crypto.randomUUID(), rstCustId, hashToken(rawRst1), crypto.randomUUID(), hashToken(rawRst2)]
+    );
+    const confirm1 = await passwordReset(
+      makeReq("http://localhost:3000/api/auth/password-reset", {
+        method: "POST",
+        body: { action: "confirm", token: rawRst1, newPassword: "BrandNewStrongPassword99!" },
+      })
+    );
+    expect(confirm1.status).toBe(200);
+    // Second reset token is immediately invalidated too, and old session rejected
+    const confirm2 = await passwordReset(
+      makeReq("http://localhost:3000/api/auth/password-reset", {
+        method: "POST",
+        body: { action: "confirm", token: rawRst2, newPassword: "AnotherStrongPassword99!" },
+      })
+    );
+    expect(confirm2.status).toBe(400);
+    expect(
+      await resolveCustomerFromRequest(
+        makeReq("http://localhost:3000/api/auth/session", { cookies: { zequee_session: oldSessTok } })
+      )
+    ).toBeNull();
+  });
+
+  it("V10.3-MEDIA & CSP: performs full sharp decode/re-encode metadata stripping, rejects corrupt compressed streams, keeps studio_private disabled, and tightens CSP", async () => {
+    expect(isCustomerPhotoProcessingEnabled()).toBe(false);
+
+    // 1. Real valid PNG with embedded EXIF metadata created via sharp
+    const cleanSource = await sharp({
+      create: { width: 32, height: 24, channels: 3, background: { r: 120, g: 20, b: 40 } },
+    })
+      .png()
+      .toBuffer();
+
+    const dirtyWithExif = await sharp(cleanSource)
+      .withMetadata({ exif: { IFD0: { Copyright: "SECRET_GPS_TAG_ZEQUEE" } } })
+      .png()
+      .toBuffer();
+
+    const processed = await processAndValidateUploadedImage({
+      bytes: dirtyWithExif,
+      declaredMime: "image/png",
+      purpose: "product_public",
+      ownerId: "adm_media_test",
+    });
+    expect(processed.ok).toBe(true);
+    if (processed.ok) {
+      expect(processed.width).toBe(32);
+      expect(processed.height).toBe(24);
+      expect(processed.strippedMetadataBytes).toBeGreaterThan(0);
+      expect(processed.sanitizedBytes.includes(Buffer.from("SECRET_GPS_TAG_ZEQUEE"))).toBe(false);
+    }
+
+    // 2. Customer private upload remains blocked until Studio privacy gate passes
+    const studioBlocked = await processAndValidateUploadedImage({
+      bytes: cleanSource,
+      declaredMime: "image/png",
+      purpose: "studio_private",
+      ownerId: "cust_123",
+    });
+    expect(studioBlocked.ok).toBe(false);
+
+    // 3. Corrupt compressed IDAT stream inside syntactically valid PNG container MUST fail sharp decode with 400
+    const corruptIdatPng = Buffer.from(cleanSource);
+    const idatPos = corruptIdatPng.indexOf(Buffer.from("IDAT"));
+    expect(idatPos).toBeGreaterThan(8);
+    corruptIdatPng[idatPos + 6] ^= 0xff;
+    corruptIdatPng[idatPos + 7] ^= 0xff;
+    const aal2Sa = await seedAdmin("super_admin", { aal: "aal2" });
+    const corruptRes = await adminValidateMedia(
+      new NextRequest("http://localhost:3000/api/admin/media/validate", {
+        method: "POST",
+        headers: {
+          origin: "http://localhost:3000",
+          "content-type": "image/png",
+          cookie: `zequee_admin_session=${aal2Sa.rawToken}`,
+        },
+        body: new Uint8Array(corruptIdatPng),
+      })
+    );
+    expect(corruptRes.status).toBe(400);
+
+    // 4. CSP excludes broad https: wildcard in img-src, media-src, connect-src and tests csp-report endpoint
+    const hdrGroups = await nextConfig.headers();
+    const globalHeaders = hdrGroups[0].headers;
+    const cspHeader = globalHeaders.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+    expect(cspHeader).toContain("img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com");
+    expect(cspHeader).toContain("connect-src 'self' blob: https://images.unsplash.com https://res.cloudinary.com");
+    expect(cspHeader).not.toMatch(/connect-src[^;]*\shttps:(?!\/\/)/);
+    expect(cspHeader).not.toMatch(/img-src[^;]*\shttps:(?!\/\/)/);
+    expect(cspHeader).toContain("report-uri /api/security/csp-report");
+
+    const cspReportOk = await reportCsp(
+      makeReq("http://localhost:3000/api/security/csp-report", {
+        method: "POST",
+        headers: { "content-type": "application/csp-report" },
+        body: {
+          "csp-report": {
+            "document-uri": "https://zequee.fashion/",
+            "violated-directive": "connect-src",
+            "blocked-uri": "https://blocked.example.com",
+          },
+        },
+      })
+    );
+    expect(cspReportOk.status).toBe(204);
+  });
+
+  it("V10.3-WEBAUTHN: verifies phishing-resistant FIDO2 registration, assertion AAL2 upgrade, replay block, origin lock, UV check, and cloned signCount guard", async () => {
+    const aal2Admin = await seedAdmin("super_admin", { aal: "aal2" });
+
+    // Minimal CBOR encoder for synthetic WebAuthn hardware authenticator fixture
+    const cborBytes = (b: Buffer): Buffer => {
+      const hdr =
+        b.length < 24
+          ? Buffer.from([0x40 | b.length])
+          : b.length < 256
+            ? Buffer.from([0x58, b.length])
+            : Buffer.from([0x59, b.length >> 8, b.length & 0xff]);
+      return Buffer.concat([hdr, b]);
+    };
+    const cborText = (s: string): Buffer => {
+      const b = Buffer.from(s, "utf8");
+      const hdr = Buffer.from([0x60 | b.length]);
+      return Buffer.concat([hdr, b]);
+    };
+    const cborInt = (n: number): Buffer => {
+      if (n >= 0 && n < 24) return Buffer.from([n]);
+      const abs = -1 - n;
+      return Buffer.from([0x20 | abs]);
+    };
+
+    const { publicKey, privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const jwk = publicKey.export({ format: "jwk" }) as { x: string; y: string };
+    const xBuf = Buffer.from(jwk.x, "base64url");
+    const yBuf = Buffer.from(jwk.y, "base64url");
+
+    // COSE EC2 ES256 map: {1:2, 3:-7, -1:1, -2:x, -3:y}
+    const coseMapBuf = Buffer.concat([
+      Buffer.from([0xa5]),
+      cborInt(1), cborInt(2),
+      cborInt(3), cborInt(-7),
+      cborInt(-1), cborInt(1),
+      cborInt(-2), cborBytes(xBuf),
+      cborInt(-3), cborBytes(yBuf),
+    ]);
+
+    const regOptsRes = await webauthnRegisterOpts(
+      makeReq("http://localhost:3000/api/admin/auth/webauthn/register/options", {
+        method: "POST",
+        cookies: { zequee_admin_session: aal2Admin.rawToken },
+        body: {},
+      })
+    );
+    expect(regOptsRes.status).toBe(200);
+    const regOpts = await regOptsRes.json();
+
+    const credIdRaw = crypto.randomBytes(16);
+    const rpIdHash = crypto.createHash("sha256").update(regOpts.publicKey.rp.id).digest();
+    const lenBuf = Buffer.alloc(2);
+    lenBuf.writeUInt16BE(credIdRaw.length, 0);
+    const regAuthData = Buffer.concat([
+      rpIdHash,
+      Buffer.from([0x45]), // UP (0x01) + UV (0x04) + AT (0x40)
+      Buffer.from([0, 0, 0, 1]), // signCount = 1
+      Buffer.alloc(16, 0xaa), // AAGUID
+      lenBuf,
+      credIdRaw,
+      coseMapBuf,
+    ]);
+    const attObj = Buffer.concat([
+      Buffer.from([0xa3]),
+      cborText("fmt"), cborText("none"),
+      cborText("attStmt"), Buffer.from([0xa0]),
+      cborText("authData"), cborBytes(regAuthData),
+    ]);
+
+    const regClientData = Buffer.from(
+      JSON.stringify({
+        type: "webauthn.create",
+        challenge: regOpts.publicKey.challenge,
+        origin: "http://localhost:3000",
+      })
+    ).toString("base64url");
+
+    const regVerRes = await webauthnRegisterVerify(
+      makeReq("http://localhost:3000/api/admin/auth/webauthn/register/verify", {
+        method: "POST",
+        cookies: { zequee_admin_session: aal2Admin.rawToken },
+        body: {
+          challengeId: regOpts.challengeId,
+          label: "YubiKey 5C Atelier",
+          transports: ["usb"],
+          response: {
+            clientDataJSON: regClientData,
+            attestationObject: attObj.toString("base64url"),
+          },
+        },
+      })
+    );
+    expect(regVerRes.status).toBe(201);
+    const { credential } = await regVerRes.json();
+
+    // Create AAL1 session for the same admin and upgrade via WebAuthn assertion
+    const aal1Token = `adms_${crypto.randomBytes(24).toString("hex")}`;
+    await dbQuery(
+      `INSERT INTO commerce.admin_session (id, admin_id, token_hash, aal, idle_expires_at, absolute_expires_at)
+       VALUES ($1, $2, $3, 'aal1', NOW() + INTERVAL '5 minutes', NOW() + INTERVAL '10 minutes');`,
+      [`asid_${crypto.randomBytes(8).toString("hex")}`, aal2Admin.adminId, hashToken(aal1Token)]
+    );
+
+    const signAssertion = (challenge: string, origin: string, flagsByte: number, signCount: number) => {
+      const cdRaw = Buffer.from(
+        JSON.stringify({ type: "webauthn.get", challenge, origin })
+      );
+      const cnt = Buffer.alloc(4);
+      cnt.writeUInt32BE(signCount, 0);
+      const ad = Buffer.concat([rpIdHash, Buffer.from([flagsByte]), cnt]);
+      const signed = Buffer.concat([ad, crypto.createHash("sha256").update(cdRaw).digest()]);
+      const sig = crypto.sign("sha256", signed, privateKey);
+      return {
+        clientDataJSON: cdRaw.toString("base64url"),
+        authenticatorData: ad.toString("base64url"),
+        signature: sig.toString("base64url"),
+      };
+    };
+
+    // 1. Phished origin MUST fail and consume the challenge
+    const opts1 = await (
+      await webauthnLoginOpts(
+        makeReq("http://localhost:3000/api/admin/auth/webauthn/login/options", {
+          method: "POST",
+          cookies: { zequee_admin_session: aal1Token },
+          body: {},
+        })
+      )
+    ).json();
+    const phishRes = await webauthnLoginVerify(
+      makeReq("http://localhost:3000/api/admin/auth/webauthn/login/verify", {
+        method: "POST",
+        cookies: { zequee_admin_session: aal1Token },
+        body: {
+          challengeId: opts1.challengeId,
+          credentialId: credential.credentialId,
+          response: signAssertion(opts1.publicKey.challenge, "https://phish-zequee.evil", 0x05, 2),
+        },
+      })
+    );
+    expect(phishRes.status).toBe(401);
+
+    // Replaying same challengeId MUST fail cleanly
+    const replayRes = await webauthnLoginVerify(
+      makeReq("http://localhost:3000/api/admin/auth/webauthn/login/verify", {
+        method: "POST",
+        cookies: { zequee_admin_session: aal1Token },
+        body: {
+          challengeId: opts1.challengeId,
+          credentialId: credential.credentialId,
+          response: signAssertion(opts1.publicKey.challenge, "http://localhost:3000", 0x05, 2),
+        },
+      })
+    );
+    expect(replayRes.status).toBe(400);
+
+    // 2. Cloned signCount (<= stored 1) MUST fail
+    const opts2 = await (
+      await webauthnLoginOpts(
+        makeReq("http://localhost:3000/api/admin/auth/webauthn/login/options", {
+          method: "POST",
+          cookies: { zequee_admin_session: aal1Token },
+          body: {},
+        })
+      )
+    ).json();
+    const cloneRes = await webauthnLoginVerify(
+      makeReq("http://localhost:3000/api/admin/auth/webauthn/login/verify", {
+        method: "POST",
+        cookies: { zequee_admin_session: aal1Token },
+        body: {
+          challengeId: opts2.challengeId,
+          credentialId: credential.credentialId,
+          response: signAssertion(opts2.publicKey.challenge, "http://localhost:3000", 0x05, 1),
+        },
+      })
+    );
+    expect(cloneRes.status).toBe(401);
+    expect((await cloneRes.json()).code).toBe("WEBAUTHN_CLONED_AUTHENTICATOR");
+
+    // 3. Valid assertion (UV=1, signCount=2) upgrades AAL1 -> AAL2 and rotated cookie accesses protected admin API
+    const opts3 = await (
+      await webauthnLoginOpts(
+        makeReq("http://localhost:3000/api/admin/auth/webauthn/login/options", {
+          method: "POST",
+          cookies: { zequee_admin_session: aal1Token },
+          body: {},
+        })
+      )
+    ).json();
+    const loginOkRes = await webauthnLoginVerify(
+      makeReq("http://localhost:3000/api/admin/auth/webauthn/login/verify", {
+        method: "POST",
+        cookies: { zequee_admin_session: aal1Token },
+        body: {
+          challengeId: opts3.challengeId,
+          credentialId: credential.credentialId,
+          response: signAssertion(opts3.publicKey.challenge, "http://localhost:3000", 0x05, 2),
+        },
+      })
+    );
+    expect(loginOkRes.status).toBe(200);
+    const aal2WebAuthnCookie = loginOkRes.headers.get("set-cookie")?.match(/zequee_admin_session=([^;]+)/)?.[1];
+    expect(aal2WebAuthnCookie).toBeTruthy();
+
+    const overviewRes = await adminGetOverview(
+      makeReq("http://localhost:3000/api/admin/overview", {
+        cookies: { zequee_admin_session: aal2WebAuthnCookie! },
+      })
+    );
+    expect(overviewRes.status).toBe(200);
+
+    const listCredsRes = await webauthnListCreds(
+      makeReq("http://localhost:3000/api/admin/auth/webauthn/credentials", {
+        cookies: { zequee_admin_session: aal2WebAuthnCookie! },
+      })
+    );
+    expect(listCredsRes.status).toBe(200);
+    expect((await listCredsRes.json()).credentials.length).toBe(1);
+
+    // Revoking key succeeds because admin retains TOTP MFA fallback
+    const delCredRes = await webauthnDeleteCred(
+      makeReq("http://localhost:3000/api/admin/auth/webauthn/credentials", {
+        method: "DELETE",
+        cookies: { zequee_admin_session: aal2WebAuthnCookie! },
+        body: { credentialId: credential.id },
+      })
+    );
+    expect(delCredRes.status).toBe(200);
   });
 });

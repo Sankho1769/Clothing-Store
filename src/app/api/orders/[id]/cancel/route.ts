@@ -34,8 +34,9 @@ export async function POST(
         cart_id: string | null;
         status: string;
         fulfillment_status: string;
+        total_usd_cents: number;
       }>(
-        `SELECT id, customer_id, cart_id, status, fulfillment_status
+        `SELECT id, customer_id, cart_id, status, fulfillment_status, total_usd_cents
          FROM commerce."order"
          WHERE id = $1
          FOR UPDATE;`,
@@ -66,6 +67,22 @@ export async function POST(
         );
       }
 
+      const payRes = await tx.query<{
+        status: string;
+        provider_intent_id: string | null;
+        amount_usd_cents: number;
+        refunded_usd_cents: number;
+        refund_pending_cents: number;
+      }>(
+        `SELECT status, provider_intent_id, amount_usd_cents,
+                refunded_usd_cents, COALESCE(refund_pending_cents, 0) AS refund_pending_cents
+         FROM commerce.payment_record
+         WHERE order_id = $1
+         FOR UPDATE;`,
+        [order.id]
+      );
+      const pay = payRes.rows[0];
+
       await tx.query(
         `UPDATE commerce."order"
          SET status = 'cancelled',
@@ -84,6 +101,67 @@ export async function POST(
         order.id,
         customer.id,
       ]);
+
+      if (pay) {
+        if (pay.status === "authorized") {
+          await tx.query(
+            `UPDATE commerce.payment_record
+             SET status = 'voided',
+                 updated_at = NOW()
+             WHERE order_id = $1;`,
+            [order.id]
+          );
+          await tx.query(
+            `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
+             VALUES ('order', $1, 'PAYMENT_AUTHORIZATION_VOID_REQUIRED', $2::jsonb);`,
+            [
+              order.id,
+              JSON.stringify({
+                orderId: order.id,
+                customerId: customer.id,
+                providerIntentId: pay.provider_intent_id,
+              }),
+            ]
+          );
+        } else if (pay.status === "captured" || pay.status === "partially_refunded") {
+          const capturedCents = Number(pay.amount_usd_cents ?? order.total_usd_cents);
+          const remainingRefundable = Math.max(
+            0,
+            capturedCents - Number(pay.refunded_usd_cents ?? 0) - Number(pay.refund_pending_cents ?? 0)
+          );
+          await tx.query(
+            `UPDATE commerce.payment_record
+             SET status = CASE WHEN $2 > 0 THEN 'refund_pending' ELSE status END,
+                 refund_pending_cents = COALESCE(refund_pending_cents, 0) + $2,
+                 updated_at = NOW()
+             WHERE order_id = $1;`,
+            [order.id, remainingRefundable]
+          );
+          if (remainingRefundable > 0) {
+            await tx.query(
+              `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
+               VALUES ('order', $1, 'ORDER_CANCELLED_REFUND_REQUIRED', $2::jsonb);`,
+              [
+                order.id,
+                JSON.stringify({
+                  orderId: order.id,
+                  customerId: customer.id,
+                  providerIntentId: pay.provider_intent_id,
+                  refundPendingCents: remainingRefundable,
+                }),
+              ]
+            );
+          }
+        } else if (["requires_provider_approval", "requires_payment_method", "failed"].includes(pay.status)) {
+          await tx.query(
+            `UPDATE commerce.payment_record
+             SET status = 'cancelled',
+                 updated_at = NOW()
+             WHERE order_id = $1;`,
+            [order.id]
+          );
+        }
+      }
 
       await tx.query(
         `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)

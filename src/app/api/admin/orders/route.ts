@@ -105,12 +105,42 @@ export const PATCH = withApiPipeline(
   },
   async (req: NextRequest) => {
     const body = await parseBoundedJsonBody(req, adminOrderPatchSchema, { maxBytes: 8 * 1024 });
-    const requiredPerm = body.returnAction
-      ? body.returnAction.nextStatus === "refund_submitted"
-        ? "orders:refund"
-        : "returns:review"
-      : "orders:fulfill";
-    const admin = await requireAdminPermission(req, requiredPerm);
+    const hasFulfillmentMutation =
+      body.status !== undefined ||
+      body.fulfillmentStatus !== undefined ||
+      body.carrier !== undefined ||
+      body.trackingNumber !== undefined;
+
+    if (!hasFulfillmentMutation && !body.returnAction) {
+      throw new AppApiError(400, "VALIDATION_ERROR", "At least one order or return mutation field is required");
+    }
+
+    let admin = hasFulfillmentMutation
+      ? await requireAdminPermission(req, "orders:fulfill")
+      : null;
+
+    if (body.returnAction) {
+      if (body.returnAction.nextStatus === "rejected" && body.returnAction.restock) {
+        throw new AppApiError(
+          400,
+          "VALIDATION_ERROR",
+          "Rejected returns cannot restock inventory"
+        );
+      }
+      const needsRefundPerm =
+        body.returnAction.nextStatus === "refund_submitted" ||
+        body.returnAction.approvedRefundCents !== undefined;
+      if (needsRefundPerm) {
+        admin = await requireAdminPermission(req, "orders:refund");
+      }
+      if (body.returnAction.nextStatus !== "refund_submitted") {
+        admin = await requireAdminPermission(req, "returns:review");
+      }
+    }
+
+    if (!admin) {
+      throw new AppApiError(403, "FORBIDDEN_ADMIN_PERMISSION", "Administrative permission required");
+    }
 
     const updated = await withTransaction(
       async (tx) => {
@@ -161,6 +191,7 @@ export const PATCH = withApiPipeline(
                fulfillment_status = COALESCE($3, fulfillment_status),
                carrier = COALESCE($4, carrier),
                tracking_number = COALESCE($5, tracking_number),
+               cancelled_at = CASE WHEN $2 = 'cancelled' THEN COALESCE(cancelled_at, NOW()) ELSE cancelled_at END,
                delivered_at = CASE WHEN $3 = 'delivered' THEN NOW() ELSE delivered_at END,
                updated_at = NOW()
            WHERE id = $1;`,
@@ -172,6 +203,88 @@ export const PATCH = withApiPipeline(
             body.trackingNumber ?? null,
           ]
         );
+
+        if (body.status === "cancelled" || body.fulfillmentStatus === "cancelled") {
+          const cancelPayRes = await tx.query<{
+            status: string;
+            provider_intent_id: string | null;
+            amount_usd_cents: number;
+            refunded_usd_cents: number;
+            refund_pending_cents: number;
+          }>(
+            `SELECT status, provider_intent_id, amount_usd_cents,
+                    refunded_usd_cents, COALESCE(refund_pending_cents, 0) AS refund_pending_cents
+             FROM commerce.payment_record
+             WHERE order_id = $1
+             FOR UPDATE;`,
+            [current.id]
+          );
+          const cancelPay = cancelPayRes.rows[0];
+          if (cancelPay) {
+            if (cancelPay.status === "authorized") {
+              await tx.query(
+                `UPDATE commerce.payment_record SET status = 'voided', updated_at = NOW() WHERE order_id = $1;`,
+                [current.id]
+              );
+              await tx.query(
+                `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
+                 VALUES ('order', $1, 'PAYMENT_AUTHORIZATION_VOID_REQUIRED', $2::jsonb);`,
+                [
+                  current.id,
+                  JSON.stringify({
+                    orderId: current.id,
+                    adminId: admin.adminId,
+                    providerIntentId: cancelPay.provider_intent_id,
+                  }),
+                ]
+              );
+            } else if (cancelPay.status === "captured" || cancelPay.status === "partially_refunded") {
+              const capturedCents = Number(cancelPay.amount_usd_cents ?? current.total_usd_cents);
+              const remainingRefundable = Math.max(
+                0,
+                capturedCents -
+                  Number(cancelPay.refunded_usd_cents ?? 0) -
+                  Number(cancelPay.refund_pending_cents ?? 0)
+              );
+              await tx.query(
+                `UPDATE commerce.payment_record
+                 SET status = CASE WHEN $2 > 0 THEN 'refund_pending' ELSE status END,
+                     refund_pending_cents = COALESCE(refund_pending_cents, 0) + $2,
+                     updated_at = NOW()
+                 WHERE order_id = $1;`,
+                [current.id, remainingRefundable]
+              );
+              if (remainingRefundable > 0) {
+                await tx.query(
+                  `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
+                   VALUES ('order', $1, 'ORDER_CANCELLED_REFUND_REQUIRED', $2::jsonb);`,
+                  [
+                    current.id,
+                    JSON.stringify({
+                      orderId: current.id,
+                      adminId: admin.adminId,
+                      refundPendingCents: remainingRefundable,
+                    }),
+                  ]
+                );
+              }
+            } else if (
+              ["requires_provider_approval", "requires_payment_method", "failed"].includes(
+                cancelPay.status
+              )
+            ) {
+              await tx.query(
+                `UPDATE commerce.payment_record SET status = 'cancelled', updated_at = NOW() WHERE order_id = $1;`,
+                [current.id]
+              );
+            }
+          }
+
+          await tx.query(`SELECT commerce.restore_order_inventory_atomic($1, $2);`, [
+            current.id,
+            admin.adminId,
+          ]);
+        }
 
         if (body.fulfillmentStatus === "shipped") {
           await tx.query(
@@ -251,18 +364,33 @@ export const PATCH = withApiPipeline(
               ret.approved_refund_cents ??
               Number(ret.requested_refund_cents);
 
-            // Lock payment_record FOR UPDATE: enforce (refunded + pending + new) <= captured amount
+            // Lock payment_record FOR UPDATE: require captured/partially_refunded/refund_pending
+            // (uncaptured authorizations must be voided, never refunded) and enforce (refunded + pending + new) <= captured amount
             const payRes = await tx.query<{
+              status: string;
               refunded_usd_cents: number;
               refund_pending_cents: number;
               amount_usd_cents: number;
             }>(
-              `SELECT refunded_usd_cents, COALESCE(refund_pending_cents, 0) AS refund_pending_cents, amount_usd_cents
+              `SELECT status, refunded_usd_cents,
+                      COALESCE(refund_pending_cents, 0) AS refund_pending_cents,
+                      amount_usd_cents
                FROM commerce.payment_record
                WHERE order_id = $1
                FOR UPDATE;`,
               [current.id]
             );
+            const payStatus = payRes.rows[0]?.status ?? "";
+            if (
+              !["paid", "fulfilled", "cancelled"].includes(effectiveStatus) ||
+              !["captured", "partially_refunded", "refund_pending"].includes(payStatus)
+            ) {
+              throw new AppApiError(
+                409,
+                "REFUND_REQUIRES_CAPTURED_PAYMENT",
+                `Cannot submit refund for order status "${effectiveStatus}" / payment status "${payStatus || "none"}"`
+              );
+            }
 
             const alreadyRefunded = Number(payRes.rows[0]?.refunded_usd_cents ?? 0);
             const alreadyPending = Number(payRes.rows[0]?.refund_pending_cents ?? 0);
