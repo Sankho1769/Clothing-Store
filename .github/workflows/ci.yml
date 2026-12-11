@@ -139,9 +139,17 @@ jobs:
       - name: Gitleaks full Git-history secret scan
         run: |
           mkdir -p assets/security/scans
-          docker run --rm -v "${{ github.workspace }}:/repo" \
-            zricethezav/gitleaks:v8.24.3 git /repo --no-banner --redact \
-            --report-format json --report-path /repo/assets/security/scans/gitleaks.json --exit-code 1
+          set +e
+          docker run --rm --entrypoint sh -v "${{ github.workspace }}:/repo" \
+            zricethezav/gitleaks:v8.24.3 -c \
+            "git config --global --add safe.directory /repo && gitleaks git /repo --no-banner --redact --report-format json --report-path /repo/assets/security/scans/gitleaks.json --exit-code 1"
+          GL_EXIT=$?
+          set -e
+          echo "Gitleaks exit code: $GL_EXIT"
+          if [ -f assets/security/scans/gitleaks.json ]; then
+            node -e 'const f=require("./assets/security/scans/gitleaks.json"); console.log("Gitleaks findings count:", Array.isArray(f)?f.length:0); if(Array.isArray(f)) console.log(f.slice(0,20).map(x=>({RuleID:x.RuleID,File:x.File,Line:x.StartLine})));'
+          fi
+          exit $GL_EXIT
 
       - name: Semgrep SAST scan (TypeScript / Next.js / Security Audit)
         run: |
