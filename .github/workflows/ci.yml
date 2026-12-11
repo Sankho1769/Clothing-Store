@@ -125,40 +125,96 @@ jobs:
             assets/security/reports/
           if-no-files-found: ignore
 
-  security-scans:
-    name: SAST, Git Secret History & Container Vulnerability Scans
+  gitleaks-history:
+    name: Gitleaks Full Git-History Secret Scan
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 10
     steps:
       - name: Checkout repository (full history)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      - name: Gitleaks full Git-history secret scan
+      - name: Run Gitleaks on full Git history
         run: |
           mkdir -p assets/security/scans
           set +e
           docker run --rm --entrypoint sh -v "${{ github.workspace }}:/repo" \
             zricethezav/gitleaks:v8.24.3 -c \
-            "git config --global --add safe.directory /repo && gitleaks git /repo --no-banner --redact --report-format json --report-path /repo/assets/security/scans/gitleaks.json --exit-code 1"
+            "git config --global --add safe.directory /repo && gitleaks git /repo --no-banner --redact --report-format json --report-path /repo/assets/security/scans/gitleaks.json --exit-code 1" > /tmp/gitleaks.out 2>&1
           GL_EXIT=$?
           set -e
-          echo "Gitleaks exit code: $GL_EXIT"
+          cat /tmp/gitleaks.out
           if [ -f assets/security/scans/gitleaks.json ]; then
-            node -e 'const f=require("./assets/security/scans/gitleaks.json"); console.log("Gitleaks findings count:", Array.isArray(f)?f.length:0); if(Array.isArray(f)) console.log(f.slice(0,20).map(x=>({RuleID:x.RuleID,File:x.File,Line:x.StartLine})));'
+            node -e '
+              const f = require("./assets/security/scans/gitleaks.json");
+              const list = Array.isArray(f) ? f : [];
+              console.log("::warning title=GitleaksCount::count=" + list.length);
+              for (const x of list.slice(0, 10)) {
+                console.log("::error file=" + x.File + ",line=" + x.StartLine + "::Gitleaks Rule=" + x.RuleID + " Commit=" + (x.Commit || "").slice(0, 7));
+              }
+            '
+          else
+            node -e 'const fs=require("fs"); console.log("::error title=GitleaksNoReport::" + fs.readFileSync("/tmp/gitleaks.out","utf8").slice(0,400).replace(/\n/g," "));'
           fi
           exit $GL_EXIT
 
-      - name: Semgrep SAST scan (TypeScript / Next.js / Security Audit)
+      - name: Upload Gitleaks report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zequee-gitleaks-report
+          path: assets/security/scans/gitleaks.json
+          if-no-files-found: ignore
+
+  semgrep-sast:
+    name: Semgrep SAST Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Run Semgrep SAST (TypeScript / Next.js / Security Audit)
         run: |
+          mkdir -p assets/security/scans
           python3 -m venv /tmp/semgrep-venv
           /tmp/semgrep-venv/bin/pip install --no-cache-dir -q semgrep
+          set +e
           /tmp/semgrep-venv/bin/semgrep scan \
             --config p/typescript --config p/nextjs --config p/security-audit \
             --severity ERROR --error \
-            --json -o assets/security/scans/semgrep.json src
+            --json -o assets/security/scans/semgrep.json src > /tmp/semgrep.out 2>&1
+          SG_EXIT=$?
+          set -e
+          cat /tmp/semgrep.out
+          if [ -f assets/security/scans/semgrep.json ]; then
+            node -e '
+              const r = require("./assets/security/scans/semgrep.json");
+              const res = r.results || [];
+              console.log("::warning title=SemgrepSummary::results=" + res.length + " errors=" + (r.errors||[]).length);
+              for (const x of res.slice(0, 10)) {
+                console.log("::error file=" + x.path + ",line=" + (x.start?.line||1) + "::Semgrep Rule=" + x.check_id);
+              }
+            '
+          fi
+          exit $SG_EXIT
+
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zequee-semgrep-report
+          path: assets/security/scans/semgrep.json
+          if-no-files-found: ignore
+
+  container-build-and-trivy:
+    name: Production Docker Runtime Verification & Trivy Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Build production Docker image & verify runtime Node 24 Argon2id + non-root UID 1001
         run: |
@@ -170,6 +226,7 @@ jobs:
 
       - name: Trivy filesystem & container image vulnerability scan
         run: |
+          mkdir -p assets/security/scans
           docker run --rm -v "${{ github.workspace }}:/repo" \
             aquasec/trivy:0.58.2 fs --scanners vuln,misconfig \
             --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
@@ -179,10 +236,10 @@ jobs:
             aquasec/trivy:0.58.2 image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
             --format json --output /repo/assets/security/scans/trivy-image.json zequee-storefront:ci
 
-      - name: Upload SAST, Gitleaks & Trivy scan artifacts
+      - name: Upload Trivy scan artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: zequee-security-scans
+          name: zequee-trivy-reports
           path: assets/security/scans/
           if-no-files-found: ignore
