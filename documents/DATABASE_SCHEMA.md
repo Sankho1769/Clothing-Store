@@ -1,7 +1,7 @@
 # DATABASE DESIGN, DATA DICTIONARY & SECURITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
 ### Document ID: `DB-ZKQ-2026-V10.5`
-### Status: 14 MIGRATIONS & 11 SECURITY DEFINER FUNCTIONS VERIFIED LOCALLY (`PGlite`) • LIVE SUPABASE BLOCKED ON `OWN-01`
+### Status: 14 MIGRATIONS VERIFIED LOCALLY AND APPLIED TO LIVE ZEQUEE • DIRECT TLS / ROLE LOGIN VERIFICATION BLOCKED ON `OWN-01`
 ### Last Updated: 2026-12-11
 
 ---
@@ -200,6 +200,10 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 ---
 
 ## 5. MIGRATION HISTORY & ORDERING
+
+### Live Supabase Verification (2026-12-11)
+
+The 14 migrations in this document were applied in timestamp order to the active `Zequee` project (`rqnenxraiprrxusgjmmc`, PostgreSQL 17.12). The Supabase migration registry contains all 14 entries, and `commerce.schema_migrations` contains all 14 local SHA-256 checksums. Live inspection found 36 commerce tables with RLS enabled, no `USAGE`/`CREATE` on `commerce` for `anon` or `authenticated`, and 10 `SECURITY DEFINER` functions with `search_path=commerce, pg_catalog` and no execute for those public roles. The four `zequee_*` roles are present as `NOLOGIN`, non-superuser and `NOBYPASSRLS`. No demo product rows exist yet. Direct application TLS, hostname/CA verification, role login isolation, and the repository live integration suite remain pending owner configuration of credentials and CA.
 
 1. **`20261130000000_init_commerce_schema.sql`** ([file link](../supabase/migrations/20261130000000_init_commerce_schema.sql)):
    - Initializes `commerce` schema and least-privilege roles (`zequee_app`, `zequee_migrator`, `zequee_worker`).

@@ -35,7 +35,7 @@
 | Milestone | Scope | Current Status |
 | :--- | :--- | :--- |
 | **`V10.5`** | Final residual source-code, Sharp timeout permit retention, 19-viewport 4-browser E2E, CI scans & canonical documentation sync | **Completed Locally + Verified in CI** |
-| **`V11.0`** | Live Supabase TLS/RLS/14-migration execution & multi-replica managed Redis TLS/ACL session verification | **Blocked on `OWN-01`, `OWN-02`** |
+| **`V11.0`** | Live Supabase TLS/RLS/14-migration execution & multi-replica managed Redis TLS/ACL session verification | **Partially complete: all 14 migrations applied on Zequee; blocked on OWN-01 direct TLS/login-role verification and OWN-02 Redis** |
 | **`V12.0`** | Commercial PSP sandbox, carrier shipping, transactional email & counsel-approved tax/refund policy enforcement | **Blocked on Commercial Decisions + `OWN-05`** |
 | **`V13.0`** | Production Edge WAF, staging 10K concurrency soak benchmark & live PostgreSQL/Redis backup restoration drill | **Blocked on `OWN-06`, `OWN-07`, `OWN-08`** |
 | **`V14.0`** | Independent external third-party penetration test, physical WebAuthn key verification & owner commercial release authorization | **Blocked on `OWN-04`, `OWN-09`** |

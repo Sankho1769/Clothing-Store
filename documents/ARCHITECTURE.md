@@ -1,7 +1,7 @@
 # SYSTEM ARCHITECTURE, SECURITY & SCALABILITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
 ### Document ID: `ARCH-ZKQ-2026-V10.5`
-### Status: LOCAL ARCHITECTURE & CI VERIFIED • LIVE SUPABASE/REDIS BLOCKED (`OWN-01`/`OWN-02`) • OFFICIAL SYSTEM: ZEQUEE
+### Status: LOCAL ARCHITECTURE & CI VERIFIED • LIVE ZEQUEE MIGRATIONS APPLIED; DIRECT TLS/REDIS VERIFICATION BLOCKED (`OWN-01`/`OWN-02`) • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-11
 
 ---
@@ -237,11 +237,12 @@ To support **10,000 concurrent active users** during peak flash collections:
 - **Decision**: Adopt Next.js 14.2 App Router with Static Site Generation (SSG) for 63 catalog routes and server route handlers for API endpoints.
 - **Trade-off**: Requires strict separation between client components (`"use client"`) and server components.
 
-### ADR-002: Supabase PostgreSQL 16 with Isolated 'commerce' Schema
+### ADR-002: Supabase PostgreSQL with Isolated 'commerce' Schema
 - **Status**: **ACCEPTED & VERIFIED**
 - **Context**: Need relational ACID compliance, enterprise connection pooling, and strict schema isolation.
 - **Decision**: Provision tables in isolated `commerce` schema; revoke public PostgREST access; route all queries through server API.
 - **Trade-off**: Disables client-side Supabase SDK querying in favor of zero-trust server API routing.
+- **Live development target note (2026-12-11)**: The identified Zequee Supabase project is running PostgreSQL 17.12. Its migrations and live RLS/role/function boundaries have been verified; direct TLS/CA and application-role login verification remain pending. The project version differs from the original PostgreSQL 16 implementation baseline.
 
 ### ADR-003: Node.js OWASP Argon2id for Password Hashing
 - **Status**: **ACCEPTED & VERIFIED**
