@@ -1,8 +1,8 @@
 # TECHNOLOGY STACK AND ENGINEERING DECISIONS
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `TECH-ZKQ-2026-V9.2`
-### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-12-01
+### Document ID: `TECH-ZKQ-2026-V10.5`
+### Status: NEXT.JS 16.4.6 + NODE 24 + SUPABASE POSTGRES 16 + REDIS + WEBAUTHN + SHARP + CI SECURITY SCANS • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-12-11
 
 ---
 
@@ -13,13 +13,14 @@ The **Zequee** digital platform utilizes a single cohesive Next.js + PostgreSQL 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │                          CLIENT TIERS                                  │
-│  Next.js 14 Web Storefront   •   PWA   •   Native Apps (React Native)  │
+│  Next.js 16 Web Storefront   •   PWA   •   Future Native Mobile Apps   │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │ HTTPS (TLS verify-full)
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │                        API & ROUTING LAYER                             │
-│   Next.js Typed Route Handlers (/api/*)   •   Medusa v2 API Engine     │
+│  src/proxy.ts Boundary • Next.js Typed API Handlers (/api/*)           │
+│  Argon2id + @simplewebauthn/server + sharp@0.35.6 + Outbox Worker      │
 └──────────────────┬─────────────────────────────────┬───────────────────┘
                    │                                 │
                    ▼                                 ▼

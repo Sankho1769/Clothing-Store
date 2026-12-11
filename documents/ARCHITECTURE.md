@@ -1,8 +1,8 @@
 # SYSTEM ARCHITECTURE, SECURITY & SCALABILITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `ARCH-ZKQ-2026-V9.2`
-### Status: PHASE 9.2 BACKEND STABILIZED (LOCAL) • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-12-01
+### Document ID: `ARCH-ZKQ-2026-V10.5`
+### Status: LOCAL ARCHITECTURE & CI VERIFIED • LIVE SUPABASE/REDIS BLOCKED (`OWN-01`/`OWN-02`) • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-12-11
 
 ---
 
@@ -12,13 +12,13 @@
 ```mermaid
 flowchart TD
     Customer["Fashion Customer (Web / PWA)"]
-    Admin["Administrator (AAL2 TOTP MFA)"]
+    Admin["Administrator (AAL2 TOTP + FIDO2 WebAuthn)"]
     
     subgraph ZequeeSystem["Zequee Commerce Platform"]
-        Storefront["Next.js 14 Storefront & Edge Middleware"]
+        Storefront["Next.js 16.4.6 Storefront & src/proxy.ts"]
         CommerceAPI["Zequee Server API Pipeline (/api/*)"]
-        OutboxWorker["Transactional Outbox & Sweep Workers"]
-        Database[("Supabase PostgreSQL 16 (Schema: commerce)")]
+        OutboxWorker["Transactional Outbox, Recovery & Sweep Workers"]
+        Database[("Supabase PostgreSQL 16 (Schema: commerce, 14 Migrations)")]
         CacheStore[("Redis 7 Cache, Revocation & Rate Limits")]
     end
     
@@ -39,7 +39,7 @@ flowchart TD
 ```mermaid
 flowchart LR
     Browser["Client Browser / PWA"] -->|HTTPS / Port 443| CDN["Edge Middleware & CDN / WAF"]
-    CDN -->|Dynamic API & Pages| NextApp["Next.js 14 Application Cluster"]
+    CDN -->|Dynamic API & Pages| NextApp["Next.js 16.4.6 Application Cluster"]
     
     subgraph AppCluster["Application Tier"]
         NextApp -->|App Router SSR & SSG| NextStorefront["Storefront Server"]

@@ -1,8 +1,8 @@
 # DATABASE DESIGN, DATA DICTIONARY & SECURITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `DB-ZKQ-2026-V10.1-DRAFT`
-### Status: 11 MIGRATIONS VERIFIED LOCALLY • LIVE SUPABASE EXECUTION PENDING CREDENTIALS
-### Last Updated: 2026-12-10
+### Document ID: `DB-ZKQ-2026-V10.5`
+### Status: 14 MIGRATIONS & 11 SECURITY DEFINER FUNCTIONS VERIFIED LOCALLY (`PGlite`) • LIVE SUPABASE BLOCKED ON `OWN-01`
+### Last Updated: 2026-12-11
 
 ---
 
@@ -231,4 +231,10 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
    - Separates refund lifecycle states (`requested`, `approved`, `received`, `refund_submitted`, `refunded`, `refund_failed`, `rejected`), adds idempotent `restocked_at` guard & `provider_refund_id` on `commerce.return_request`, adds `refund_pending_cents` allocation tracking on `commerce.payment_record`, and ensures orders are marked `refunded` only after signed provider webhook confirmation.
 11. **`20261210000000_security_audit_privileges_and_definer_functions.sql`** ([file link](../supabase/migrations/20261210000000_security_audit_privileges_and_definer_functions.sql)):
    - Adds administrative login lockout columns (`failed_login_attempts`, `locked_until` on `commerce.admin_user`), idempotent `restocked_on_cancel_at` guard on `commerce."order"`, grants `INSERT` on `commerce.outbox_event` to `zequee_admin_auth`, and adds `SECURITY DEFINER SET search_path = commerce, pg_catalog` functions `commerce.consume_discount_atomic` and `commerce.restore_order_inventory_atomic` (locked from `PUBLIC`/`anon`/`authenticated`).
-   - All 11 migrations verified locally in `@electric-sql/pglite` (`tests/phase10-preconnection-safety.test.ts` + `tests/security-penetration-audit.test.ts` including real `SET LOCAL ROLE` permission enforcement); live remote Supabase execution remains blocked pending authorized `.env.local` credentials and `.certs/prod-ca-2021.crt`.
+12. **`20261210010000_expire_unpaid_pending_orders_sweep.sql`** ([file link](../supabase/migrations/20261210010000_expire_unpaid_pending_orders_sweep.sql)):
+   - Extends `payment_record_status_check` and adds `commerce.expire_unpaid_pending_orders(INT)` (`SECURITY DEFINER SET search_path = commerce, pg_catalog`, `EXECUTE` granted strictly to `zequee_worker`), skipping active/unresolved payment intents at the 30-minute window.
+13. **`20261210020000_admin_webauthn_fido2.sql`** ([file link](../supabase/migrations/20261210020000_admin_webauthn_fido2.sql)):
+   - Provisions `commerce.admin_webauthn_credential` and `commerce.admin_webauthn_challenge` with `FORCE ROW LEVEL SECURITY` scoped exclusively to `zequee_admin_auth`.
+14. **`20261210030000_v104_void_pending_reconcile_and_webauthn_cose.sql`** ([file link](../supabase/migrations/20261210030000_v104_void_pending_reconcile_and_webauthn_cose.sql)):
+   - Adds `'void_pending'` and `'reconciliation_required'` to `payment_record_status_check`, adds native COSE storage (`public_key_cose_b64`, `device_type`, `backed_up`) for `@simplewebauthn/server`, and provisions `commerce.expire_stale_unresolved_orders(INT)` (`120m` hard SLA) and `commerce.record_payment_recovery_dispatch(...)` (`EXECUTE` granted strictly to `zequee_worker`).
+   - All **14 migrations** and **11 `commerce` functions** verified locally on `@electric-sql/pglite` (`tests/phase10-preconnection-safety.test.ts` + `tests/security-penetration-audit.test.ts` including real `SET LOCAL ROLE` checks); live remote Supabase execution remains blocked pending authorized `.env.local` credentials and `.certs/prod-ca-2021.crt` (`OWN-01`).

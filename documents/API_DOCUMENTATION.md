@@ -1,8 +1,8 @@
 # API REFERENCE & INTEGRATION CONTRACT SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `API-ZKQ-2026-V10.0-DRAFT`
-### Status: CORE COMMERCE, ORDERS, RETURNS, ADMIN RBAC & CI/CD IMPLEMENTED (LIVE SUPABASE/REDIS BLOCKED) • OFFICIAL SYSTEM: ZEQUEE
-### Last Updated: 2026-12-03
+### Document ID: `API-ZKQ-2026-V10.5`
+### Status: CORE COMMERCE, ORDERS, RETURNS, WEBAUTHN, SHARP MEDIA, VOID_PENDING/RECONCILIATION & 8-ROLE RBAC LOCALLY VERIFIED • LIVE SUPABASE/REDIS/PROVIDERS BLOCKED • OFFICIAL SYSTEM: ZEQUEE
+### Last Updated: 2026-12-11
 
 ---
 
@@ -11,8 +11,8 @@
 ### 1.1 Architectural Scope & Hardened Pipeline
 All Zequee Next.js App Router API routes run through `src/lib/api/pipeline.ts` (`withApiPipeline`) and `src/proxy.ts` (`TRUSTED_PROXY_COUNT`-enforced Edge boundary):
 1. **Storefront & Catalogue APIs (`/api/health`, `/api/health/ready`, `/api/openapi.json`, `/api/products`, `/api/products/[slug]`, `/api/search`)**: Windowless single-query SQL CTE + `json_agg` repository (`src/lib/commerce/product-repository.ts`, eliminating `COUNT(*) OVER()`), `?summary=true` compact DTO, `ETag`/`304 Not Modified`, single-flight stampede coalescing with ownership-checked Redis lease renewal/Lua release, and shared-NAT actor-scoped rate limiting.
-2. **Identity, Sessions & Admin MFA APIs (`/api/auth/*`, `/api/admin/auth/*`, `/api/account`)**: Argon2id hashing (`MAX_CONCURRENT_HASHES=4`) + legacy rehash-on-login, `__Host-zequee_session` (HTTPS), idle/absolute timeouts, device session management (`/api/auth/sessions`, `/api/auth/logout-all`), race-safe Redis revocation markers, and two-step admin TOTP MFA elevation (`AAL1 -> AAL2`).
-3. **Cart, Wishlist, Checkout & Outbox Boundary (`/api/cart*`, `/api/wishlist`, `/api/checkout/*`, `/api/payments/intent`, `/api/webhooks/payment`)**: Persistent guest/customer carts, server-authoritative pricing, actor-scoped idempotency, atomic row-locked inventory reservation/commit with pool backpressure isolation, durable `commerce.outbox_event` persistence with deterministic external `idempotencyKey`, and signed HMAC webhook processing.
+2. **Identity, Sessions & Admin MFA/WebAuthn APIs (`/api/auth/*`, `/api/admin/auth/*`, `/api/admin/auth/webauthn/*`, `/api/account`)**: Argon2id hashing (`MAX_CONCURRENT_HASHES=4`) + legacy rehash-on-login, `__Host-zequee_session` (HTTPS), idle/absolute timeouts, device session management (`/api/auth/sessions`, `/api/auth/logout-all`), atomic password reset & deletion revocation, race-safe Redis revocation markers, two-step admin TOTP MFA + recovery codes, and `@simplewebauthn/server` FIDO2 hardware MFA (`/api/admin/auth/webauthn/{register/options,register/verify,login/options,login/verify,credentials}`).
+3. **Cart, Wishlist, Checkout & Outbox Boundary (`/api/cart*`, `/api/wishlist`, `/api/checkout/*`, `/api/payments/intent`, `/api/webhooks/payment`, `/api/security/csp-report`)**: Persistent guest/customer carts, server-authoritative pricing, actor-scoped idempotency, atomic row-locked inventory reservation/commit/cancel-restore with pool backpressure isolation, `void_pending`/`refund_pending`/`reconciliation_required` lifecycle states (`payment.voided`/`payment.void_failed`/`payment.refunded`/`payment.refund_failed`), durable `commerce.outbox_event` idempotent recovery consumer (`record_payment_recovery_dispatch`), `sharp` bounded image sanitization (`/api/admin/media/validate`), and bounded CSP telemetry (`/api/security/csp-report`).
 
 ### 1.2 Common HTTP Headers & Safety Contracts
 - `Content-Type: application/json` (strictly enforced on JSON write endpoints; rejects unsupported media types with HTTP `415`)

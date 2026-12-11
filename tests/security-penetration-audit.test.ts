@@ -1406,6 +1406,25 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
     expect(parallelImages.filter((r) => r.ok).length).toBe(10);
     expect(parallelImages.filter((r) => !r.ok && r.error.includes("queue saturated")).length).toBe(2);
 
+    // 4b. Permit retention on timeout: timed-out caller rejects fast, but permit stays held until native work finishes!
+    let resolveSlowHook!: () => void;
+    const slowHookPromise = new Promise<void>((res) => {
+      resolveSlowHook = res;
+    });
+    const timedOut = await processAndValidateUploadedImage({
+      bytes: cleanSource,
+      declaredMime: "image/png",
+      purpose: "product_public",
+      ownerId: "adm_timeout_test",
+      deadlineMsForTesting: 25,
+      decodeHookForTesting: () => slowHookPromise,
+    });
+    expect(timedOut.ok).toBe(false);
+    expect(getImageProcessorStats().active).toBe(1); // Permit MUST remain held while native work is un-settled!
+    resolveSlowHook();
+    await new Promise((r) => setTimeout(r, 40));
+    expect(getImageProcessorStats().active).toBe(0); // Permit released cleanly once native work terminates!
+
     // 5. CSP excludes broad https: wildcard, enforces frame-src 'none', script-src-attr 'none', strict API CSP & tests csp-report endpoint
     const hdrGroups = await nextConfig.headers();
     const globalHeaders = hdrGroups[0].headers;

@@ -1,57 +1,54 @@
 # DEVELOPMENT ROADMAP & ENGINEERING TASK TRACKER
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
-### Document ID: `TSK-ZKQ-2026-V10.1-DRAFT`
-### Status: PHASE 10-15 SECURITY AUDIT REMEDIATED LOCALLY • LIVE SUPABASE/DOCKER/COMMERCIAL BLOCKED
-### Last Updated: 2026-12-10
+### Document ID: `TSK-ZKQ-2026-V10.5`
+### Status: LOCAL DEVELOPMENT COMPLETE • CI SCANS VERIFIED • COMMERCIAL CUTOVER BLOCKED ON EXTERNAL REQUIREMENTS
+### Last Updated: 2026-12-11
 
-> Note: Completion claims below follow observed test evidence rather than estimated percentages. Live Supabase, local Windows Docker Desktop engine, commercial providers, legal compliance sign-off, and external penetration testing remain pending; full Security Register, STRIDE Threat Model, and Permission Matrices are maintained in `documents/SECURITY_REGISTER.md` alongside 11 verified local SQL migrations (`20261130000000`–`20261210000000`).
-
----
-
-## 1. EXECUTIVE DEVELOPMENT ROADMAP SUMMARY
-
-| Phase # | Phase Title | Status | Completion % | Key Verified Deliverable / Milestone |
-| :---: | :--- | :---: | :---: | :--- |
-| **01** | **Product Planning & Requirements** | **VERIFIED** | 100% | Baselined PRD with personas, functional & non-functional requirements. |
-| **02** | **UI/UX & Design System Architecture** | **VERIFIED** | 100% | Frozen design tokens, typography, luxury colorway, 20 UX patterns. |
-| **03** | **Commercial Frontend Development** | **VERIFIED** | 100% | 14-section homepage, dedicated `/shop`, department portals, PDP gallery. |
-| **04** | **Cinematic Hero & Motion Choreography**| **VERIFIED** | 100% | 7-campaign alternating runway hero, 7-phase continuous spin travel. |
-| **05** | **Frontend Stabilization & Freezing** | **VERIFIED** | 100% | 19 viewports verified, zero overflow, native smooth scrolling, PWA. |
-| **06** | **Backend Architecture & Threat Modeling**| **VERIFIED** | 100% | STRIDE threat model, OWASP ASVS Level 2 baseline, Supabase blueprint. |
-| **07** | **PostgreSQL Core Pool & TLS Layer** | **IMPLEMENTED** | 90% | `pg` pool (`sslmode=verify-full`), `npm run db:verify`, retries, PGlite verified; remote Supabase `.env.local` creds pending. |
-| **08** | **Database & Catalogue Migration** | **VERIFIED (LOCAL)** | 90% | 5 SQL migrations (`20261130000000`–`20261201030000`) + idempotent 36-product seed executed in PGlite; remote Supabase pending `.env.local`. |
-| **09** | **Authentication, Sessions & Admin MFA** | **VERIFIED (CODE)** | 95% | OWASP Argon2id + rehash-on-login, `__Host-` sessions, idle/absolute timeouts, device management, logout-all, race-safe Redis revocation tombstones, admin AAL2 TOTP MFA verified; external SMTP pending. |
-| **10** | **Cart, Wishlist & Atomic Inventory** | **VERIFIED** | 95% | DB persistent carts (`/api/cart*`), isolated `/api/wishlist`, expiration sweep & atomic reserve/commit (`chk_positive_available`) verified. |
-| **11** | **Checkout, Outbox, Payments & Orders** | **VERIFIED (LOCAL)** | 90% | Actor-scoped idempotency, durable `commerce.outbox_event` + `FOR UPDATE SKIP LOCKED` worker (`dead_letter`/retries), server-authoritative pricing & signed webhooks verified; live gateway approval (`ZEQUEE_PAYMENTS_APPROVED=false`) pending. |
-| **12** | **Administrative Auth & DB Operations** | **IN PROGRESS** | 50% | Admin login (`/api/admin/auth/login`), TOTP MFA (`/api/admin/auth/mfa`), session rotation & separated RBAC DB roles verified; back-office UI pending. |
-| **13** | **International Commerce & DDP Taxation** | **PLANNED** | 40% | Dev pricing/tax fixtures (`8% US` flagged as dev fixture); live tax nexus & DHL Express APIs pending. |
-| **14** | **Notifications, Returns & Customer RMA**| **PLANNED** | 25% | Durable outbox delivery contract persisted at checkout; automated Resend dispatch & RMA returns UI pending. |
-| **15** | **Security Hardening & Pipeline Gates**| **VERIFIED (CODE)**| 95% | Centralized `withApiPipeline`, Edge middleware, RFC 9457, `413`/`415`/CSRF/prototype scrubbing, private `no-store` cache headers, locked `search_path`, safe `/api/health`, hardened PWA SW (`zequee-cache-v2`), CycloneDX SBOM & secret scanner (`0` findings); external pentest pending. |
-| **16** | **API Optimization & Load Verification**| **SEPARATED LOCAL VERIFIED**| 85% | Windowless catalog SQL (`COUNT(*) OVER()` removed), `pg_cancel_backend` + `lock_timeout` + `query_timeout`, shared-NAT actor rate-limit isolation, Argon2id cap `4`; separated Scenario A (**65.96 RPS, 0 429s**), Scenario C (**105.68 RPS, 0 429s**), Scenario D (**400/403/200**), Scenario B (**54 429s, 0 5xx**); distributed 10k cluster pending. |
-| **17** | **Production Cloud Deployment** | **PLANNED** | 20% | Docker compose local stack verified; cloud cluster orchestration pending. |
-| **18** | **Zequee Native Android Application** | **ROADMAP** | 0% | React Native / Expo architecture planned. |
-| **19** | **Zequee Native iOS Application** | **ROADMAP** | 0% | React Native / Expo architecture planned. |
-| **20** | **Commercial Launch & Ongoing SRE** | **ROADMAP** | 0% | Post-launch monitoring, SLO tracking, and automated disaster recovery. |
-
-**Overall Platform Implementation Progress**: **68.0%** (Phases 1–7 fully verified; Phases 8–10 substantially verified; Phases 11–17 in active implementation).
+> Tracking below reflects observed test evidence rather than estimated percentages. Allowed task states: `Not started`, `In progress`, `Implemented`, `Locally verified`, `Live integration verified`, `Blocked externally`, `Accepted with documented limitations`, `Completed`. Consolidated owner prerequisites and commercial policy decisions reside in [OWNER_ACTION_REGISTER.md](file:///c:/Users/SHUBHAM/Desktop/Clothing%20Store/documents/OWNER_ACTION_REGISTER.md), and the security register resides in [SECURITY_REGISTER.md](file:///c:/Users/SHUBHAM/Desktop/Clothing%20Store/documents/SECURITY_REGISTER.md).
 
 ---
 
-## 2. ACTIVE CRITICAL PATH & SPRINT PRIORITIES
+## 1. STRUCTURED EXECUTION & VERIFICATION MATRIX (V10.5)
 
-```
-[Phase 07: Supabase Schema] ──► [Phase 09: Argon2id Auth] ──► [Phase 10: Atomic Inventory]
-          │                                                               │
-          ▼                                                               ▼
-[Phase 08: Commerce SQL Seed] ────────────────────────────► [Phase 11: Payment Boundary / Outbox]
-                                                                          │
-                                                                          ▼
-                                                             [Phase 16: 10k Concurrency Test]
-```
+| Task ID | Requirement | Priority | Dependency | Implementation Status | Verification Status | Evidence | Blocker | Owner Action |
+| :--- | :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`TSK-FE-001`** | Approved storefront, 7-stage 3D hero, PWA & responsive matrix (`320–3840px`) across 4 engines | P0 | None | Implemented | Completed (emulated browsers; physical devices pending) | `tests/e2e/storefront.spec.ts`, `hero-visual-regression.spec.ts`, `responsive-wcag-matrix.spec.ts` (`42/42` passed across Chromium, Mobile Chrome, Firefox, WebKit) | Physical macOS/iOS Safari telemetry | Physical device sanity check on staging |
+| **`TSK-BE-001`** | Core customer auth, Argon2id, Opaque `__Host-` sessions, reset/deletion atomicity & cart/wishlist/orders | P0 | DB & Redis | Implemented | Locally verified (live DB pending) | `tests/phase11-12-commerce-admin.test.ts`, `tests/security-penetration-audit.test.ts` (`100/100` local Vitest passed; live CI Redis verified) | Live Supabase creds | `OWN-01` |
+| **`TSK-ADM-001`** | 8 Admin roles, 18 permissions, AAL2 TOTP + `@simplewebauthn/server` FIDO2 WebAuthn & RBAC anti-piggyback | P0 | Admin DB | Implemented | Locally verified (staging HTTPS key test pending) | `src/lib/auth/admin-rbac.ts`, `admin-webauthn.ts`, `V10.4-WEBAUTHN`, `V10.3-EXP & RBAC` | Physical FIDO2 key over HTTPS | `OWN-04` |
+| **`TSK-PAY-001`** | Financial state machine (`void_pending`/`refund_pending`), webhook HMAC/provider validation & idempotent recovery consumer | P0 | Approved PSP | Implemented (boundary) | Locally verified (`LIVE=false`) | `orders/[id]/cancel`, `webhooks/payment`, `email.ts`, `V10.3-FIN` (`payment.voided`/`void_failed`, late capture recovery) | Commercial PSP sandbox & policy approval | `OWN-05` |
+| **`TSK-INV-001`** | Unpaid order (30m) & unresolved gateway intent (120m) atomic expiration & stock restoration sweepers | P0 | Worker role | Implemented | Locally verified (`SET LOCAL ROLE zequee_worker`) | `20261210010000`, `20261210030000`, `SEC-013`, `V10.3-EXP`, `phase10-preconnection-safety` (`14` migrations / `11` functions) | Live Supabase multi-worker execution | `OWN-01` |
+| **`TSK-MED-001`** | Sharp pixel decoding/re-encoding (`<=2` active, `<=8` queue, `32MP`, EXIF strip, permit retention on timeout) | P1 | Storage S3 | Implemented | Locally verified | `src/lib/storage/media.ts`, `admin/media/validate`, `SEC-012`, `V10.3-MEDIA` | Production S3 bucket provisioning (`studio_private` disabled) | `OWN-03` |
+| **`TSK-CSP-001`** | Tightened CSP (`img`/`media`/`connect`/`frame`/`manifest`/`script-src-attr`), `/api` `default-src 'none'`, `/api/security/csp-report` | P2 | None | Implemented | Accepted with documented limitations | `next.config.mjs` (`'unsafe-inline'` retained intentionally for static storefront CDN cacheability), Playwright `42/42` | None locally | Accept CDN tradeoff or move SSR |
+| **`TSK-CI-001`** | CI pipeline (`tsc`, `lint`, `Vitest+Redis`, `Next build`, `Playwright`, `Gitleaks=0`, `Semgrep=0`, `Docker+Trivy=0`, `ZAP PASS`) | P0 | GitHub Actions | Completed | Completed | CI Run `48787481267` (`4/4` jobs passed) + `Dockerfile` hardened (runtime `npm`/`corepack`/`tar` removed) | Windows local Docker daemon absent | Optional local Docker install |
+| **`TSK-DB-LIVE`** | Live Supabase TLS `verify-full`, 14 migrations (`db:migrate`), RLS & Data API lockdown verification | P0 | `OWN-01` | Implemented (scripts ready) | Blocked externally | `scripts/verify-supabase.mjs`, `scripts/db-migrate.mjs`, `tests/live-postgres-supabase.test.ts` (skipped locally) | Missing `.env.local` real DB URIs & CA cert | `OWN-01` |
+| **`TSK-RED-LIVE`** | Isolated managed Redis (`rediss://`), ACLs, non-evicting revocation store & multi-replica session failover | P0 | `OWN-02` | Implemented (TLS/Lua ready) | Blocked externally | Local mock + CI Redis 7 verified; live multi-replica managed Redis pending | No managed Redis TLS URL or Windows daemon | `OWN-02` |
+| **`TSK-COM-001`** | Live PSP sandbox/cutover, DHL shipping carrier, Resend email, approved tax/return/refund policies | P0 | Legal + `OWN-05` | Blocked externally | Blocked externally | Provider boundaries isolated cleanly in `src/lib/{payments,shipping,notifications}` | Unapproved merchant entity, tax rules & PSP keys | `OWN-05` & Commercial Decisions |
+| **`TSK-SCL-001`** | Staged 10,000 concurrent active-user benchmark + 60m soak on staging infrastructure | P0 | `OWN-01`,`02`,`06` | Not started (script ready) | Blocked externally | `tests/load/k6-10k-user-workload.js` | Authorized staging cluster & load budget | `OWN-06` |
+| **`TSK-DR-001`** | Live PostgreSQL PITR/snapshot restore + security-state revocation reconciliation drill (`RPO<=15m`, `RTO<=60m`) | P0 | `OWN-01`,`02`,`07` | Implemented (runbook) | Blocked externally | `documents/DISASTER_RECOVERY.md` | Live staging Supabase + Redis backup target | `OWN-07` |
+| **`TSK-PEN-001`** | Edge WAF/DDoS perimeter + independent external third-party penetration test & retest | P0 | `OWN-08`,`09` | Not started | Blocked externally | Package ready (`SECURITY_REGISTER.md`, API inventory, OpenAPI) | Staging cluster, WAF provisioning & assessor engagement | `OWN-08`, `OWN-09` |
+| **`TSK-VS-001`** | Independent Virtual Studio branch integration & separate `SEC-015` privacy/biometric security acceptance | P1 | Independent dev | Blocked externally (disabled) | Not started | `documents/VIRTUAL_STUDIO_BOUNDARY.md`, `isCustomerPhotoProcessingEnabled() === false` | Independent feature branch & privacy/legal sign-off | Separate `SEC-015` gate |
 
 ---
 
-## 3. MASTER ENGINEERING TASK TRACKER
+## 2. MILESTONE TRACKER (PHASE PLAN)
+
+| Milestone | Scope | Current Status |
+| :--- | :--- | :--- |
+| **`V10.5`** | Final residual source-code, Sharp timeout permit retention, 19-viewport 4-browser E2E, CI scans & canonical documentation sync | **Completed Locally + Verified in CI** |
+| **`V11.0`** | Live Supabase TLS/RLS/14-migration execution & multi-replica managed Redis TLS/ACL session verification | **Blocked on `OWN-01`, `OWN-02`** |
+| **`V12.0`** | Commercial PSP sandbox, carrier shipping, transactional email & counsel-approved tax/refund policy enforcement | **Blocked on Commercial Decisions + `OWN-05`** |
+| **`V13.0`** | Production Edge WAF, staging 10K concurrency soak benchmark & live PostgreSQL/Redis backup restoration drill | **Blocked on `OWN-06`, `OWN-07`, `OWN-08`** |
+| **`V14.0`** | Independent external third-party penetration test, physical WebAuthn key verification & owner commercial release authorization | **Blocked on `OWN-04`, `OWN-09`** |
+| **`Virtual Studio`** | Independent developer integration, private storage S3 signed access, GPU isolation & biometric consent acceptance | **Intentionally Disabled (`SEC-015`)** |
+
+---
+
+## 3. ARCHIVED PHASE DETAILS (V10.1 BASELINE REFERENCES)
+- Earlier phases `01`–`20` (`TASK-PM-001` through `TASK-OPS-004`) are preserved as historical planning baselines; note prior references to `11 migrations` and `Next.js 14` have been superseded by **14 verified migrations** and **Next.js 16.4.6 (`src/proxy.ts`)** in Section 1 above.
+
+---
+
+## 3. ARCHIVED PHASE DETAIL NOTES (PRIOR V10.1 TASK IDS)
 
 ### Phase 01: Product Planning & Requirements
 - **`TASK-PM-001`**: Authoritative PRD Definition & Scope Baseling.

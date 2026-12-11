@@ -469,6 +469,8 @@ export async function processAndValidateUploadedImage(params: {
   declaredMime: string;
   purpose: "product_public" | "studio_private";
   ownerId: string;
+  deadlineMsForTesting?: number;
+  decodeHookForTesting?: () => Promise<void>;
 }): Promise<MediaValidationResult> {
   if (params.purpose === "studio_private" && !isCustomerPhotoProcessingEnabled()) {
     return {
@@ -495,15 +497,27 @@ export async function processAndValidateUploadedImage(params: {
   }
 
   let deadlineTimer: NodeJS.Timeout | undefined;
+  let permitReleased = false;
+  const releaseOnce = () => {
+    if (!permitReleased) {
+      permitReleased = true;
+      releaseImageDecodeSlot();
+    }
+  };
+
+  let pipeline: ReturnType<typeof sharp> | null = null;
   try {
-    const pipeline = sharp(params.bytes, {
+    pipeline = sharp(params.bytes, {
       limitInputPixels: MAX_IMAGE_PIXELS,
       failOn: "error",
       sequentialRead: true,
     }).timeout({ seconds: DECODE_DEADLINE_SECONDS });
 
     const runDecodeAndEncode = async () => {
-      const meta = await pipeline.metadata();
+      if (params.decodeHookForTesting) {
+        await params.decodeHookForTesting();
+      }
+      const meta = await pipeline!.metadata();
       const expectedFormat =
         preCheck.mime === "image/jpeg" ? "jpeg" : preCheck.mime === "image/png" ? "png" : "webp";
       if (meta.format !== expectedFormat) {
@@ -517,7 +531,7 @@ export async function processAndValidateUploadedImage(params: {
         return { error: metaDimErr } as const;
       }
 
-      let formatted = pipeline.rotate(); // Normalize EXIF orientation before metadata strip
+      let formatted = pipeline!.rotate(); // Normalize EXIF orientation before metadata strip
       if (preCheck.mime === "image/png") {
         formatted = formatted.png({ compressionLevel: 9 });
       } else if (preCheck.mime === "image/jpeg") {
@@ -530,12 +544,27 @@ export async function processAndValidateUploadedImage(params: {
       return { meta, reencodedBytes, info } as const;
     };
 
+    const effectiveDeadlineMs =
+      params.deadlineMsForTesting && params.deadlineMsForTesting > 0
+        ? params.deadlineMsForTesting
+        : (DECODE_DEADLINE_SECONDS + 1) * 1000;
+
+    // Retain the concurrency permit strictly until native work terminates cleanly —
+    // never release prematurely inside timeout rejection handler!
+    const guardedNativeWork = runDecodeAndEncode().finally(releaseOnce);
+    guardedNativeWork.catch(() => {});
+
     const result = await Promise.race([
-      runDecodeAndEncode(),
+      guardedNativeWork,
       new Promise<never>((_, reject) => {
         deadlineTimer = setTimeout(() => {
+          try {
+            pipeline?.destroy();
+          } catch {
+            // Best-effort abort of libvips stream on deadline
+          }
           reject(new Error("Image decode exceeded hard wall-clock processing deadline."));
-        }, (DECODE_DEADLINE_SECONDS + 1) * 1000);
+        }, effectiveDeadlineMs);
       }),
     ]);
 
@@ -600,6 +629,5 @@ export async function processAndValidateUploadedImage(params: {
     };
   } finally {
     if (deadlineTimer) clearTimeout(deadlineTimer);
-    releaseImageDecodeSlot();
   }
 }
