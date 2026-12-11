@@ -92,10 +92,89 @@ jobs:
           ADMIN_MFA_ENCRYPTION_KEY: ci_test_mfa_key_minimum_32_characters_long_003
         run: npx playwright test --project=chromium --project=mobile-chrome
 
-      - name: Upload SBOM artifact
+      - name: Run OWASP ZAP DAST baseline scan against production build
+        env:
+          ZEQUEE_ALLOW_LOCAL_E2E_DB: "true"
+          ZEQUEE_E2E_HARNESS: "playwright-local"
+          ZEQUEE_REQUIRE_POSTGRES: "false"
+          REDIS_URL: redis://127.0.0.1:6379
+          JWT_SECRET: ci_test_jwt_secret_minimum_32_characters_long_001
+          COOKIE_SECRET: ci_test_cookie_secret_minimum_32_characters_long_002
+          ADMIN_MFA_ENCRYPTION_KEY: ci_test_mfa_key_minimum_32_characters_long_003
+        run: |
+          mkdir -p assets/security/reports
+          nohup npm run start -- -p 3000 > /tmp/next-dast.log 2>&1 &
+          NEXT_PID=$!
+          trap "kill $NEXT_PID || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3000/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          docker run --rm --network host \
+            -v "${{ github.workspace }}/assets/security/reports:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:3000 -r zap-baseline.html -J zap-baseline.json -I
+
+      - name: Upload SBOM & DAST reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: zequee-sbom
-          path: assets/security/sbom-cyclonedx.json
+          name: zequee-sbom-and-dast
+          path: |
+            assets/security/sbom-cyclonedx.json
+            assets/security/reports/
+          if-no-files-found: ignore
+
+  security-scans:
+    name: SAST, Git Secret History & Container Vulnerability Scans
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks full Git-history secret scan
+        run: |
+          mkdir -p assets/security/scans
+          docker run --rm -v "${{ github.workspace }}:/repo" \
+            zricethezav/gitleaks:v8.24.3 git /repo --no-banner --redact \
+            --report-format json --report-path /repo/assets/security/scans/gitleaks.json --exit-code 1
+
+      - name: Semgrep SAST scan (TypeScript / Next.js / Security Audit)
+        run: |
+          python3 -m venv /tmp/semgrep-venv
+          /tmp/semgrep-venv/bin/pip install --no-cache-dir -q semgrep
+          /tmp/semgrep-venv/bin/semgrep scan \
+            --config p/typescript --config p/nextjs --config p/security-audit \
+            --severity ERROR --error \
+            --json -o assets/security/scans/semgrep.json src
+
+      - name: Build production Docker image & verify runtime Node 24 Argon2id + non-root UID 1001
+        run: |
+          docker build -t zequee-storefront:ci .
+          docker run --rm --entrypoint node zequee-storefront:ci -e "const c=require('crypto'); if(typeof c.argon2!=='function') { console.error('argon2 missing'); process.exit(1); } console.log('Container runtime OK:', process.version, 'argon2 verified');"
+          CONT_UID=$(docker run --rm --entrypoint id zequee-storefront:ci -u)
+          echo "Container UID: $CONT_UID"
+          test "$CONT_UID" = "1001"
+
+      - name: Trivy filesystem & container image vulnerability scan
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/repo" \
+            aquasec/trivy:0.58.2 fs --scanners vuln,misconfig \
+            --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
+            --format json --output /repo/assets/security/scans/trivy-fs.json /repo
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "${{ github.workspace }}:/repo" \
+            aquasec/trivy:0.58.2 image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
+            --format json --output /repo/assets/security/scans/trivy-image.json zequee-storefront:ci
+
+      - name: Upload SAST, Gitleaks & Trivy scan artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zequee-security-scans
+          path: assets/security/scans/
           if-no-files-found: ignore

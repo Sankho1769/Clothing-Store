@@ -4,8 +4,8 @@ import { withApiPipeline } from "@/lib/api/pipeline";
 import { AppApiError } from "@/lib/api/problem";
 import { requireAdminSession } from "@/lib/auth/admin-mfa";
 import {
+  createAdminAuthenticationOptions,
   resolveWebAuthnRpAndOrigin,
-  toBase64Url,
   WEBAUTHN_CHALLENGE_TTL_MS,
 } from "@/lib/auth/admin-webauthn";
 import { dbQuery } from "@/lib/db/pool";
@@ -22,7 +22,13 @@ export const POST = withApiPipeline(
   },
   async (req: NextRequest) => {
     const admin = await requireAdminSession(req, { minAal: "aal1" });
-    const { rpId, expectedOrigin } = resolveWebAuthnRpAndOrigin(req);
+    let rpId: string;
+    let expectedOrigin: string;
+    try {
+      ({ rpId, expectedOrigin } = resolveWebAuthnRpAndOrigin(req));
+    } catch {
+      throw new AppApiError(400, "UNTRUSTED_WEBAUTHN_HOST", "Untrusted WebAuthn host header");
+    }
 
     const adminState = await dbQuery<{ mfa_locked_until: string | null }>(
       `SELECT mfa_locked_until FROM commerce.admin_user WHERE id = $1 LIMIT 1;`,
@@ -54,7 +60,14 @@ export const POST = withApiPipeline(
       );
     }
 
-    const challenge = toBase64Url(crypto.randomBytes(32));
+    const publicKey = await createAdminAuthenticationOptions({
+      rpId,
+      allowCredentials: creds.rows.map((c) => ({
+        id: c.credential_id,
+        transports: c.transports ?? [],
+      })),
+    });
+
     const challengeId = `wchg_${crypto.randomBytes(12).toString("hex")}`;
     const expiresAt = new Date(Date.now() + WEBAUTHN_CHALLENGE_TTL_MS).toISOString();
 
@@ -62,26 +75,10 @@ export const POST = withApiPipeline(
       `INSERT INTO commerce.admin_webauthn_challenge (
          id, admin_id, purpose, challenge, rp_id, expected_origin, expires_at
        ) VALUES ($1, $2, 'authentication', $3, $4, $5, $6);`,
-      [challengeId, admin.adminId, challenge, rpId, expectedOrigin, expiresAt],
+      [challengeId, admin.adminId, publicKey.challenge, rpId, expectedOrigin, expiresAt],
       { retryTransient: false, role: "admin" }
     );
 
-    return NextResponse.json(
-      {
-        challengeId,
-        publicKey: {
-          challenge,
-          rpId,
-          timeout: 120000,
-          userVerification: "required",
-          allowCredentials: creds.rows.map((c) => ({
-            type: "public-key",
-            id: c.credential_id,
-            transports: c.transports ?? [],
-          })),
-        },
-      },
-      { status: 200 }
-    );
+    return NextResponse.json({ challengeId, publicKey }, { status: 200 });
   }
 );

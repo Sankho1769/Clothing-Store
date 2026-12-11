@@ -18,6 +18,8 @@ const webhookEventSchema = z
       "payment.authorized",
       "payment.captured",
       "payment.failed",
+      "payment.voided",
+      "payment.void_failed",
       "payment.refunded",
       "payment.refund_failed",
     ]),
@@ -157,7 +159,7 @@ export const POST = withApiPipeline(
           if (orderRow.status === "cancelled") {
             await tx.query(
               `UPDATE commerce.payment_record
-               SET status = 'voided',
+               SET status = 'void_pending',
                    provider_intent_id = COALESCE($1, provider_intent_id),
                    metadata = COALESCE(metadata, '{}'::jsonb) || '{"lateAuthorizationAfterCancel":true}'::jsonb,
                    updated_at = NOW()
@@ -187,6 +189,53 @@ export const POST = withApiPipeline(
           await tx.query(
             `UPDATE commerce.payment_record SET status = 'authorized', provider_intent_id = $1, updated_at = NOW() WHERE order_id = $2;`,
             [event.data.providerIntentId, event.data.orderId]
+          );
+        } else if (event.type === "payment.voided") {
+          const payRes = await tx.query<{ status: string }>(
+            `SELECT status FROM commerce.payment_record WHERE order_id = $1 FOR UPDATE;`,
+            [event.data.orderId]
+          );
+          const payStatus = payRes.rows[0]?.status ?? "";
+          if (
+            orderRow.status !== "cancelled" ||
+            !["void_pending", "authorized", "reconciliation_required"].includes(payStatus)
+          ) {
+            return { duplicate: false as const, outOfOrder: true as const };
+          }
+          await tx.query(
+            `UPDATE commerce.payment_record
+             SET status = 'voided',
+                 updated_at = NOW()
+             WHERE order_id = $1;`,
+            [event.data.orderId]
+          );
+        } else if (event.type === "payment.void_failed") {
+          const payRes = await tx.query<{ status: string }>(
+            `SELECT status FROM commerce.payment_record WHERE order_id = $1 FOR UPDATE;`,
+            [event.data.orderId]
+          );
+          const payStatus = payRes.rows[0]?.status ?? "";
+          if (orderRow.status !== "cancelled" || payStatus !== "void_pending") {
+            return { duplicate: false as const, outOfOrder: true as const };
+          }
+          await tx.query(
+            `UPDATE commerce.payment_record
+             SET status = 'reconciliation_required',
+                 metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('voidFailureReason', $2::text),
+                 updated_at = NOW()
+             WHERE order_id = $1;`,
+            [event.data.orderId, event.data.failureReason ?? "Provider void failed"]
+          );
+          await tx.query(
+            `INSERT INTO commerce.outbox_event (aggregate_type, aggregate_id, event_type, payload)
+             VALUES ('order', $1, 'VOID_FAILED_REQUIRES_MANUAL_REVIEW', $2::jsonb);`,
+            [
+              event.data.orderId,
+              JSON.stringify({
+                orderId: event.data.orderId,
+                reason: event.data.failureReason ?? "Provider void failed",
+              }),
+            ]
           );
         } else if (event.type === "payment.captured") {
           if (orderRow.status === "cancelled") {

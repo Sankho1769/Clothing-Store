@@ -32,10 +32,17 @@ import { POST as paymentWebhook } from "../src/app/api/webhooks/payment/route";
 import { PATCH as adminPatchOrder } from "../src/app/api/admin/orders/route";
 import { GET as getAdminOutbox } from "../src/app/api/admin/outbox/route";
 import { POST as passwordReset } from "../src/app/api/auth/password-reset/route";
-import { runExpiredPendingOrdersSweep } from "../src/lib/workers/outbox-processor";
 import {
+  processOutboxBatch,
+  runExpiredPendingOrdersSweep,
+  runExpiredUnresolvedOrdersSweep,
+} from "../src/lib/workers/outbox-processor";
+import { dispatchOutboxDomainEvent } from "../src/lib/notifications/email";
+import {
+  getImageProcessorStats,
   isCustomerPhotoProcessingEnabled,
   processAndValidateUploadedImage,
+  resetImageProcessorPeakForTesting,
   validateUploadedImage,
 } from "../src/lib/storage/media";
 import { POST as reportCsp } from "../src/app/api/security/csp-report/route";
@@ -1000,8 +1007,47 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
         { params: Promise.resolve({ id: o1.id }) }
       );
       expect(c1Res.status).toBe(200);
-      const pr1 = await dbQuery<{ status: string }>(`SELECT status FROM commerce.payment_record WHERE order_id = $1;`, [o1.id]);
-      expect(pr1.rows[0].status).toBe("voided");
+      // V10.4: Authorization voiding stays 'void_pending' until authoritative provider webhook confirms
+      const pr1Pending = await dbQuery<{ status: string }>(`SELECT status FROM commerce.payment_record WHERE order_id = $1;`, [o1.id]);
+      expect(pr1Pending.rows[0].status).toBe("void_pending");
+
+      expect((await sendWh(o1.id, "payment.voided", `pi_auth_${o1.id}`, o1.totalUsdCents)).status).toBe(200);
+      const pr1Voided = await dbQuery<{ status: string }>(`SELECT status FROM commerce.payment_record WHERE order_id = $1;`, [o1.id]);
+      expect(pr1Voided.rows[0].status).toBe("voided");
+
+      // Also verify payment.void_failed escalates void_pending -> reconciliation_required
+      const o1FailRes = await submitOrder(
+        makeReq("http://localhost:3000/api/checkout/orders", {
+          method: "POST",
+          cookies: { zequee_session: rawToken },
+          headers: { "Idempotency-Key": `idemp-v104-voidfail-${Date.now()}` },
+          body: {
+            email: `${custId}@zequee-test.com`,
+            firstName: "Vero",
+            lastName: "L",
+            address: "1 Place Vendome",
+            city: "Paris",
+            postalCode: "75001",
+            country: "FR",
+            regionCode: "US",
+            items: [{ variantId: "var-pklm-w-tr-001-sig-s", quantity: 1 }],
+          },
+        })
+      );
+      const { order: o1f } = await o1FailRes.json();
+      await sendWh(o1f.id, "payment.authorized", `pi_vf_${o1f.id}`, o1f.totalUsdCents);
+      await cancelOrder(
+        makeReq(`http://localhost:3000/api/orders/${o1f.id}/cancel`, {
+          method: "POST",
+          cookies: { zequee_session: rawToken },
+        }),
+        { params: Promise.resolve({ id: o1f.id }) }
+      );
+      expect(
+        (await sendWh(o1f.id, "payment.void_failed", `pi_vf_${o1f.id}`, o1f.totalUsdCents, { failureReason: "Gateway timeout" })).status
+      ).toBe(200);
+      const pr1f = await dbQuery<{ status: string }>(`SELECT status FROM commerce.payment_record WHERE order_id = $1;`, [o1f.id]);
+      expect(pr1f.rows[0].status).toBe("reconciliation_required");
 
       // 2. Captured ('paid') order cancel queues refund_pending + ORDER_CANCELLED_REFUND_REQUIRED
       const o2Res = await submitOrder(
@@ -1068,11 +1114,25 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
       );
       const lateWhRes = await sendWh(o3.id, "payment.captured", `pi_late_${o3.id}`, o3.totalUsdCents);
       expect(lateWhRes.status).toBe(200);
-      const lateEvt = await dbQuery<{ count: string }>(
-        `SELECT COUNT(*)::text AS count FROM commerce.outbox_event WHERE aggregate_id = $1 AND event_type = 'LATE_PAYMENT_CAPTURED_REQUIRES_REFUND';`,
+      const lateEvt = await dbQuery<{ id: string; event_type: string; payload: Record<string, unknown> }>(
+        `SELECT id, event_type, payload FROM commerce.outbox_event WHERE aggregate_id = $1 AND event_type = 'LATE_PAYMENT_CAPTURED_REQUIRES_REFUND';`,
         [o3.id]
       );
-      expect(Number(lateEvt.rows[0].count)).toBe(1);
+      expect(lateEvt.rows.length).toBe(1);
+
+      // V10.4: Outbox worker executes recovery events cleanly & idempotently without double-dispatch
+      const batchRes = await processOutboxBatch({ batchSize: 50 });
+      expect(batchRes.published).toBeGreaterThanOrEqual(1);
+      const replayRecovery = await dispatchOutboxDomainEvent({
+        id: lateEvt.rows[0].id,
+        aggregateId: o3.id,
+        eventType: lateEvt.rows[0].event_type,
+        idempotencyKey: `outbox:${lateEvt.rows[0].id}:${lateEvt.rows[0].event_type}`,
+        payload: lateEvt.rows[0].payload,
+        leaseToken: "replay-check",
+      });
+      expect(replayRecovery.channel).toBe("recovery");
+      expect(replayRecovery.applied).toBe(false); // Already dispatched once -> idempotently skipped!
     } finally {
       if (prevSecret === undefined) delete process.env.PAYMENT_WEBHOOK_SECRET;
       else process.env.PAYMENT_WEBHOOK_SECRET = prevSecret;
@@ -1147,6 +1207,22 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
       [variantId]
     );
     expect(stockRestored.rows[0].stocked_quantity).toBe(98); // 100 - 2 held by unresOrd
+
+    // V10.4: Hard SLA sweeper ensures unresolved gateway intents CANNOT reserve inventory indefinitely
+    await dbQuery(
+      `UPDATE commerce."order" SET created_at = NOW() - INTERVAL '180 minutes' WHERE id = $1;`,
+      [unresOrd.id]
+    );
+    expect(await runExpiredUnresolvedOrdersSweep(120, 5)).toBe(1);
+    const unresAfterSla = await dbQuery<{ status: string }>(`SELECT status FROM commerce."order" WHERE id = $1;`, [unresOrd.id]);
+    expect(unresAfterSla.rows[0].status).toBe("cancelled");
+    const payAfterSla = await dbQuery<{ status: string }>(`SELECT status FROM commerce.payment_record WHERE order_id = $1;`, [unresOrd.id]);
+    expect(payAfterSla.rows[0].status).toBe("reconciliation_required");
+    const stockFinal = await dbQuery<{ stocked_quantity: number }>(
+      `SELECT stocked_quantity FROM commerce.inventory_level WHERE variant_id = $1;`,
+      [variantId]
+    );
+    expect(stockFinal.rows[0].stocked_quantity).toBe(100);
 
     // 4. Empty staff PATCH & last super_admin protection & deleted customer non-reactivation
     const sa1 = await seedAdmin("super_admin", { aal: "aal2" });
@@ -1310,15 +1386,42 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
     );
     expect(corruptRes.status).toBe(400);
 
-    // 4. CSP excludes broad https: wildcard in img-src, media-src, connect-src and tests csp-report endpoint
+    // 4. Sharp bounded concurrency & fail-fast queue saturation verification (V10.4)
+    resetImageProcessorPeakForTesting();
+    const parallelImages = await Promise.all(
+      Array.from({ length: 12 }, () =>
+        processAndValidateUploadedImage({
+          bytes: cleanSource,
+          declaredMime: "image/png",
+          purpose: "product_public",
+          ownerId: "adm_load_test",
+        })
+      )
+    );
+    const statsAfter = getImageProcessorStats();
+    expect(statsAfter.peakActive).toBeLessThanOrEqual(2);
+    expect(statsAfter.active).toBe(0);
+    expect(statsAfter.queued).toBe(0);
+    // 2 active + 8 max queue = 10 processed cleanly, remaining 2 fail fast with queue saturation!
+    expect(parallelImages.filter((r) => r.ok).length).toBe(10);
+    expect(parallelImages.filter((r) => !r.ok && r.error.includes("queue saturated")).length).toBe(2);
+
+    // 5. CSP excludes broad https: wildcard, enforces frame-src 'none', script-src-attr 'none', strict API CSP & tests csp-report endpoint
     const hdrGroups = await nextConfig.headers();
     const globalHeaders = hdrGroups[0].headers;
     const cspHeader = globalHeaders.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
     expect(cspHeader).toContain("img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com");
     expect(cspHeader).toContain("connect-src 'self' blob: https://images.unsplash.com https://res.cloudinary.com");
+    expect(cspHeader).toContain("frame-src 'none'");
+    expect(cspHeader).toContain("manifest-src 'self'");
+    expect(cspHeader).toContain("script-src-attr 'none'");
     expect(cspHeader).not.toMatch(/connect-src[^;]*\shttps:(?!\/\/)/);
     expect(cspHeader).not.toMatch(/img-src[^;]*\shttps:(?!\/\/)/);
     expect(cspHeader).toContain("report-uri /api/security/csp-report");
+    const apiHeaderRule = hdrGroups.find((g) => g.source === "/api/:path*");
+    expect(
+      apiHeaderRule?.headers.find((h) => h.key === "Content-Security-Policy")?.value
+    ).toContain("default-src 'none'");
 
     const cspReportOk = await reportCsp(
       makeReq("http://localhost:3000/api/security/csp-report", {
@@ -1336,8 +1439,20 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
     expect(cspReportOk.status).toBe(204);
   });
 
-  it("V10.3-WEBAUTHN: verifies phishing-resistant FIDO2 registration, assertion AAL2 upgrade, replay block, origin lock, UV check, and cloned signCount guard", async () => {
+  it("V10.4-WEBAUTHN: verifies @simplewebauthn/server registration, assertion AAL2 upgrade, untrusted-host block, ownership binding, replay block, origin lock, UV check, and cloned signCount guard", async () => {
     const aal2Admin = await seedAdmin("super_admin", { aal: "aal2" });
+    const otherAdmin = await seedAdmin("super_admin", { aal: "aal1" });
+
+    // 0. Untrusted spoofed Host header MUST be blocked when issuing WebAuthn challenge options
+    const badHostRes = await webauthnRegisterOpts(
+      makeReq("http://localhost:3000/api/admin/auth/webauthn/register/options", {
+        method: "POST",
+        headers: { host: "evil-phish.example", origin: "http://localhost:3000" },
+        cookies: { zequee_admin_session: aal2Admin.rawToken },
+        body: {},
+      })
+    );
+    expect(badHostRes.status).toBe(400);
 
     // Minimal CBOR encoder for synthetic WebAuthn hardware authenticator fixture
     const cborBytes = (b: Buffer): Buffer => {
@@ -1386,6 +1501,7 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
     const regOpts = await regOptsRes.json();
 
     const credIdRaw = crypto.randomBytes(16);
+    const credIdB64Url = credIdRaw.toString("base64url");
     const rpIdHash = crypto.createHash("sha256").update(regOpts.publicKey.rp.id).digest();
     const lenBuf = Buffer.alloc(2);
     lenBuf.writeUInt16BE(credIdRaw.length, 0);
@@ -1420,10 +1536,17 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
         body: {
           challengeId: regOpts.challengeId,
           label: "YubiKey 5C Atelier",
-          transports: ["usb"],
-          response: {
-            clientDataJSON: regClientData,
-            attestationObject: attObj.toString("base64url"),
+          credential: {
+            id: credIdB64Url,
+            rawId: credIdB64Url,
+            type: "public-key",
+            clientExtensionResults: {},
+            response: {
+              clientDataJSON: regClientData,
+              attestationObject: attObj.toString("base64url"),
+              transports: ["usb"],
+              publicKeyAlgorithm: -7,
+            },
           },
         },
       })
@@ -1449,11 +1572,27 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
       const signed = Buffer.concat([ad, crypto.createHash("sha256").update(cdRaw).digest()]);
       const sig = crypto.sign("sha256", signed, privateKey);
       return {
-        clientDataJSON: cdRaw.toString("base64url"),
-        authenticatorData: ad.toString("base64url"),
-        signature: sig.toString("base64url"),
+        id: credential.credentialId,
+        rawId: credential.credentialId,
+        type: "public-key" as const,
+        clientExtensionResults: {},
+        response: {
+          clientDataJSON: cdRaw.toString("base64url"),
+          authenticatorData: ad.toString("base64url"),
+          signature: sig.toString("base64url"),
+        },
       };
     };
+
+    // Other admin with no enrolled keys MUST NOT borrow or query first admin's credential
+    const otherOptsRes = await webauthnLoginOpts(
+      makeReq("http://localhost:3000/api/admin/auth/webauthn/login/options", {
+        method: "POST",
+        cookies: { zequee_admin_session: otherAdmin.rawToken },
+        body: {},
+      })
+    );
+    expect(otherOptsRes.status).toBe(400);
 
     // 1. Phished origin MUST fail and consume the challenge
     const opts1 = await (
@@ -1471,8 +1610,7 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
         cookies: { zequee_admin_session: aal1Token },
         body: {
           challengeId: opts1.challengeId,
-          credentialId: credential.credentialId,
-          response: signAssertion(opts1.publicKey.challenge, "https://phish-zequee.evil", 0x05, 2),
+          credential: signAssertion(opts1.publicKey.challenge, "https://phish-zequee.evil", 0x05, 2),
         },
       })
     );
@@ -1485,8 +1623,7 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
         cookies: { zequee_admin_session: aal1Token },
         body: {
           challengeId: opts1.challengeId,
-          credentialId: credential.credentialId,
-          response: signAssertion(opts1.publicKey.challenge, "http://localhost:3000", 0x05, 2),
+          credential: signAssertion(opts1.publicKey.challenge, "http://localhost:3000", 0x05, 2),
         },
       })
     );
@@ -1508,8 +1645,7 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
         cookies: { zequee_admin_session: aal1Token },
         body: {
           challengeId: opts2.challengeId,
-          credentialId: credential.credentialId,
-          response: signAssertion(opts2.publicKey.challenge, "http://localhost:3000", 0x05, 1),
+          credential: signAssertion(opts2.publicKey.challenge, "http://localhost:3000", 0x05, 1),
         },
       })
     );
@@ -1532,8 +1668,7 @@ describe("Enterprise Security Audit & Penetration Regression Suite", () => {
         cookies: { zequee_admin_session: aal1Token },
         body: {
           challengeId: opts3.challengeId,
-          credentialId: credential.credentialId,
-          response: signAssertion(opts3.publicKey.challenge, "http://localhost:3000", 0x05, 2),
+          credential: signAssertion(opts3.publicKey.challenge, "http://localhost:3000", 0x05, 2),
         },
       })
     );

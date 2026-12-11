@@ -223,7 +223,7 @@ export const PATCH = withApiPipeline(
           if (cancelPay) {
             if (cancelPay.status === "authorized") {
               await tx.query(
-                `UPDATE commerce.payment_record SET status = 'voided', updated_at = NOW() WHERE order_id = $1;`,
+                `UPDATE commerce.payment_record SET status = 'void_pending', updated_at = NOW() WHERE order_id = $1;`,
                 [current.id]
               );
               await tx.query(

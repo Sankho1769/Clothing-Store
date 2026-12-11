@@ -1,16 +1,28 @@
+import { dbQuery } from "@/lib/db/pool";
 import { logStructured } from "@/lib/observability/logger";
 import { invalidateCatalogCache } from "@/lib/cache/redis";
+import { executePaymentRecoveryBoundary } from "@/lib/payments/provider";
 import type { ClaimedOutboxEvent } from "@/lib/workers/outbox-processor";
 
 /**
- * Transactional email & domain event dispatcher invoked by the outbox worker.
- * Never logs raw tokens, passwords, or private customer addresses.
+ * Transactional email, cache & idempotent financial reconciliation dispatcher
+ * invoked by the outbox worker. Never logs raw tokens, passwords, or private addresses.
  */
 export interface NotificationDispatchResult {
-  channel: "cache" | "email_sandbox" | "noop";
+  channel: "cache" | "email_sandbox" | "recovery" | "noop";
   templateVersion: string;
   idempotencyKey: string;
+  applied?: boolean;
 }
+
+const RECOVERY_EVENT_TYPES = new Set([
+  "PAYMENT_AUTHORIZATION_VOID_REQUIRED",
+  "LATE_PAYMENT_AUTHORIZED_REQUIRES_VOID",
+  "ORDER_CANCELLED_REFUND_REQUIRED",
+  "LATE_PAYMENT_CAPTURED_REQUIRES_REFUND",
+  "UNRESOLVED_PAYMENT_EXPIRED_REQUIRES_RECONCILIATION",
+  "VOID_FAILED_REQUIRES_MANUAL_REVIEW",
+]);
 
 const TRANSACTIONAL_EMAIL_TEMPLATES = new Set([
   "ORDER_CREATED",
@@ -35,6 +47,45 @@ export async function dispatchOutboxDomainEvent(
       channel: "cache",
       templateVersion: "v1",
       idempotencyKey: event.idempotencyKey,
+    };
+  }
+
+  if (RECOVERY_EVENT_TYPES.has(event.eventType)) {
+    const recovery = await executePaymentRecoveryBoundary({
+      eventType: event.eventType as Parameters<typeof executePaymentRecoveryBoundary>[0]["eventType"],
+      orderId: event.aggregateId,
+      idempotencyKey: event.idempotencyKey,
+      payload: event.payload,
+    });
+
+    const recRes = await dbQuery<{ recorded: boolean }>(
+      `SELECT commerce.record_payment_recovery_dispatch($1, $2, $3, $4, $5) AS recorded;`,
+      [
+        event.aggregateId,
+        event.idempotencyKey,
+        event.eventType,
+        recovery.status,
+        recovery.mode,
+      ],
+      { retryTransient: false, role: "worker" }
+    );
+    const applied = Boolean(recRes.rows[0]?.recorded);
+
+    logStructured("info", "payment_recovery_outbox_dispatched", {
+      eventId: event.id,
+      eventType: event.eventType,
+      aggregateId: event.aggregateId,
+      idempotencyKey: event.idempotencyKey,
+      recoveryStatus: recovery.status,
+      mode: recovery.mode,
+      applied,
+    });
+
+    return {
+      channel: "recovery",
+      templateVersion: "v1",
+      idempotencyKey: event.idempotencyKey,
+      applied,
     };
   }
 

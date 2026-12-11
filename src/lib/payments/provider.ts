@@ -116,3 +116,62 @@ export function verifyWebhookSignature(params: {
 
   return { valid: true };
 }
+
+export interface PaymentRecoveryRequest {
+  eventType:
+    | "PAYMENT_AUTHORIZATION_VOID_REQUIRED"
+    | "LATE_PAYMENT_AUTHORIZED_REQUIRES_VOID"
+    | "ORDER_CANCELLED_REFUND_REQUIRED"
+    | "LATE_PAYMENT_CAPTURED_REQUIRES_REFUND"
+    | "UNRESOLVED_PAYMENT_EXPIRED_REQUIRES_RECONCILIATION"
+    | "VOID_FAILED_REQUIRES_MANUAL_REVIEW";
+  orderId: string;
+  idempotencyKey: string;
+  payload: Record<string, unknown>;
+}
+
+export interface PaymentRecoveryOutcome {
+  mode: "unapproved_boundary" | "sandbox_dispatched";
+  status: "void_queued" | "refund_queued" | "reconciliation_queued" | "manual_review_queued";
+  idempotencyKey: string;
+}
+
+/**
+ * Provider-gated, idempotent recovery boundary for delayed webhooks, stale unresolved
+ * gateway intents, and pre-capture/post-capture cancellations.
+ * Never settles financial state locally — authoritative provider webhooks finalize 'voided'/'refunded'.
+ */
+export async function executePaymentRecoveryBoundary(
+  input: PaymentRecoveryRequest
+): Promise<PaymentRecoveryOutcome> {
+  if (isLivePaymentsApproved()) {
+    throw new Error("Live payment recovery calls are disabled until merchant approval.");
+  }
+
+  const approvedProvider = getConfiguredPaymentProvider();
+  const mode =
+    approvedProvider && process.env.ZEQUEE_SANDBOX_MODE === "true"
+      ? "sandbox_dispatched"
+      : "unapproved_boundary";
+
+  let status: PaymentRecoveryOutcome["status"] = "reconciliation_queued";
+  if (
+    input.eventType === "PAYMENT_AUTHORIZATION_VOID_REQUIRED" ||
+    input.eventType === "LATE_PAYMENT_AUTHORIZED_REQUIRES_VOID"
+  ) {
+    status = "void_queued";
+  } else if (
+    input.eventType === "ORDER_CANCELLED_REFUND_REQUIRED" ||
+    input.eventType === "LATE_PAYMENT_CAPTURED_REQUIRES_REFUND"
+  ) {
+    status = "refund_queued";
+  } else if (input.eventType === "VOID_FAILED_REQUIRES_MANUAL_REVIEW") {
+    status = "manual_review_queued";
+  }
+
+  return {
+    mode,
+    status,
+    idempotencyKey: `${input.eventType.toLowerCase()}:${input.orderId}:${input.idempotencyKey}`,
+  };
+}

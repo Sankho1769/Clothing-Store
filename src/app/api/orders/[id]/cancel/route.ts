@@ -106,7 +106,7 @@ export async function POST(
         if (pay.status === "authorized") {
           await tx.query(
             `UPDATE commerce.payment_record
-             SET status = 'voided',
+             SET status = 'void_pending',
                  updated_at = NOW()
              WHERE order_id = $1;`,
             [order.id]

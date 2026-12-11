@@ -1,10 +1,11 @@
 import crypto from "crypto";
+import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { parseBoundedJsonBody, withApiPipeline } from "@/lib/api/pipeline";
 import { AppApiError } from "@/lib/api/problem";
 import { requireAdminSession } from "@/lib/auth/admin-mfa";
-import { verifyWebAuthnAssertion } from "@/lib/auth/admin-webauthn";
+import { verifyAdminWebAuthnAssertion } from "@/lib/auth/admin-webauthn";
 import {
   generateOpaqueToken,
   hashToken,
@@ -20,12 +21,21 @@ const MAX_MFA_ATTEMPTS = 5;
 const loginVerifySchema = z
   .object({
     challengeId: z.string().min(6).max(64),
-    credentialId: z.string().min(8).max(1024),
-    response: z
+    credential: z
       .object({
-        clientDataJSON: z.string().min(20).max(4096),
-        authenticatorData: z.string().min(32).max(2048),
-        signature: z.string().min(16).max(2048),
+        id: z.string().min(8).max(1024),
+        rawId: z.string().min(8).max(1024),
+        type: z.literal("public-key"),
+        authenticatorAttachment: z.enum(["platform", "cross-platform"]).optional(),
+        clientExtensionResults: z.record(z.string(), z.unknown()).default({}),
+        response: z
+          .object({
+            clientDataJSON: z.string().min(20).max(4096),
+            authenticatorData: z.string().min(32).max(2048),
+            signature: z.string().min(16).max(2048),
+            userHandle: z.string().optional(),
+          })
+          .strict(),
       })
       .strict(),
   })
@@ -112,30 +122,32 @@ export const POST = withApiPipeline(
 
         const credRes = await tx.query<{
           id: string;
-          public_key_spki_b64: string;
+          public_key_cose_b64: string | null;
           sign_count: string | number;
+          transports: string[];
         }>(
-          `SELECT id, public_key_spki_b64, sign_count
+          `SELECT id, public_key_cose_b64, sign_count, transports
            FROM commerce.admin_webauthn_credential
            WHERE credential_id = $1 AND admin_id = $2 AND is_active = TRUE
            FOR UPDATE;`,
-          [body.credentialId, admin.adminId]
+          [body.credential.id, admin.adminId]
         );
 
-        if (credRes.rows.length === 0) {
+        const cred = credRes.rows[0];
+        const coseKeyB64 = cred?.public_key_cose_b64;
+        if (!cred || !coseKeyB64) {
           return { ok: false as const, status: 401 as const, code: "WEBAUTHN_CREDENTIAL_NOT_FOUND", message: "Security key not recognized for this administrator" };
         }
 
-        const cred = credRes.rows[0];
-        const verification = verifyWebAuthnAssertion({
-          clientDataJSONB64Url: body.response.clientDataJSON,
-          authenticatorDataB64Url: body.response.authenticatorData,
-          signatureB64Url: body.response.signature,
+        const verification = await verifyAdminWebAuthnAssertion({
+          response: body.credential as unknown as AuthenticationResponseJSON,
           expectedChallenge: chg.challenge,
           expectedOrigin: chg.expected_origin,
           expectedRpId: chg.rp_id,
-          storedSpkiDerB64: cred.public_key_spki_b64,
+          credentialIdB64Url: body.credential.id,
+          storedPublicKeyCoseB64: coseKeyB64,
           storedSignCount: Number(cred.sign_count),
+          transports: cred.transports ?? [],
         });
 
         if (!verification.ok) {
@@ -156,7 +168,6 @@ export const POST = withApiPipeline(
           [admin.adminId]
         );
 
-        // Rotate AAL1 credential -> fresh AAL2 session
         await tx.query(
           `UPDATE commerce.admin_session SET revoked_at = NOW() WHERE id = $1 AND revoked_at IS NULL;`,
           [admin.sessionId]

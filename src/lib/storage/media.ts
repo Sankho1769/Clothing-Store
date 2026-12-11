@@ -390,17 +390,43 @@ export function validateUploadedImage(params: {
   };
 }
 
-const MAX_CONCURRENT_IMAGE_DECODES = 2;
+export const MAX_CONCURRENT_IMAGE_DECODES = 2;
+export const MAX_IMAGE_DECODE_QUEUE = 8;
 const SEMAPHORE_ACQUIRE_TIMEOUT_MS = 2000;
 const DECODE_DEADLINE_SECONDS = 5;
 
 let activeImageDecodes = 0;
+let peakActiveImageDecodes = 0;
 const imageDecodeQueue: Array<() => void> = [];
+
+export function getImageProcessorStats(): {
+  active: number;
+  queued: number;
+  peakActive: number;
+  maxConcurrent: number;
+  maxQueue: number;
+} {
+  return {
+    active: activeImageDecodes,
+    queued: imageDecodeQueue.length,
+    peakActive: peakActiveImageDecodes,
+    maxConcurrent: MAX_CONCURRENT_IMAGE_DECODES,
+    maxQueue: MAX_IMAGE_DECODE_QUEUE,
+  };
+}
+
+export function resetImageProcessorPeakForTesting(): void {
+  peakActiveImageDecodes = activeImageDecodes;
+}
 
 async function acquireImageDecodeSlot(): Promise<void> {
   if (activeImageDecodes < MAX_CONCURRENT_IMAGE_DECODES) {
     activeImageDecodes++;
+    if (activeImageDecodes > peakActiveImageDecodes) peakActiveImageDecodes = activeImageDecodes;
     return;
+  }
+  if (imageDecodeQueue.length >= MAX_IMAGE_DECODE_QUEUE) {
+    throw new Error("Image processing queue saturated. Retry shortly.");
   }
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -412,6 +438,7 @@ async function acquireImageDecodeSlot(): Promise<void> {
     const grant = () => {
       clearTimeout(timer);
       activeImageDecodes++;
+      if (activeImageDecodes > peakActiveImageDecodes) peakActiveImageDecodes = activeImageDecodes;
       resolve();
     };
     imageDecodeQueue.push(grant);
@@ -432,7 +459,8 @@ export function isCustomerPhotoProcessingEnabled(): boolean {
  * Full pixel-level image decoding, normalization, re-encoding, and output verification
  * backed by libvips (`sharp`):
  * - Rejects malformed compressed pixel streams (`failOn: "error"`) & pixel bombs (`limitInputPixels`)
- * - Bounds concurrent decodes, per-decode libvips threads, cache memory, and wall-clock deadline
+ * - Bounds concurrent decodes (<=2), wait queue depth (<=8), per-decode libvips threads (1),
+ *   cache memory (off), and wall-clock deadline (5s libvips + 6s JS hard race guard)
  * - Normalizes EXIF orientation pixels, strips ALL EXIF/XMP/IPTC/ICC metadata, and re-encodes
  * - Re-validates the generated output buffer before returning
  */
@@ -466,6 +494,7 @@ export async function processAndValidateUploadedImage(params: {
     };
   }
 
+  let deadlineTimer: NodeJS.Timeout | undefined;
   try {
     const pipeline = sharp(params.bytes, {
       limitInputPixels: MAX_IMAGE_PIXELS,
@@ -473,30 +502,47 @@ export async function processAndValidateUploadedImage(params: {
       sequentialRead: true,
     }).timeout({ seconds: DECODE_DEADLINE_SECONDS });
 
-    const meta = await pipeline.metadata();
-    const expectedFormat =
-      preCheck.mime === "image/jpeg" ? "jpeg" : preCheck.mime === "image/png" ? "png" : "webp";
-    if (meta.format !== expectedFormat) {
-      return { ok: false, error: "Image container format does not match magic bytes." };
-    }
-    if (!meta.width || !meta.height) {
-      return { ok: false, error: "Decoded image missing valid pixel dimensions." };
-    }
-    const metaDimErr = validateDimensions(meta.width, meta.height);
-    if (metaDimErr) {
-      return { ok: false, error: metaDimErr };
-    }
+    const runDecodeAndEncode = async () => {
+      const meta = await pipeline.metadata();
+      const expectedFormat =
+        preCheck.mime === "image/jpeg" ? "jpeg" : preCheck.mime === "image/png" ? "png" : "webp";
+      if (meta.format !== expectedFormat) {
+        return { error: "Image container format does not match magic bytes." } as const;
+      }
+      if (!meta.width || !meta.height) {
+        return { error: "Decoded image missing valid pixel dimensions." } as const;
+      }
+      const metaDimErr = validateDimensions(meta.width, meta.height);
+      if (metaDimErr) {
+        return { error: metaDimErr } as const;
+      }
 
-    let formatted = pipeline.rotate(); // Normalize EXIF orientation before metadata strip
-    if (preCheck.mime === "image/png") {
-      formatted = formatted.png({ compressionLevel: 9 });
-    } else if (preCheck.mime === "image/jpeg") {
-      formatted = formatted.jpeg({ quality: 88, chromaSubsampling: "4:2:0" });
-    } else {
-      formatted = formatted.webp({ quality: 88 });
-    }
+      let formatted = pipeline.rotate(); // Normalize EXIF orientation before metadata strip
+      if (preCheck.mime === "image/png") {
+        formatted = formatted.png({ compressionLevel: 9 });
+      } else if (preCheck.mime === "image/jpeg") {
+        formatted = formatted.jpeg({ quality: 88, chromaSubsampling: "4:2:0" });
+      } else {
+        formatted = formatted.webp({ quality: 88 });
+      }
 
-    const { data: reencodedBytes, info } = await formatted.toBuffer({ resolveWithObject: true });
+      const { data: reencodedBytes, info } = await formatted.toBuffer({ resolveWithObject: true });
+      return { meta, reencodedBytes, info } as const;
+    };
+
+    const result = await Promise.race([
+      runDecodeAndEncode(),
+      new Promise<never>((_, reject) => {
+        deadlineTimer = setTimeout(() => {
+          reject(new Error("Image decode exceeded hard wall-clock processing deadline."));
+        }, (DECODE_DEADLINE_SECONDS + 1) * 1000);
+      }),
+    ]);
+
+    if ("error" in result && result.error) {
+      return { ok: false, error: result.error };
+    }
+    const { meta, reencodedBytes, info } = result;
 
     if (!reencodedBytes || reencodedBytes.length === 0 || reencodedBytes.length > MAX_IMAGE_BYTES) {
       return { ok: false, error: "Re-encoded image output exceeds storage size bounds." };
@@ -553,6 +599,7 @@ export async function processAndValidateUploadedImage(params: {
       }`,
     };
   } finally {
+    if (deadlineTimer) clearTimeout(deadlineTimer);
     releaseImageDecodeSlot();
   }
 }

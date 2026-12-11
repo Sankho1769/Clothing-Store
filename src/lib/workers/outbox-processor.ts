@@ -250,6 +250,35 @@ export async function runExpiredPendingOrdersSweep(
   return totalExpired;
 }
 
+/**
+ * Hard SLA sweeper so unresolved gateway intents (provider_intent_id IS NOT NULL)
+ * older than `olderThanMinutes` (default 120m) cannot lock inventory indefinitely.
+ * Transitions payment_record to 'void_pending' or 'reconciliation_required' and emits durable outbox events.
+ */
+export async function runExpiredUnresolvedOrdersSweep(
+  olderThanMinutes = 120,
+  maxBatches = 5
+): Promise<number> {
+  const minutes = Math.min(20160, Math.max(5, Math.floor(olderThanMinutes)));
+  const safeBatches = Math.min(20, Math.max(1, Math.floor(maxBatches)));
+  let totalReconciled = 0;
+
+  for (let i = 0; i < safeBatches; i++) {
+    const res = await dbQuery<{ expired: number }>(
+      `SELECT commerce.expire_stale_unresolved_orders($1) AS expired;`,
+      [minutes],
+      { retryTransient: false, role: "worker" }
+    );
+    const expired = Number(res.rows[0]?.expired ?? 0);
+    totalReconciled += expired;
+    if (expired < 50) {
+      break;
+    }
+  }
+
+  return totalReconciled;
+}
+
 export interface ManagedOutboxWorker {
   workerId: string;
   stop: () => Promise<void>;
@@ -293,6 +322,9 @@ export function startOutboxWorker(
         totalSwept += await runExpiredReservationSweep();
         totalSwept += await runExpiredPendingOrdersSweep(
           Number(process.env.UNPAID_ORDER_TIMEOUT_MINUTES || 30)
+        );
+        totalSwept += await runExpiredUnresolvedOrdersSweep(
+          Number(process.env.UNRESOLVED_ORDER_TIMEOUT_MINUTES || 120)
         );
       } catch (err) {
         logStructured("error", "outbox_worker_cycle_failed", {
