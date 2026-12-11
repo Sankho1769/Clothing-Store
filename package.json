@@ -16,6 +16,7 @@
     "db:plan": "node scripts/verify-supabase.mjs --stage=plan",
     "db:verify": "node scripts/verify-supabase.mjs",
     "db:verify:bootstrap": "node scripts/verify-supabase.mjs --stage=pre-migrate",
+    "db:verify:storage": "node scripts/verify-supabase-storage.mjs",
     "security:sbom": "node scripts/generate-sbom.mjs",
     "security:secrets": "node scripts/scan-secrets.mjs"
   },

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import Redis from "ioredis";
 import { buildVerifiedPgPoolConfig } from "../src/lib/db/tls";
@@ -121,11 +122,21 @@ describe.skipIf(!hasLiveDb)("Live Supabase / Remote PostgreSQL Verification", ()
         }
 
         const variantId = "var-pklm-w-tr-001-sig-l";
+        const testRunId = randomUUID();
+        const cartA = `zequee-live-test-${testRunId}-a`;
+        const cartB = `zequee-live-test-${testRunId}-b`;
         const before = await adminPool!.query<{ stocked_quantity: number; reserved_quantity: number }>(
           `SELECT stocked_quantity, reserved_quantity FROM commerce.inventory_level WHERE variant_id=$1;`,
           [variantId]
         );
         expect(before.rowCount).toBe(1);
+        const activeReservations = await adminPool!.query<{ count: number }>(
+          `SELECT COUNT(*)::int AS count
+             FROM commerce.inventory_reservation
+            WHERE variant_id=$1 AND is_completed=FALSE AND expires_at > NOW();`,
+          [variantId]
+        );
+        expect(activeReservations.rows[0].count, "The shared demonstration inventory must have no active reservations before the test").toBe(0);
         try {
           await adminPool!.query(
             `UPDATE commerce.inventory_level SET stocked_quantity = 2, reserved_quantity = 0 WHERE variant_id = $1;`,
@@ -134,20 +145,20 @@ describe.skipIf(!hasLiveDb)("Live Supabase / Remote PostgreSQL Verification", ()
 
           const [resA, resB] = await Promise.all([
             poolA.query<{ ok: boolean }>(
-              `SELECT commerce.reserve_inventory_atomic($1, 'live-pool-a', 2, 5) AS ok;`,
-              [variantId]
+              `SELECT commerce.reserve_inventory_atomic($1, $2, 2, 5) AS ok;`,
+              [variantId, cartA]
             ),
             poolB.query<{ ok: boolean }>(
-              `SELECT commerce.reserve_inventory_atomic($1, 'live-pool-b', 2, 5) AS ok;`,
-              [variantId]
+              `SELECT commerce.reserve_inventory_atomic($1, $2, 2, 5) AS ok;`,
+              [variantId, cartB]
             ),
           ]);
 
           const successes = [resA.rows[0].ok, resB.rows[0].ok].filter(Boolean);
           expect(successes.length).toBe(1);
         } finally {
-          await poolA.query(`SELECT commerce.release_cart_reservation('live-pool-a');`).catch(() => undefined);
-          await poolA.query(`SELECT commerce.release_cart_reservation('live-pool-b');`).catch(() => undefined);
+          await poolA.query(`SELECT commerce.release_cart_reservation($1);`, [cartA]).catch(() => undefined);
+          await poolA.query(`SELECT commerce.release_cart_reservation($1);`, [cartB]).catch(() => undefined);
           await adminPool!.query(
             `UPDATE commerce.inventory_level SET stocked_quantity=$2, reserved_quantity=$3 WHERE variant_id=$1;`,
             [variantId, before.rows[0].stocked_quantity, before.rows[0].reserved_quantity]
