@@ -276,4 +276,5 @@ This update supersedes the earlier DNS-blocked status for the checks below. It r
 3. Configure an approved email-verification delivery path and create/provision an isolated administrator test identity through the intended secure admin onboarding flow before live account/admin journeys. Do not bypass verification with direct SQL.
 4. Open the comparison URL above, create a PR to `main`, and review the four required CI jobs. Do not merge until all required checks pass.
 
-Latest prior branch baseline for this update: `b13d48a`. V11.0 and V11.1 remain incomplete; no completion claim is made.
+Recovery implementation commit: `04a951b` on `codex/v11-supabase-activation-progress`. V11.0 and V11.1 remain incomplete; no completion claim is made.
+
