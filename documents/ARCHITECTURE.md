@@ -242,7 +242,7 @@ To support **10,000 concurrent active users** during peak flash collections:
 - **Context**: Need relational ACID compliance, enterprise connection pooling, and strict schema isolation.
 - **Decision**: Provision tables in isolated `commerce` schema; revoke public PostgREST access; route all queries through server API.
 - **Trade-off**: Disables client-side Supabase SDK querying in favor of zero-trust server API routing.
-- **Live development target note (2026-12-11)**: The identified Zequee Supabase project is running PostgreSQL 17.12. Its migrations and live RLS/role/function boundaries have been verified; direct TLS/CA and application-role login verification remain pending. The project version differs from the original PostgreSQL 16 implementation baseline.
+- **Live development target note (2026-12-11)**: Zequee is running PostgreSQL 17.12. All 14 existing migrations execute there and deployed/local checksums match. Live TLS-verified session- and transaction-pooler connections, `read committed` isolation, advisory transaction locking, and role boundaries have been verified. The project version differs from the original PostgreSQL 16 baseline; broad query/application compatibility, direct migration identity, backup restoration, and full application integration remain pending. No downgrade is planned based on the evidence so far.
 
 ### ADR-003: Node.js OWASP Argon2id for Password Hashing
 - **Status**: **ACCEPTED & VERIFIED**

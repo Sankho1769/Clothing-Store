@@ -1,12 +1,19 @@
 # DATABASE DESIGN, DATA DICTIONARY & SECURITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
 ### Document ID: `DB-ZKQ-2026-V10.5`
-### Status: 14 MIGRATIONS VERIFIED LOCALLY AND APPLIED TO LIVE ZEQUEE • DIRECT TLS / ROLE LOGIN VERIFICATION BLOCKED ON `OWN-01`
+### Status: 14 MIGRATIONS AND CHECKSUMS VERIFIED ON LIVE ZEQUEE • ROLE TLS VERIFIED • DIRECT MIGRATION LOGIN / FULL LIVE ACCEPTANCE OPEN
 ### Last Updated: 2026-12-11
 
 ---
 
 ## 1. ENTITY-RELATIONSHIP DIAGRAM (MERMAID)
+
+## Live development acceptance evidence (2026-12-11)
+
+- Target: Zequee project `rqnenxraiprrxusgjmmc`, PostgreSQL 17.12. Supabase's migration registry and `commerce.schema_migrations` each contain the same 14 local migrations; all local SHA-256 checksums match deployed records. No migration was reapplied during this verification.
+- The deployed schema has 36 `commerce` tables with RLS enabled. The application schema remains inaccessible to `anon` and `authenticated`. Existing migration DDL and deployed functions execute on PostgreSQL 17.12; complete application/query compatibility and restore testing remain pending.
+- Three independent TLS hostname-verified transaction-pooler connections were made using the runtime, admin and worker login roles. A separate session-pooler connection as `zequee_app` on port 5432 reported `read committed` isolation and acquired an advisory transaction lock. `zequee_app` and `zequee_worker` were denied prohibited operations with SQLSTATE `42501`; safe permitted operations succeeded. All seven `zequee_*` roles have `NOSUPERUSER NOBYPASSRLS`; app/admin/worker require LOGIN, while catalog-manager, finance, inventory-admin and migrator remain NOLOGIN.
+- Direct/session connection tests, full application integration and 36-product seed are pending the owner entering the project database password directly into ignored `.env.local` as `POSTGRES_DIRECT_URL`. Redis remains unconfigured, so `db:verify` does not pass its final stage.
 
 ```mermaid
 erDiagram

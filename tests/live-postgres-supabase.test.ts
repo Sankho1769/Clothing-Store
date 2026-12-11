@@ -4,6 +4,7 @@ import Redis from "ioredis";
 import { buildVerifiedPgPoolConfig } from "../src/lib/db/tls";
 import { applyMigrations } from "../src/lib/db/migrations";
 import { seedCatalog } from "../src/lib/db/seed-catalog";
+import { PRODUCTS } from "../src/lib/commerce/products-data";
 import { isPlaceholderValue } from "../src/lib/security/env";
 import { loadEnvLocal } from "../scripts/env-loader.mjs";
 
@@ -18,6 +19,7 @@ import { loadEnvLocal } from "../scripts/env-loader.mjs";
 loadEnvLocal();
 
 const directUrl = process.env.POSTGRES_DIRECT_URL?.trim();
+const adminUrl = process.env.POSTGRES_ADMIN_URL?.trim();
 const poolerUrl = process.env.POSTGRES_POOLER_URL?.trim();
 const redisUrl = process.env.REDIS_URL?.trim();
 const hasLiveDb = Boolean(poolerUrl && !isPlaceholderValue(poolerUrl));
@@ -46,45 +48,112 @@ describe.skipIf(!hasLiveDb)("Live Supabase / Remote PostgreSQL Verification", ()
             },
           };
           await applyMigrations(migExec);
-          await seedCatalog(migExec, { seedDemoCustomer: false });
         } finally {
           await directPool.end();
         }
       }
 
-      const variantId = "var-pklm-w-tr-001-sig-l";
-      const adminPool = directUrl
-        ? new Pool(buildVerifiedPgPoolConfig(directUrl, { role: "migrator", maxConnections: 2 }))
-        : poolA;
+      const adminPool = adminUrl && !isPlaceholderValue(adminUrl)
+        ? new Pool(buildVerifiedPgPoolConfig(adminUrl, { role: "admin", maxConnections: 2 }))
+        : null;
+      expect(adminPool, "POSTGRES_ADMIN_URL is required for live inventory concurrency checks").toBeTruthy();
 
       try {
-        await adminPool.query(
-          `UPDATE commerce.inventory_level SET stocked_quantity = 2, reserved_quantity = 0 WHERE variant_id = $1;`,
+        const existing = await adminPool!.query<{ total: number; demo: number }>(
+          `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE is_demo_catalogue)::int AS demo
+             FROM commerce.product;`
+        );
+        if (existing.rows[0].total === 0) {
+          expect(directUrl, "POSTGRES_DIRECT_URL is required to seed an empty live catalogue using the migration identity").toBeTruthy();
+          const seedPool = new Pool(buildVerifiedPgPoolConfig(directUrl!, { role: "migrator", maxConnections: 2 }));
+          const client = await seedPool.connect();
+          try {
+            await client.query("BEGIN");
+            const seedExec = {
+              query: async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => {
+                const r = await client.query(sql, params);
+                return { rows: r.rows as T[], rowCount: r.rowCount ?? r.rows.length };
+              },
+              exec: async (sql: string) => {
+                await client.query(sql);
+              },
+            };
+            await seedCatalog(seedExec, { seedDemoCustomer: false });
+            await client.query("COMMIT");
+          } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+          } finally {
+            client.release();
+            await seedPool.end();
+          }
+        }
+
+        const catalogue = await adminPool!.query<{ total: number; demo: number; variants: number; media: number; categories: number; sampleInventory: number }>(
+          `SELECT
+             (SELECT COUNT(*)::int FROM commerce.product) AS total,
+             (SELECT COUNT(*)::int FROM commerce.product WHERE is_demo_catalogue) AS demo,
+             (SELECT COUNT(*)::int FROM commerce.product_variant v JOIN commerce.product p ON p.id=v.product_id WHERE p.is_demo_catalogue) AS variants,
+             (SELECT COUNT(*)::int FROM commerce.product_image i JOIN commerce.product p ON p.id=i.product_id WHERE p.is_demo_catalogue) AS media,
+             (SELECT COUNT(DISTINCT p.category_id)::int FROM commerce.product p WHERE p.is_demo_catalogue) AS categories,
+             (SELECT COUNT(*)::int FROM commerce.inventory_level i JOIN commerce.product_variant v ON v.id=i.variant_id JOIN commerce.product p ON p.id=v.product_id WHERE p.is_demo_catalogue AND v.is_sample_inventory AND i.is_sample_inventory) AS "sampleInventory";`
+        );
+        const expectedVariants = PRODUCTS.reduce((sum, product) => sum + product.variants.length, 0);
+        const expectedMedia = PRODUCTS.reduce((sum, product) => sum + product.images.length, 0);
+        const expectedCategories = new Set(PRODUCTS.map((product) => product.category)).size;
+        expect(catalogue.rows[0].demo, "The live Zequee database must contain the full 36-product demonstration catalogue").toBe(36);
+        expect(catalogue.rows[0].variants).toBe(expectedVariants);
+        expect(catalogue.rows[0].media).toBe(expectedMedia);
+        expect(catalogue.rows[0].categories).toBe(expectedCategories);
+        expect(catalogue.rows[0].sampleInventory).toBe(expectedVariants);
+
+        const seededProducts = await adminPool!.query<{ id: string; base_price_usd: string; sizes: string[] }>(
+          `SELECT id, base_price_usd, sizes FROM commerce.product WHERE is_demo_catalogue ORDER BY id;`
+        );
+        const sourceProducts = new Map(PRODUCTS.map((product) => [product.id, product]));
+        expect(seededProducts.rows).toHaveLength(36);
+        for (const row of seededProducts.rows) {
+          const source = sourceProducts.get(row.id);
+          expect(source, `Unexpected demo product ${row.id}`).toBeDefined();
+          expect(Number(row.base_price_usd)).toBe(source!.basePriceUSD);
+          expect(row.sizes).toEqual(source!.sizes);
+        }
+
+        const variantId = "var-pklm-w-tr-001-sig-l";
+        const before = await adminPool!.query<{ stocked_quantity: number; reserved_quantity: number }>(
+          `SELECT stocked_quantity, reserved_quantity FROM commerce.inventory_level WHERE variant_id=$1;`,
           [variantId]
         );
-
-        const [resA, resB] = await Promise.all([
-          poolA.query<{ ok: boolean }>(
-            `SELECT commerce.reserve_inventory_atomic($1, 'live-pool-a', 2, 5) AS ok;`,
+        expect(before.rowCount).toBe(1);
+        try {
+          await adminPool!.query(
+            `UPDATE commerce.inventory_level SET stocked_quantity = 2, reserved_quantity = 0 WHERE variant_id = $1;`,
             [variantId]
-          ),
-          poolB.query<{ ok: boolean }>(
-            `SELECT commerce.reserve_inventory_atomic($1, 'live-pool-b', 2, 5) AS ok;`,
-            [variantId]
-          ),
-        ]);
+          );
 
-        const successes = [resA.rows[0].ok, resB.rows[0].ok].filter(Boolean);
-        expect(successes.length).toBe(1);
+          const [resA, resB] = await Promise.all([
+            poolA.query<{ ok: boolean }>(
+              `SELECT commerce.reserve_inventory_atomic($1, 'live-pool-a', 2, 5) AS ok;`,
+              [variantId]
+            ),
+            poolB.query<{ ok: boolean }>(
+              `SELECT commerce.reserve_inventory_atomic($1, 'live-pool-b', 2, 5) AS ok;`,
+              [variantId]
+            ),
+          ]);
 
-        await poolA.query(`SELECT commerce.release_cart_reservation('live-pool-a');`);
-        await poolA.query(`SELECT commerce.release_cart_reservation('live-pool-b');`);
-        await adminPool.query(
-          `UPDATE commerce.inventory_level SET stocked_quantity = 12, reserved_quantity = 0 WHERE variant_id = $1;`,
-          [variantId]
-        );
+          const successes = [resA.rows[0].ok, resB.rows[0].ok].filter(Boolean);
+          expect(successes.length).toBe(1);
+        } finally {
+          await poolA.query(`SELECT commerce.release_cart_reservation('live-pool-a');`).catch(() => undefined);
+          await poolA.query(`SELECT commerce.release_cart_reservation('live-pool-b');`).catch(() => undefined);
+          await adminPool!.query(
+            `UPDATE commerce.inventory_level SET stocked_quantity=$2, reserved_quantity=$3 WHERE variant_id=$1;`,
+            [variantId, before.rows[0].stocked_quantity, before.rows[0].reserved_quantity]
+          );
+        }
       } finally {
-        if (adminPool !== poolA) await adminPool.end();
+        await adminPool!.end();
       }
     } finally {
       await poolA.end();
