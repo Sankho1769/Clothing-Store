@@ -42,7 +42,13 @@ export default defineConfig({
     env: {
       ZEQUEE_ALLOW_LOCAL_E2E_DB: "true",
       ZEQUEE_E2E_HARNESS: "playwright-local",
+      ZEQUEE_DEPLOYMENT_STAGE: "local-e2e",
       ZEQUEE_REQUIRE_POSTGRES: "false",
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+      POSTGRES_DIRECT_URL: "[LOCAL_E2E_PGLITE_PLACEHOLDER]",
+      POSTGRES_POOLER_URL: "[LOCAL_E2E_PGLITE_PLACEHOLDER]",
+      POSTGRES_ADMIN_URL: "[LOCAL_E2E_PGLITE_PLACEHOLDER]",
+      POSTGRES_WORKER_URL: "[LOCAL_E2E_PGLITE_PLACEHOLDER]",
     },
   },
 });

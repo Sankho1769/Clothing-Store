@@ -135,9 +135,14 @@ async function getPgliteInstance(): Promise<import("@electric-sql/pglite").PGlit
       process.env.NODE_ENV === "test" ||
       process.env.NEXT_PHASE === "phase-production-build";
 
+    const isLocalE2eDatabase = isIsolatedLocalE2ePglitePermitted();
+    const defaultLocalDataDir = path.resolve(process.cwd(), ".zequee-local-pg");
+    const isolatedE2eDataDir = path.resolve(process.cwd(), ".zequee-playwright-pg");
     const dataDir = isBuildOrTest
       ? undefined
-      : path.resolve(process.cwd(), ".zequee-local-pg");
+      : isLocalE2eDatabase
+        ? isolatedE2eDataDir
+        : defaultLocalDataDir;
 
     const db = dataDir ? new PGlite(dataDir) : new PGlite();
     await db.waitReady;

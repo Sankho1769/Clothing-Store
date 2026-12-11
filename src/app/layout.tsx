@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Inter } from "next/font/google";
+
 import "./globals.css";
+import "./fonts.css";
 import { AnnouncementBar } from "@/components/header/AnnouncementBar";
 import { NavbarWrapper } from "@/components/header/NavbarWrapper";
 import { Footer } from "@/components/footer/Footer";
@@ -9,18 +10,6 @@ import { UndoToast } from "@/components/ui/UndoToast";
 import { MarketSelectorModal } from "@/components/ui/MarketSelectorModal";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-playfair",
-  display: "swap",
-});
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Zequee | International Luxury Fashion Flagship",
@@ -45,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${inter.variable} overflow-x-clip`}>
+    <html lang="en" className="overflow-x-clip">
       <body className="min-h-screen bg-white text-brand-black antialiased font-sans flex flex-col selection:bg-brand-softPink selection:text-brand-black overflow-x-clip">
         <SmoothScrollProvider>
           <PwaRegister />

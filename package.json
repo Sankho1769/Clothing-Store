@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:migrate": "node scripts/db-migrate.mjs",
+    "db:plan": "node scripts/verify-supabase.mjs --stage=plan",
     "db:verify": "node scripts/verify-supabase.mjs",
     "db:verify:bootstrap": "node scripts/verify-supabase.mjs --stage=pre-migrate",
     "security:sbom": "node scripts/generate-sbom.mjs",
