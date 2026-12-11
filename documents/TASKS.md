@@ -313,3 +313,15 @@ This update supersedes the earlier DNS-blocked status for the checks below. It r
 4. Open the comparison URL above, create a PR to `main`, and review the four required CI jobs. Do not merge until all required checks pass.
 
 Recovery implementation commit: `04a951b` on `codex/v11-supabase-activation-progress`. V11.0 and V11.1 remain incomplete; no completion claim is made.
+
+## V11 Infrastructure Recheck — 2026-12-11
+
+- [x] Read-only bootstrap: 15 canonical migrations/checksums match, 0 pending; 36 demo products persisted; TLS hostname and CA checks passed.
+- [x] Read-only role verifier: migration, runtime, admin-auth and worker connections passed; runtime/admin/worker are non-superuser and do not bypass RLS.
+- [x] Obtain the active public Supabase publishable key from official MCP and store only in ignored `.env.local`.
+- [ ] Redis and distributed tests: Memurai Developer 4.1.2 source/signature/hash verified, but installer was canceled at normal UAC; no Redis is running and `db:verify` stops on missing `REDIS_URL`.
+- [ ] Storage API: requires server-only Supabase secret in `.env.local`; public key alone is insufficient. No synthetic object or customer image was created.
+- [ ] Email/auth journeys and administrator onboarding: provider adapter remains dry-run; no admin identity provisioned.
+- [ ] Pull request and four required GitHub CI jobs remain outstanding.
+
+V11.0 is not complete until live Redis, Storage, email/auth, multi-instance and CI gates pass.

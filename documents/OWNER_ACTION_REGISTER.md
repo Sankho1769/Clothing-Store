@@ -180,3 +180,13 @@ This update supersedes the earlier DNS-blocked status for the checks below. It r
 4. Open the comparison URL above, create a PR to `main`, and review the four required CI jobs. Do not merge until all required checks pass.
 
 Recovery implementation commit: `04a951b` on `codex/v11-supabase-activation-progress`. V11.0 and V11.1 remain incomplete; no completion claim is made.
+
+## Final Infrastructure Acceptance Follow-up — 2026-12-11
+
+- At `cc758ca`, repository status was clean. The official Supabase MCP supplied the active public publishable key for the existing Zequee project; it was written only to ignored `.env.local`. No server-only Storage secret is configured, so no Storage API request was made.
+- Fresh `npm run db:verify:bootstrap` passed: TLS `verify-full` and custom CA validated, all 15 migration identities/checksums match with 0 pending, and the catalogue persists at 36 products. No migration ran.
+- Fresh `npm run db:verify` passed direct, runtime, admin-auth and worker PostgreSQL connections. Runtime/admin/worker are non-superuser with `BYPASSRLS=false`; the migration connection remains privileged for RLS and is not used by API requests. The command stopped at missing `REDIS_URL`.
+- Memurai Developer 4.1.2 was downloaded from the official distribution host. Its Authenticode signature is valid for Janea Systems and its SHA256 matches the winget manifest. The normal UAC installer launch was canceled by Windows; it is not installed, and Redis port 6379 remains closed. No Docker/WSL reset or volume operation occurred.
+- Storage object authorization, registration email delivery, administrator onboarding, two-instance journeys and GitHub CI remain open. `email.ts` records a sandbox dry-run and does not deliver verification/reset messages. No live payments or Virtual Studio processing were enabled. V11.0 is incomplete.
+
+Consolidated owner actions: (1) approve/complete standard UAC for the verified local-only Memurai installer, or cancel it and resume Docker using supported non-destructive troubleshooting; (2) enter the Supabase server-only secret key directly in ignored `.env.local` and rerun the synthetic Storage verifier; (3) choose/authorize a non-purchasing email sandbox and provision test identities through intended onboarding; (4) create the PR and confirm all four required CI jobs. No secret belongs in chat.

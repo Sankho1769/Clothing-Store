@@ -344,3 +344,7 @@ This update supersedes the earlier DNS-blocked status for the checks below. It r
 4. Open the comparison URL above, create a PR to `main`, and review the four required CI jobs. Do not merge until all required checks pass.
 
 Recovery implementation commit: `04a951b` on `codex/v11-supabase-activation-progress`. V11.0 and V11.1 remain incomplete; no completion claim is made.
+
+## V11 Infrastructure Acceptance Recheck — 2026-12-11
+
+The direct/session-pooler, runtime, admin-auth and worker database endpoints now have fresh live `verify-full` plus custom-CA evidence, and migration history reports 15 canonical migrations with no pending work. The public Supabase publishable key is sourced via the authorized connector and stored only in ignored `.env.local`; the server-only Storage secret remains owner-entered. Local Redis is not active: a signed and hash-matched Memurai Developer installer was prepared, but its standard UAC launch was canceled, so no install or Redis test occurred. Redis-backed distributed behavior and Storage API tests remain unaccepted. Email continues as a no-delivery sandbox dry run. No production, payment or Virtual Studio activation occurred.

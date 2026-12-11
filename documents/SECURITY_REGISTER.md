@@ -277,3 +277,7 @@ This update supersedes the earlier DNS-blocked status for the checks below. It r
 4. Open the comparison URL above, create a PR to `main`, and review the four required CI jobs. Do not merge until all required checks pass.
 
 Recovery implementation commit: `04a951b` on `codex/v11-supabase-activation-progress`. V11.0 and V11.1 remain incomplete; no completion claim is made.
+
+## Infrastructure Acceptance Follow-up — 2026-12-11
+
+Fresh live checks against the existing Zequee development project passed PostgreSQL TLS hostname/CA verification and migration identity/checksum verification (15 canonical migrations, 0 pending, catalogue 36). Runtime (`zequee_app`), administrative (`zequee_admin_auth`), and worker (`zequee_worker`) connections each reported non-superuser and no RLS bypass. The direct migration identity remains privileged and is limited to migration/bootstrap use. The overall verifier is blocked at Redis because `REDIS_URL` is absent. Supabase's current publishable key is in ignored local environment configuration; no server-only secret key is configured and Storage object authorization is therefore untested. Memurai's signed/hash-verified developer installer was not installed because the standard Windows UAC operation was canceled. Email remains a redacted dry-run adapter. These results do not constitute V11.0 acceptance.

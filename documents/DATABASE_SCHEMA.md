@@ -322,8 +322,13 @@ This update supersedes the earlier DNS-blocked status for the checks below. It r
 ### Consolidated owner actions
 
 1. Obtain the Zequee project’s current publishable key and server-only secret key from Supabase Settings → API Keys. Put them locally in `.env.local` as `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`; never paste either value into chat, source control, or browser code. Then run the opt-in Storage verifier with `ZEQUEE_STORAGE_LIVE_TESTS=true` (PowerShell: `$env:ZEQUEE_STORAGE_LIVE_TESTS='true'; npm run db:verify:storage; Remove-Item Env:ZEQUEE_STORAGE_LIVE_TESTS`). The secret key bypasses RLS, so it must only be used by trusted server code after application authorization.
+
 2. Approve a supported local Redis installation only after reviewing Memurai’s current license/limits and compatibility; otherwise restore Docker/WSL through owner-supported non-destructive troubleshooting. Do not purchase managed Redis without separate approval.
 3. Configure an approved email-verification delivery path and create/provision an isolated administrator test identity through the intended secure admin onboarding flow before live account/admin journeys. Do not bypass verification with direct SQL.
 4. Open the comparison URL above, create a PR to `main`, and review the four required CI jobs. Do not merge until all required checks pass.
 
 Recovery implementation commit: `04a951b` on `codex/v11-supabase-activation-progress`. V11.0 and V11.1 remain incomplete; no completion claim is made.
+
+### Live verifier recheck — 2026-12-11
+
+The official Supabase connector supplied the current public publishable key to ignored `.env.local`. A fresh bootstrap check validated the existing project's direct/session-pooler TLS hostname and custom CA, 15/15 migration history identities and checksums (0 pending), and 36 persisted demonstration products. A fresh full verifier validated TLS plus the direct migration, runtime, admin-auth and worker identities; the three application identities are non-superuser and `NOBYPASSRLS`. It then stopped because Redis is not configured. No schema, migration, catalogue, or Storage object was changed during these checks. The server-only Supabase secret is still absent; Storage API synthetic authorization tests remain blocked.
