@@ -266,3 +266,7 @@ To support **10,000 concurrent active users** during peak flash collections:
 - **Status**: **ACCEPTED & VERIFIED**
 - **Context**: Executive directive to unify system identity under the official name Zequee while preserving the frozen editorial front-end design, color palette, and photographic assets.
 - **Decision**: Update package metadata (`zequee-storefront`), database roles (`zequee_app`, `zequee_migrator`, `zequee_worker`), session cookie (`zequee_session`), and documentation across the platform.
+
+## V11.0 Live Acceptance Update (2026-12-11)
+
+Live PostgreSQL bootstrap TLS, four identities, catalogue seed and inventory concurrency pass. Storage metadata exists, but object API and signed ownership authorization are unverified and backend ownership signing/upload integration is not implemented. Redis is unavailable; distributed cache, session revocation, rate limits and multi-instance behavior are not accepted. Migration alias duplication and runner normalization are recorded in OWNER_ACTION_REGISTER. Production, payments and Virtual Studio remain disabled.

@@ -20,6 +20,25 @@ function createExecutor(db: PGlite): SqlExecutor {
   };
 }
 
+async function createLocalStorageFixture(db: PGlite): Promise<void> {
+  await db.exec(`
+    CREATE SCHEMA storage;
+    CREATE TABLE storage.buckets (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      public BOOLEAN NOT NULL DEFAULT FALSE,
+      file_size_limit BIGINT,
+      allowed_mime_types TEXT[]
+    );
+    CREATE TABLE storage.objects (
+      id TEXT PRIMARY KEY,
+      bucket_id TEXT NOT NULL,
+      name TEXT NOT NULL
+    );
+    ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+  `);
+}
+
 describe("Phase 10.0 Pre-Connection Safety Audit", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -32,30 +51,33 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
 
     const prefixes = migrations.map((m) => m.filename.slice(0, 14));
     expect(new Set(prefixes).size).toBe(prefixes.length);
+    expect(migrations.map((m) => m.version)).toEqual(prefixes);
 
     const sorted = [...migrations.map((m) => m.filename)].sort();
     expect(migrations.map((m) => m.filename)).toEqual(sorted);
   });
 
-  it("applies all migrations cleanly on a fresh database and upgrades an existing 6-migration database without mutating history", async () => {
+  it("applies all migrations cleanly on a fresh database and upgrades an existing 13-migration database without mutating history", async () => {
     const freshDb = new PGlite();
     await freshDb.waitReady;
     try {
+      await createLocalStorageFixture(freshDb);
       const freshExec = createExecutor(freshDb);
       const firstRun = await applyMigrations(freshExec);
-      expect(firstRun.applied.length).toBe(14);
+      const all = loadMigrationFiles();
+      expect(firstRun.applied.length).toBe(all.length);
       expect(firstRun.skipped.length).toBe(0);
 
       const secondRun = await applyMigrations(freshExec);
       expect(secondRun.applied.length).toBe(0);
-      expect(secondRun.skipped.length).toBe(14);
+      expect(secondRun.skipped.length).toBe(all.length);
 
       // Simulate existing pre-audit database containing first 13 applied migrations cleanly
       const legacyDb = new PGlite();
       await legacyDb.waitReady;
       try {
+        await createLocalStorageFixture(legacyDb);
         const legacyExec = createExecutor(legacyDb);
-        const all = loadMigrationFiles();
         for (const mig of all.slice(0, 13)) {
           await legacyExec.exec("BEGIN;");
           await legacyExec.exec(mig.sql);
@@ -75,7 +97,7 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
 
         const upgradeRun = await applyMigrations(legacyExec);
         expect(upgradeRun.skipped).toEqual(all.slice(0, 13).map((m) => m.filename));
-        expect(upgradeRun.applied).toEqual([all[13].filename]);
+        expect(upgradeRun.applied).toEqual(all.slice(13).map((mig) => mig.filename));
       } finally {
         await legacyDb.close();
       }
@@ -88,6 +110,7 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
     const db = new PGlite();
     await db.waitReady;
     try {
+      await createLocalStorageFixture(db);
       const exec = createExecutor(db);
       await applyMigrations(exec);
 

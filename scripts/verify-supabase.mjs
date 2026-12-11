@@ -7,6 +7,10 @@ import { loadEnvLocal } from "./env-loader.mjs";
 
 const { Pool } = pg;
 
+function canonicalMigrationVersion(version) {
+  return /^([0-9]{14})(?:_|$)/.exec(version)?.[1] ?? version;
+}
+
 function buildTlsOptions(urlStr, role) {
   const parsed = new URL(urlStr);
   const localHosts = new Set(["localhost", "127.0.0.1", "::1", "postgres", "zequee-postgres"]);
@@ -73,14 +77,23 @@ async function inspectMigrationHistory(pool) {
   `);
 
   const applied = new Map();
+  let legacyAliasRows = 0;
   if (existsRes.rows[0]?.exists) {
     const rowsRes = await pool.query(`SELECT version, checksum FROM commerce.schema_migrations;`);
-    for (const r of rowsRes.rows) applied.set(r.version, r.checksum);
+    for (const r of rowsRes.rows) {
+      const version = canonicalMigrationVersion(r.version);
+      if (r.version !== version) legacyAliasRows++;
+      const priorChecksum = applied.get(version);
+      if (priorChecksum && priorChecksum !== r.checksum) {
+        throw new Error(`Conflicting migration checksums recorded for ${version}.`);
+      }
+      applied.set(version, r.checksum);
+    }
   }
 
   let pendingCount = 0;
   for (const file of files) {
-    const version = file.replace(/\.sql$/, "");
+    const version = canonicalMigrationVersion(file.replace(/\.sql$/, ""));
     const sql = fs.readFileSync(path.join(migDir, file), "utf8");
     const checksum = crypto.createHash("sha256").update(sql).digest("hex");
     if (applied.has(version)) {
@@ -93,7 +106,7 @@ async function inspectMigrationHistory(pool) {
   }
 
   console.log(
-    `  Migration history check: total=${files.length}, applied=${applied.size}, pending=${pendingCount}`
+    `  Migration history check: total=${files.length}, applied=${applied.size}, pending=${pendingCount}, legacyAliasRows=${legacyAliasRows}`
   );
 }
 

@@ -96,3 +96,13 @@ OWN-02 diagnostic: Docker client is present but the Docker engine is unavailable
 ## 4. FINAL PRODUCTION READINESS VERDICT (SECTION 80)
 
 - **Classification**: **`BLOCKED ON EXTERNAL REQUIREMENTS`** *(Local & CI application security engineering: **COMPLETE**; Commercial Go-Live: **BLOCKED** pending Owner Actions `OWN-01`–`OWN-09` above, live Supabase/Redis/DR verification, 10K staging load proof, commercial provider/legal approvals, and independent third-party penetration testing.)*
+
+### V11.0 Current Acceptance Addendum (2026-12-11)
+
+The masked password helper was syntax checked and tested with synthetic input. The owner entered the direct connection credential into ignored `.env.local`; bootstrap TLS hostname verification passed. `db:verify` passed migration, runtime, admin and worker PostgreSQL identity checks, then stopped because `REDIS_URL` is missing. The live PostgreSQL integration test passed: 36 products, 320 variants, 108 images and 9 categories persisted; idempotency and inventory concurrency/restoration passed. Customer, order, payment and outbox tables remain empty. Redis test skipped.
+
+Important migration history disclosure: the first `npm run db:migrate` invocation re-executed the 14 original SQL migrations because the runner treated timestamp-only records as absent. It created 14 full-filename aliases; each checksum matches its original timestamp record. The runner, verifier and application migrator now normalize both forms and reject checksum conflicts. No rows were deleted. There are 29 registry rows across 15 unique migration prefixes (the 14 original migrations plus the Storage buckets migration). Do not rerun migrations operationally; the original registry history is preserved.
+
+The Storage migration created `product-media` (public reads, bounded MIME/size) and `studio-private` (private, bounded MIME/size) and a restrictive deny policy for direct `anon`/`authenticated` object access. Bucket and policy metadata were read back; object count is zero. Actual object upload/download, signed access and negative authorization were not testable because no Storage API credential or authenticated Storage connector is available. Backend ownership signing/upload integration is not implemented; Virtual Studio and customer-photo processing remain disabled.
+
+Docker Desktop is not registered as a usable engine; WSL returned access denied and local Redis port 6379 is closed. No reset, WSL unregister, volume deletion, Memurai install, managed service purchase or provisioning occurred. Redis sessions, cache invalidation, rate limits, recovery and multi-instance acceptance remain unverified. GitHub CLI and authenticated PR creation are unavailable; no PR was created or merged. V11.0 remains incomplete.

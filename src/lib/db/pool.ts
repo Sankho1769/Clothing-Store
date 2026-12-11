@@ -142,6 +142,25 @@ async function getPgliteInstance(): Promise<import("@electric-sql/pglite").PGlit
     const db = dataDir ? new PGlite(dataDir) : new PGlite();
     await db.waitReady;
 
+    // Supabase Storage is a platform-managed schema, so create only the minimal
+    // local fixture required by its bucket migration when using embedded PGlite.
+    await db.exec(`
+      CREATE SCHEMA IF NOT EXISTS storage;
+      CREATE TABLE IF NOT EXISTS storage.buckets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        public BOOLEAN NOT NULL DEFAULT FALSE,
+        file_size_limit BIGINT,
+        allowed_mime_types TEXT[]
+      );
+      CREATE TABLE IF NOT EXISTS storage.objects (
+        id TEXT PRIMARY KEY,
+        bucket_id TEXT NOT NULL,
+        name TEXT NOT NULL
+      );
+      ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+    `);
+
     const executor: SqlExecutor = {
       async query<T = Record<string, unknown>>(sql: string, params?: unknown[]) {
         const res = await db.query<T>(sql, params);

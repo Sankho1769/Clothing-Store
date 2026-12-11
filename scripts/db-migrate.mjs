@@ -6,6 +6,10 @@ import { loadEnvLocal } from "./env-loader.mjs";
 
 const { Client } = pg;
 
+function canonicalMigrationVersion(version) {
+  return /^([0-9]{14})(?:_|$)/.exec(version)?.[1] ?? version;
+}
+
 async function main() {
   loadEnvLocal();
   const directUrl = process.env.POSTGRES_DIRECT_URL;
@@ -65,13 +69,20 @@ async function main() {
     const applied = new Map();
     if (existsRes.rows[0]?.exists) {
       const existing = await client.query(`SELECT version, checksum FROM commerce.schema_migrations;`);
-      for (const r of existing.rows) applied.set(r.version, r.checksum);
+      for (const r of existing.rows) {
+        const version = canonicalMigrationVersion(r.version);
+        const priorChecksum = applied.get(version);
+        if (priorChecksum && priorChecksum !== r.checksum) {
+          throw new Error(`Conflicting migration checksums recorded for ${version}`);
+        }
+        applied.set(version, r.checksum);
+      }
     }
 
     for (const file of files) {
       const sql = fs.readFileSync(path.join(migDir, file), "utf8");
       const checksum = crypto.createHash("sha256").update(sql).digest("hex");
-      const version = file.replace(/\.sql$/, "");
+      const version = canonicalMigrationVersion(file.replace(/\.sql$/, ""));
 
       if (applied.has(version)) {
         if (applied.get(version) !== checksum) {

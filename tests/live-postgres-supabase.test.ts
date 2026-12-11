@@ -79,6 +79,7 @@ describe.skipIf(!hasLiveDb)("Live Supabase / Remote PostgreSQL Verification", ()
               },
             };
             await seedCatalog(seedExec, { seedDemoCustomer: false });
+            await seedCatalog(seedExec, { seedDemoCustomer: false });
             await client.query("COMMIT");
           } catch (error) {
             await client.query("ROLLBACK");
@@ -159,7 +160,7 @@ describe.skipIf(!hasLiveDb)("Live Supabase / Remote PostgreSQL Verification", ()
       await poolA.end();
       await poolB.end();
     }
-  });
+  }, 300_000);
 });
 
 describe.skipIf(!hasLiveRedis)("Live Redis Distributed Coordination Verification", () => {

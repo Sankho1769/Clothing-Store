@@ -235,3 +235,7 @@
    - *Physical Apple Hardware Testing*: Playwright Desktop Safari (`WebKit 27.2`) emulation passed `3/3`; physical macOS Safari, iPhone/iPad iOS Safari, and Android hardware validation remain pending real device availability.
    - *Mobile-Network Real-Device Performance Measurements*: Throttled cellular (`3G`/`4G`) field Core Web Vitals (LCP/INP/CLS) remain pending physical device telemetry.
    - *Licensed Watch & Shop Videos (`NEXT_PUBLIC_WATCH_LOOK_*_VIDEO`)*: Legacy external Mixkit preview URLs failed with HTTP `403 application/xml` (`ERR_BLOCKED_BY_ORB`) and were replaced with graceful high-resolution poster-image lookbooks until first-party licensed MP4/WebM assets or approved CDN URLs are provisioned.
+
+## V11.0 Current Acceptance Addendum (2026-12-11)
+
+Live PostgreSQL bootstrap and four identities pass; catalogue/idempotency and inventory concurrency pass. Redis test skipped and local service unavailable. Storage buckets and SQL policy are configured; Storage object/signed URL tests remain open. No PR was created, so branch CI is pending. V11.0 is partially complete.

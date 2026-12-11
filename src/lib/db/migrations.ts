@@ -14,6 +14,10 @@ export interface SqlExecutor {
   exec(sql: string): Promise<void>;
 }
 
+function canonicalMigrationVersion(version: string): string {
+  return /^([0-9]{14})(?:_|$)/.exec(version)?.[1] ?? version;
+}
+
 export function loadMigrationFiles(migrationsDir?: string): MigrationFile[] {
   const dir = migrationsDir ?? path.resolve(process.cwd(), "supabase/migrations");
   if (!fs.existsSync(/*turbopackIgnore: true*/ dir)) {
@@ -29,7 +33,7 @@ export function loadMigrationFiles(migrationsDir?: string): MigrationFile[] {
     const fullPath = path.join(/*turbopackIgnore: true*/ dir, filename);
     const sql = fs.readFileSync(/*turbopackIgnore: true*/ fullPath, "utf8");
     const checksum = crypto.createHash("sha256").update(sql).digest("hex");
-    const version = filename.replace(/\.sql$/, "");
+    const version = canonicalMigrationVersion(filename.replace(/\.sql$/, ""));
     return { version, filename, sql, checksum };
   });
 }
@@ -74,7 +78,12 @@ export async function applyMigrations(
         `SELECT version, checksum FROM commerce.schema_migrations;`
       );
       for (const row of existing.rows) {
-        appliedMap.set(row.version, row.checksum);
+        const version = canonicalMigrationVersion(row.version);
+        const priorChecksum = appliedMap.get(version);
+        if (priorChecksum && priorChecksum !== row.checksum) {
+          throw new Error(`Conflicting migration checksums recorded for ${version}.`);
+        }
+        appliedMap.set(version, row.checksum);
       }
     }
 

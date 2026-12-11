@@ -199,3 +199,7 @@ Per [`documents/VIRTUAL_STUDIO_BOUNDARY.md`](file:///c:/Users/SHUBHAM/Desktop/Cl
 
 ### 9.3 Release Acceptance Decision
 - **DECISION: BLOCKED FOR COMMERCIAL PRODUCTION CUTOVER** until external infrastructure, backup/restore, 10k staging scale test, staging hardware WebAuthn, commercial legal/provider approvals, and independent penetration test prerequisites above are completed with verified evidence.
+
+## V11.0 Current Acceptance Addendum (2026-12-11)
+
+Bootstrap TLS, four database identity checks, the live catalogue seed and inventory concurrency pass. Redis is unavailable. Storage bucket metadata and the restrictive anonymous/authenticated deny policy are configured, but object API authorization and signed ownership access are untested. The first migration invocation created 14 checksum-matching aliases due timestamp-key normalization failure; the runner/verifier fix is documented in OWNER_ACTION_REGISTER. No migration history was deleted. V11.0 remains incomplete.
