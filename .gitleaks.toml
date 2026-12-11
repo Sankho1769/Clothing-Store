@@ -3,11 +3,8 @@ title = "Zequee Gitleaks Configuration"
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Confirmed false-positive synthetic test idempotency key string in historical test commit 5b0f3d1 (tests/postgres-security-integration.test.ts#L73)"
-paths = [
-  '''tests/postgres-security-integration\.test\.ts''',
-]
+[allowlist]
+description = "Confirmed false-positive synthetic test idempotency key string"
 regexes = [
   '''idemp-test-order-12345''',
 ]

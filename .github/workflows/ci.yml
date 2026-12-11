@@ -141,7 +141,7 @@ jobs:
           set +e
           docker run --rm --entrypoint sh -v "${{ github.workspace }}:/repo" \
             zricethezav/gitleaks:v8.24.3 -c \
-            "git config --global --add safe.directory /repo && gitleaks git /repo --config /repo/.gitleaks.toml --no-banner --redact --report-format json --report-path /repo/assets/security/scans/gitleaks.json --exit-code 1" > /tmp/gitleaks.out 2>&1
+            "git config --global --add safe.directory /repo && gitleaks git /repo --config /repo/.gitleaks.toml --gitleaks-ignore-path /repo/.gitleaksignore --no-banner --redact --report-format json --report-path /repo/assets/security/scans/gitleaks.json --exit-code 1" > /tmp/gitleaks.out 2>&1
           GL_EXIT=$?
           set -e
           cat /tmp/gitleaks.out
