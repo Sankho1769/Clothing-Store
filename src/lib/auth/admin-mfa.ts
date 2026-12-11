@@ -56,7 +56,7 @@ export function generateTotpBase32Secret(byteLength = 20): string {
 export function encryptTotpSecret(plainBase32: string): string {
   const key = deriveMfaAesKey();
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
   const encrypted = Buffer.concat([cipher.update(plainBase32.trim(), "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return `enc:v1:${iv.toString("hex")}:${tag.toString("hex")}:${encrypted.toString("hex")}`;
@@ -77,8 +77,11 @@ export function decryptTotpSecret(stored: string): string {
   const key = deriveMfaAesKey();
   const iv = Buffer.from(parts[2], "hex");
   const tag = Buffer.from(parts[3], "hex");
+  if (tag.length !== 16) {
+    throw new Error("Invalid AES-256-GCM authentication tag length.");
+  }
   const ciphertext = Buffer.from(parts[4], "hex");
-  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
 }

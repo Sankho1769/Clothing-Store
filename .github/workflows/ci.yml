@@ -141,7 +141,7 @@ jobs:
           set +e
           docker run --rm --entrypoint sh -v "${{ github.workspace }}:/repo" \
             zricethezav/gitleaks:v8.24.3 -c \
-            "git config --global --add safe.directory /repo && gitleaks git /repo --no-banner --redact --report-format json --report-path /repo/assets/security/scans/gitleaks.json --exit-code 1" > /tmp/gitleaks.out 2>&1
+            "git config --global --add safe.directory /repo && gitleaks git /repo --config /repo/.gitleaks.toml --no-banner --redact --report-format json --report-path /repo/assets/security/scans/gitleaks.json --exit-code 1" > /tmp/gitleaks.out 2>&1
           GL_EXIT=$?
           set -e
           cat /tmp/gitleaks.out
@@ -227,14 +227,40 @@ jobs:
       - name: Trivy filesystem & container image vulnerability scan
         run: |
           mkdir -p assets/security/scans
+          set +e
           docker run --rm -v "${{ github.workspace }}:/repo" \
             aquasec/trivy:0.58.2 fs --scanners vuln,misconfig \
             --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
             --format json --output /repo/assets/security/scans/trivy-fs.json /repo
+          TFS=$?
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
             -v "${{ github.workspace }}:/repo" \
             aquasec/trivy:0.58.2 image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 \
             --format json --output /repo/assets/security/scans/trivy-image.json zequee-storefront:ci
+          TIMG=$?
+          set -e
+          node -e '
+            const fs = require("fs");
+            for (const f of ["trivy-fs.json", "trivy-image.json"]) {
+              const p = "assets/security/scans/" + f;
+              if (!fs.existsSync(p)) { console.log("::warning title=TrivyMissing::" + f); continue; }
+              const data = JSON.parse(fs.readFileSync(p, "utf8"));
+              const results = data.Results || [];
+              let vCount = 0, mCount = 0;
+              for (const r of results) {
+                for (const v of (r.Vulnerabilities || [])) {
+                  vCount++;
+                  if (vCount <= 10) console.log("::error title=" + f + "::" + v.VulnerabilityID + " pkg=" + v.PkgName + " ver=" + v.InstalledVersion + " fix=" + (v.FixedVersion || "") + " sev=" + v.Severity);
+                }
+                for (const m of (r.Misconfigurations || [])) {
+                  mCount++;
+                  if (mCount <= 10) console.log("::error title=" + f + "::" + m.ID + " target=" + r.Target + " sev=" + m.Severity + " " + m.Title);
+                }
+              }
+              console.log("::warning title=" + f + "Summary::vulns=" + vCount + " misconfigs=" + mCount);
+            }
+          '
+          test "$TFS" -eq 0 && test "$TIMG" -eq 0
 
       - name: Upload Trivy scan artifacts
         if: always()
