@@ -190,3 +190,9 @@ Recovery implementation commit: `04a951b` on `codex/v11-supabase-activation-prog
 - Storage object authorization, registration email delivery, administrator onboarding, two-instance journeys and GitHub CI remain open. `email.ts` records a sandbox dry-run and does not deliver verification/reset messages. No live payments or Virtual Studio processing were enabled. V11.0 is incomplete.
 
 Consolidated owner actions: (1) approve/complete standard UAC for the verified local-only Memurai installer, or cancel it and resume Docker using supported non-destructive troubleshooting; (2) enter the Supabase server-only secret key directly in ignored `.env.local` and rerun the synthetic Storage verifier; (3) choose/authorize a non-purchasing email sandbox and provision test identities through intended onboarding; (4) create the PR and confirm all four required CI jobs. No secret belongs in chat.
+
+### Portfolio handover follow-up — 2026-12-12
+
+- An unauthenticated GitHub request reached the repository (HTTP 200). Private-repository acceptance is therefore failed until the owner changes repository visibility in GitHub. No permission or visibility change was made by this task.
+- Latest observed public `main` CI run for `94318c9` passed the four named jobs. It is not evidence for the current feature branch or pending buyer documentation changes. GitHub Actions is configured for `main` pushes and PRs to `main`; `gh` is unavailable here, so a PR was not created.
+- Buyer setup, feature inventory, deployment, production requirements, demo, and third-party licensing documents were added. Their stated limitations are intentional and no unfinished integration is represented as accepted.

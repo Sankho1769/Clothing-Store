@@ -1,21 +1,16 @@
 <div align="center">
 
 # ✦ ZEQUEE ✦
-### LUXURY INTERNATIONAL FASHION E-COMMERCE PLATFORM
-**Official System Identity: Zequee • Frozen Commercial Front-End • Dedicated Store (`/shop`) • PWA • Supabase PostgreSQL 16**
+### PRIVATE PORTFOLIO FASHION COMMERCE DEMONSTRATION
+**Zequee • Responsive storefront • Dedicated store (`/shop`) • PWA • Supabase PostgreSQL**
 
 [![Next.js 16](https://img.shields.io/badge/Next.js-16.4.6_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 18](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-74_Passed_(Local_DB)-00C853?style=for-the-badge&logo=vitest)](vitest.dev/)
-[![Playwright](https://img.shields.io/badge/Playwright_E2E-38_Passed_(Cross_Browser)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
-[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_WASM_Verified-336791?style=for-the-badge&logo=postgresql&logoColor=white)](tests/postgres-security-integration.test.ts)
-[![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
-[![Routes](https://img.shields.io/badge/Next.js_Build-57_Static_Pages-black?style=for-the-badge)](nextjs.org/)
 
 <br/>
 
-### 📸 ACTUAL COMMERCIAL HOMEPAGE (VERIFIED AT `http://localhost:3000`)
+### 📸 PORTFOLIO STOREFRONT PREVIEW
 ![Zequee Commercial Storefront](assets/screenshots/commercial-hero-fullwidth.png)
 
 </div>
@@ -25,6 +20,8 @@
 ## 1. PROJECT OVERVIEW
 
 **Zequee** is an international, single-brand luxury fashion direct-to-consumer (D2C) e-commerce platform delivering contemporary tailoring, architectural outerwear, and elevated essentials across **Women**, **Men**, and **Kids**.
+
+> **Portfolio status:** This repository is a private-portfolio handover candidate, not a commercially operated or production-certified service. Payments and Virtual Studio processing are disabled. Current live Redis, Storage API, email delivery, administrator onboarding, repository privacy, and pull-request CI acceptance are not all verified. Review [`PRODUCTION_REQUIREMENTS.md`](documents/PRODUCTION_REQUIREMENTS.md) before any deployment or transfer. During the 2026-12-12 review, the repository URL was reachable without authentication; repository privacy requires owner action.
 
 ### Supported Platforms
 - **Responsive E-Commerce Web Application**: Next.js 16.4.6 App Router application with zero horizontal overflow across 19 viewports (320px–3840px).
@@ -59,6 +56,12 @@ All official engineering specifications, architecture blueprints, data dictionar
 *(Note on `Security.md`: A mandatory repository audit confirmed that `Security.md` has never physically existed in the repository outside third-party vendor packages. In strict adherence to integrity constraints, all security specifications, STRIDE threat models, and ASVS Level 2 controls are fully documented in [documents/ARCHITECTURE.md](documents/ARCHITECTURE.md) and [documents/ACCEPTANCE_CRITERIA.md](documents/ACCEPTANCE_CRITERIA.md)).*
 
 - **Environment Configuration Template**: [`.env.example`](.env.example)
+- **Buyer setup**: [documents/BUYER_SETUP_GUIDE.md](documents/BUYER_SETUP_GUIDE.md)
+- **Feature status**: [documents/FEATURE_INVENTORY.md](documents/FEATURE_INVENTORY.md)
+- **Demonstration script**: [documents/DEMO_GUIDE.md](documents/DEMO_GUIDE.md)
+- **Deployment guidance**: [documents/DEPLOYMENT_GUIDE.md](documents/DEPLOYMENT_GUIDE.md)
+- **Deferred production gates**: [documents/PRODUCTION_REQUIREMENTS.md](documents/PRODUCTION_REQUIREMENTS.md)
+- **Third-party rights notes**: [documents/THIRD_PARTY_LICENSES.md](documents/THIRD_PARTY_LICENSES.md)
 
 ---
 
