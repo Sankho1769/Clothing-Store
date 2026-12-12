@@ -82,7 +82,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
           
           {/* Left Column: Multi-Angle Studio Photography Gallery (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="relative w-full aspect-[4/5] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border group">
+            <div data-testid="product-image-frame" className="relative w-full aspect-[4/5] bg-neutral-100 overflow-hidden shadow-subtle border border-brand-border group">
               <img
                 src={product.images[activeImageIndex] || product.images[0] || "/images/product-placeholder.svg"}
                 alt={`${product.title} - ${selectedColor.name}`}
@@ -93,17 +93,15 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 }}
               />
 
-              {/* Angle & Perspective Badge */}
-              <div className="absolute top-4 left-4 z-10">
-                <span className="px-2.5 py-1 bg-brand-black text-white text-[10px] font-bold tracking-widest uppercase shadow-subtle">
+              {/* Keep the image labels in a vertical stack until tablet widths. */}
+              <div data-testid="product-image-overlay-labels" className="absolute top-3 left-3 right-3 z-10 flex flex-col items-start gap-2 sm:top-4 sm:left-4 sm:right-4 sm:flex-row sm:justify-between">
+                <span data-testid="product-angle-badge" className="max-w-full break-words px-2.5 py-1 bg-brand-black text-white text-[10px] leading-tight font-bold tracking-widest uppercase shadow-subtle sm:break-normal">
                   PERSPECTIVE 0{activeImageIndex + 1} • STUDIO CAPTURE
                 </span>
-              </div>
-
-              {/* Colorway Indicator */}
-              <div className="absolute top-4 right-4 z-10 flex items-center gap-1.5 px-2.5 py-1 bg-white/95 backdrop-blur-sm border border-brand-border text-[10px] font-bold text-brand-black shadow-subtle">
-                <span className="w-2.5 h-2.5 rounded-full border border-black/20" style={{ backgroundColor: selectedColor.hex }} />
-                <span>{selectedColor.name}</span>
+                <div data-testid="product-color-badge" className="max-w-full self-end flex items-center gap-1.5 px-2.5 py-1 bg-white/95 backdrop-blur-sm border border-brand-border text-[10px] font-bold text-brand-black shadow-subtle sm:self-auto">
+                  <span className="w-2.5 h-2.5 flex-shrink-0 rounded-full border border-black/20" style={{ backgroundColor: selectedColor.hex }} />
+                  <span className="break-words">{selectedColor.name}</span>
+                </div>
               </div>
 
               {/* Inspect Textile Button */}

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import crypto from "node:crypto";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -45,6 +46,8 @@ export default defineConfig({
       ZEQUEE_DEPLOYMENT_STAGE: "local-e2e",
       ZEQUEE_REQUIRE_POSTGRES: "false",
       NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+      // Ephemeral secret for the isolated local E2E server only.
+      JWT_SECRET: crypto.randomBytes(32).toString("hex"),
       POSTGRES_DIRECT_URL: "[LOCAL_E2E_PGLITE_PLACEHOLDER]",
       POSTGRES_POOLER_URL: "[LOCAL_E2E_PGLITE_PLACEHOLDER]",
       POSTGRES_ADMIN_URL: "[LOCAL_E2E_PGLITE_PLACEHOLDER]",
