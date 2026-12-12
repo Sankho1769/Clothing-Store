@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import path from "path";
 import { PGlite } from "@electric-sql/pglite";
 import { applyMigrations, loadMigrationFiles, type SqlExecutor } from "../src/lib/db/migrations";
 import { hashIdentifier } from "../src/lib/security/http";
@@ -20,6 +23,25 @@ function createExecutor(db: PGlite): SqlExecutor {
   };
 }
 
+async function createLocalStorageFixture(db: PGlite): Promise<void> {
+  await db.exec(`
+    CREATE SCHEMA storage;
+    CREATE TABLE storage.buckets (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      public BOOLEAN NOT NULL DEFAULT FALSE,
+      file_size_limit BIGINT,
+      allowed_mime_types TEXT[]
+    );
+    CREATE TABLE storage.objects (
+      id TEXT PRIMARY KEY,
+      bucket_id TEXT NOT NULL,
+      name TEXT NOT NULL
+    );
+    ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+  `);
+}
+
 describe("Phase 10.0 Pre-Connection Safety Audit", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -32,30 +54,157 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
 
     const prefixes = migrations.map((m) => m.filename.slice(0, 14));
     expect(new Set(prefixes).size).toBe(prefixes.length);
+    expect(migrations.map((m) => m.version)).toEqual(prefixes);
 
     const sorted = [...migrations.map((m) => m.filename)].sort();
     expect(migrations.map((m) => m.filename)).toEqual(sorted);
   });
 
-  it("applies all migrations cleanly on a fresh database and upgrades an existing 6-migration database without mutating history", async () => {
+  it("normalizes timestamp-only and filename-based migration records without reapplying SQL", async () => {
+    const migrations = loadMigrationFiles();
+    const db = new PGlite();
+    await db.waitReady;
+    try {
+      await db.exec(`
+        CREATE SCHEMA commerce;
+        CREATE TABLE commerce.schema_migrations (
+          version TEXT PRIMARY KEY,
+          checksum TEXT NOT NULL,
+          applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      const executor = createExecutor(db);
+      for (let index = 0; index < migrations.length; index++) {
+        const migration = migrations[index]!;
+        const version = index % 2 === 0 ? migration.version : migration.filename.replace(/\.sql$/, "");
+        await executor.query(
+          `INSERT INTO commerce.schema_migrations (version, checksum) VALUES ($1, $2);`,
+          [version, migration.checksum]
+        );
+      }
+
+      const result = await applyMigrations(executor);
+      expect(result.applied).toEqual([]);
+      expect(result.skipped).toEqual(migrations.map((migration) => migration.filename));
+      const objects = await db.query<{ table_name: string }>(`
+        SELECT table_name FROM information_schema.tables WHERE table_schema = 'commerce';
+      `);
+      expect(objects.rows.map((row) => row.table_name)).toEqual(["schema_migrations"]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("fails closed when timestamp and filename migration records disagree", async () => {
+    const migration = loadMigrationFiles()[0];
+    const db = new PGlite();
+    await db.waitReady;
+    try {
+      await db.exec(`
+        CREATE SCHEMA commerce;
+        CREATE TABLE commerce.schema_migrations (
+          version TEXT PRIMARY KEY,
+          checksum TEXT NOT NULL,
+          applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      const executor = createExecutor(db);
+      await executor.query(
+        `INSERT INTO commerce.schema_migrations (version, checksum) VALUES ($1, $2), ($3, $4);`,
+        [migration.version, migration.checksum, migration.filename.replace(/\.sql$/, ""), "conflicting-checksum"]
+      );
+
+      await expect(applyMigrations(executor)).rejects.toThrow(/Conflicting migration checksums/);
+      const objects = await db.query<{ table_name: string }>(`
+        SELECT table_name FROM information_schema.tables WHERE table_schema = 'commerce';
+      `);
+      expect(objects.rows.map((row) => row.table_name)).toEqual(["schema_migrations"]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("serializes concurrent application migration runners through the advisory lock", async () => {
+    const migrationDir = mkdtempSync(path.join(tmpdir(), "zequee-migration-lock-"));
+    writeFileSync(path.join(migrationDir, "20261212000000_concurrency_probe.sql"), "SELECT 1;", "utf8");
+    const registry: Array<{ version: string; checksum: string }> = [];
+    let registryExists = false;
+    let lockQueue = Promise.resolve();
+    let releaseLock: (() => void) | undefined;
+    let locked = 0;
+    let maximumLocks = 0;
+    let migrationExecutions = 0;
+
+    const executor: SqlExecutor = {
+      async query<T = Record<string, unknown>>(sql: string, params?: unknown[]) {
+        if (sql.includes("pg_advisory_lock")) {
+          const previous = lockQueue;
+          let release!: () => void;
+          lockQueue = new Promise<void>((resolve) => (release = resolve));
+          await previous;
+          releaseLock = release;
+          locked++;
+          maximumLocks = Math.max(maximumLocks, locked);
+          return { rows: [] as T[], rowCount: 0 };
+        }
+        if (sql.includes("pg_advisory_unlock")) {
+          locked--;
+          releaseLock?.();
+          releaseLock = undefined;
+          return { rows: [] as T[], rowCount: 0 };
+        }
+        if (sql.includes("information_schema.tables")) {
+          return { rows: [{ exists: registryExists } as T], rowCount: 1 };
+        }
+        if (sql.includes("SELECT version, checksum FROM commerce.schema_migrations")) {
+          return { rows: [...registry] as T[], rowCount: registry.length };
+        }
+        if (sql.includes("INSERT INTO commerce.schema_migrations")) {
+          registry.push({ version: String(params?.[0]), checksum: String(params?.[1]) });
+          return { rows: [] as T[], rowCount: 1 };
+        }
+        return { rows: [] as T[], rowCount: 0 };
+      },
+      async exec(sql: string) {
+        if (sql.includes("CREATE TABLE IF NOT EXISTS commerce.schema_migrations")) registryExists = true;
+        if (sql === "SELECT 1;") migrationExecutions++;
+      },
+    };
+
+    try {
+      const results = await Promise.all([
+        applyMigrations(executor, migrationDir),
+        applyMigrations(executor, migrationDir),
+      ]);
+      expect(maximumLocks).toBe(1);
+      expect(migrationExecutions).toBe(1);
+      expect(results.map((result) => result.applied.length).sort()).toEqual([0, 1]);
+    } finally {
+      rmSync(migrationDir, { recursive: true, force: true });
+    }
+  });
+
+  it("applies all migrations cleanly on a fresh database and upgrades an existing 13-migration database without mutating history", async () => {
     const freshDb = new PGlite();
     await freshDb.waitReady;
     try {
+      await createLocalStorageFixture(freshDb);
       const freshExec = createExecutor(freshDb);
       const firstRun = await applyMigrations(freshExec);
-      expect(firstRun.applied.length).toBe(14);
+      const all = loadMigrationFiles();
+      expect(firstRun.applied.length).toBe(all.length);
       expect(firstRun.skipped.length).toBe(0);
 
       const secondRun = await applyMigrations(freshExec);
       expect(secondRun.applied.length).toBe(0);
-      expect(secondRun.skipped.length).toBe(14);
+      expect(secondRun.skipped.length).toBe(all.length);
 
       // Simulate existing pre-audit database containing first 13 applied migrations cleanly
       const legacyDb = new PGlite();
       await legacyDb.waitReady;
       try {
+        await createLocalStorageFixture(legacyDb);
         const legacyExec = createExecutor(legacyDb);
-        const all = loadMigrationFiles();
         for (const mig of all.slice(0, 13)) {
           await legacyExec.exec("BEGIN;");
           await legacyExec.exec(mig.sql);
@@ -75,7 +224,7 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
 
         const upgradeRun = await applyMigrations(legacyExec);
         expect(upgradeRun.skipped).toEqual(all.slice(0, 13).map((m) => m.filename));
-        expect(upgradeRun.applied).toEqual([all[13].filename]);
+        expect(upgradeRun.applied).toEqual(all.slice(13).map((mig) => mig.filename));
       } finally {
         await legacyDb.close();
       }
@@ -88,6 +237,7 @@ describe("Phase 10.0 Pre-Connection Safety Audit", () => {
     const db = new PGlite();
     await db.waitReady;
     try {
+      await createLocalStorageFixture(db);
       const exec = createExecutor(db);
       await applyMigrations(exec);
 

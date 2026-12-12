@@ -1,7 +1,7 @@
 # SYSTEM ARCHITECTURE, SECURITY & SCALABILITY SPECIFICATION
 ## ZEQUEE — INTERNATIONAL LUXURY FASHION PLATFORM
 ### Document ID: `ARCH-ZKQ-2026-V10.5`
-### Status: LOCAL ARCHITECTURE & CI VERIFIED • LIVE SUPABASE/REDIS BLOCKED (`OWN-01`/`OWN-02`) • OFFICIAL SYSTEM: ZEQUEE
+### Status: LOCAL ARCHITECTURE & CI VERIFIED • LIVE ZEQUEE MIGRATIONS APPLIED; DIRECT TLS/REDIS VERIFICATION BLOCKED (`OWN-01`/`OWN-02`) • OFFICIAL SYSTEM: ZEQUEE
 ### Last Updated: 2026-12-11
 
 ---
@@ -237,11 +237,12 @@ To support **10,000 concurrent active users** during peak flash collections:
 - **Decision**: Adopt Next.js 14.2 App Router with Static Site Generation (SSG) for 63 catalog routes and server route handlers for API endpoints.
 - **Trade-off**: Requires strict separation between client components (`"use client"`) and server components.
 
-### ADR-002: Supabase PostgreSQL 16 with Isolated 'commerce' Schema
+### ADR-002: Supabase PostgreSQL with Isolated 'commerce' Schema
 - **Status**: **ACCEPTED & VERIFIED**
 - **Context**: Need relational ACID compliance, enterprise connection pooling, and strict schema isolation.
 - **Decision**: Provision tables in isolated `commerce` schema; revoke public PostgREST access; route all queries through server API.
 - **Trade-off**: Disables client-side Supabase SDK querying in favor of zero-trust server API routing.
+- **Live development target note (2026-12-11)**: Zequee is running PostgreSQL 17.12. All 14 existing migrations execute there and deployed/local checksums match. Live TLS-verified session- and transaction-pooler connections, `read committed` isolation, advisory transaction locking, and role boundaries have been verified. The project version differs from the original PostgreSQL 16 baseline; broad query/application compatibility, direct migration identity, backup restoration, and full application integration remain pending. No downgrade is planned based on the evidence so far.
 
 ### ADR-003: Node.js OWASP Argon2id for Password Hashing
 - **Status**: **ACCEPTED & VERIFIED**
@@ -265,3 +266,85 @@ To support **10,000 concurrent active users** during peak flash collections:
 - **Status**: **ACCEPTED & VERIFIED**
 - **Context**: Executive directive to unify system identity under the official name Zequee while preserving the frozen editorial front-end design, color palette, and photographic assets.
 - **Decision**: Update package metadata (`zequee-storefront`), database roles (`zequee_app`, `zequee_migrator`, `zequee_worker`), session cookie (`zequee_session`), and documentation across the platform.
+
+## V11.0 Live Acceptance Update (2026-12-11)
+
+Live PostgreSQL bootstrap TLS, four identities, catalogue seed and inventory concurrency pass. Storage metadata exists, but object API and signed ownership authorization are unverified and backend ownership signing/upload integration is not implemented. Redis is unavailable; distributed cache, session revocation, rate limits and multi-instance behavior are not accepted. Migration alias duplication and runner normalization are recorded in OWNER_ACTION_REGISTER. Production, payments and Virtual Studio remain disabled.
+
+## V11.1 Stabilization Update — 2026-12-11
+
+This is a progress record, not V11.1 or V11.0 acceptance. The inspected branch baseline was `75f5afc` (`codex/v11-supabase-activation-progress`).
+
+### Verified locally or through read-only database inspection
+
+- All 15 repository migrations have SHA-256 checksums matching the corresponding `commerce.schema_migrations` entries. The 14 original migrations each have a timestamp-key record and a filename-alias record with identical checksums; these are aliases, not 14 additional applied changes. The fifteenth prefix is the existing storage-bucket migration and appears once. The Supabase registry contains the same 15 migration identities. No historical records were deleted or applied migrations rerun.
+- Read-only catalog inspection found no duplicate triggers, policies, or index definitions and no invalid indexes. The only `NOT VALID` constraint observed belongs to Supabase-managed `realtime.messages`, not Zequee. Commerce has 36 tables with RLS enabled; two are forced. Ten SECURITY DEFINER functions have the expected restricted search path. Existing runtime/admin/worker roles are non-superuser and do not bypass RLS. These observations do not replace live identity acceptance after connectivity returns.
+- The catalogue remains 36 products, 320 variants, 108 image records, and 9 categories, with no orphan variants/images or missing product category/variant/image relationships. Customer, order, payment, and outbox tables remain empty. Product image records reference external `images.unsplash.com` URLs; no objects were copied or image references changed.
+- Both configured storage buckets and their SQL-level policies were inspected. `product-media` is public-read and limits uploads by bucket configuration; `studio-private` is private. A restrictive policy denies direct `anon` and `authenticated` SQL-client access. No Storage API object upload, signed URL, cross-customer denial, administrative upload, or deletion test was performed; Storage acceptance remains open.
+- The production build completed using the project’s existing Inter and Playfair Display font assets, self-hosted with their original subsets and license notices. It generated 58 routes without a Google Fonts request.
+- Local checks: Vitest 16 files / 103 tests passed (live PostgreSQL file excluded); ESLint passed with zero errors (the full lint previously reported 120 warnings); secret scan found 0 findings; `git diff --check` and JavaScript syntax check passed; SBOM generated for 688 packages. Playwright hero visual regression passed 12/12 across Chromium, mobile Chrome, Firefox, and WebKit using isolated local PGlite. This is local test evidence, not live-service acceptance.
+
+### Blocked or not accepted
+
+- The read-only `db:plan`, bootstrap verification, and live PostgreSQL test retry could not resolve the configured Supabase pooler hostname (`ENOTFOUND`). Windows DNS lookup also failed for unrelated public DNS, and TCP/53 to `1.1.1.1` was unreachable. The local network configuration was not changed, no IP was hardcoded, and TLS verification was not bypassed. No migration or database write occurred during these failed attempts.
+- A non-mutating `npm run db:plan` status/checksum comparison mode is available in `scripts/verify-supabase.mjs`; it was syntax-checked but could not complete against the database during this DNS outage. Prior successful role verification is historical evidence only and was not repeated during this update.
+- Redis remains unavailable: Docker engine/WSL are inaccessible, port 6379 is closed, and `REDIS_URL` is absent. No reset, volume deletion, software installation, or managed service purchase was performed. Memurai Developer may be evaluated by the owner; installation requires approval/admin access and would provide development-only evidence, not production Redis acceptance.
+- No Storage API credentials or authenticated connector operations were available for synthetic object tests. Private studio processing and Virtual Studio remain disabled.
+- The live PostgreSQL integration file reported one failure before connection (`ENOTFOUND`) and one Redis skip because `REDIS_URL` is unset. Live registration, login, order, inventory, worker, two-instance session/rate-limit, Redis, and Storage journeys remain unrun. Payments remain disabled.
+- `npm audit --omit=dev` could not reach `registry.npmjs.org` due DNS failure. GitHub CLI/authenticated PR creation was unavailable; the four GitHub Actions jobs have not run for a pull request.
+
+### Owner actions and status
+
+1. Restore the workstation/network DNS route for the configured Supabase pooler hostname, then rerun `npm run db:verify:bootstrap`, `npm run db:verify`, `npm run db:plan`, and the live PostgreSQL suite. Do not rerun migrations unless the read-only plan identifies pending migrations and the owner approves.
+2. Provide or authorize an authenticated Storage API path for synthetic-object tests; use only scoped backend credentials. Keep `studio-private` private and Virtual Studio disabled.
+3. Restore Docker Desktop/WSL through supported non-destructive owner troubleshooting, or approve a development Redis installation after reviewing licensing, compatibility, and admin requirements. Do not purchase managed Redis without explicit approval.
+4. Create a PR from `codex/v11-supabase-activation-progress` to `main` at `https://github.com/Sankho1769/Clothing-Store/compare/main...codex/v11-supabase-activation-progress?expand=1`; verify `verify`, `gitleaks-history`, `semgrep-sast`, and `container-build-and-trivy` before merge.
+
+Stabilization implementation commit: `bcce23f` on `codex/v11-supabase-activation-progress`. No completion claim is made. Preserve this status until all live infrastructure gates above have actual evidence.
+
+
+## Final V11 Recovery Update — 2026-12-11
+
+This update supersedes the earlier DNS-blocked status for the checks below. It records actual results after running approved read-only network checks outside the restricted Codex sandbox. The project remains the existing Zequee development project `rqnenxraiprrxusgjmmc`; no production database was targeted.
+
+### DNS, Supabase, migrations, and roles
+
+- Root cause of local `ENOTFOUND`: the Codex command sandbox has restricted network access. Inside that shell, lookups timed out at its configured loopback resolver. Outside the sandbox, the same read-only checks resolved the Supabase pooler, npm registry, GitHub, and Supabase MCP names, and HTTPS port 443 checks succeeded. No Windows DNS, proxy, VPN, firewall, or adapter setting was changed. Windows DNS Client was running; the available sandbox diagnostics could not establish firewall/VPN policy outside the agent environment.
+- `npm run db:plan` and `npm run db:verify:bootstrap` passed outside the sandbox. They confirmed all 15 canonical repository migrations, 14 matching timestamp/filename aliases, 0 pending migrations, 0 checksum mismatches, and the same 15 identities in the Supabase registry. No migration was run.
+- `npm run db:verify` passed the configured direct migration, runtime, admin, and worker connection checks with `sslmode=verify-full` and the configured CA file. Runtime (`zequee_app`), admin (`zequee_admin_auth`), and worker (`zequee_worker`) each reported non-superuser and no RLS bypass. The direct migration connection is `postgres` (not a superuser, but it has `BYPASSRLS`); it remains restricted to migration/bootstrap tasks and was not used by the application. The verifier stopped after these checks because `REDIS_URL` is unset.
+- Supabase reported the project active and healthy. The production-built app was started with `ZEQUEE_REQUIRE_POSTGRES=true`; `/api/health/ready`, the product listing, and product search returned successfully. A live guest-cart flow added one demo variant, reserved then released one unit, and removed the cart item. Final live state: 36 demo products, 320 variants, 108 image rows, 9 categories; tested stock restored to 5 and reserved quantity 0; 0 cart items, customers, orders, payment rows, or outbox events. One empty synthetic guest cart remains active from that test. The inventory test created a completed synthetic reservation-history row by design.
+
+### Build, audits, and regression
+
+- Production build: passed previously with the self-hosted Inter and Playfair Display font assets and their notices.
+- Full npm audit and production-only npm audit both completed with 0 reported vulnerabilities.
+- Full Vitest suite excluding the live file: 16 files / 103 tests passed. The live PostgreSQL file then passed its database/inventory test; the Redis test was skipped because `REDIS_URL` is absent.
+- The complete Playwright E2E suite passed 72/72 across Chromium, mobile Chrome, Firefox, and WebKit. It used the isolated local PGlite E2E database; this is local browser evidence, not live customer acceptance.
+- `npm run db:verify` has a known blocked exit after the successful PostgreSQL checks because Redis is absent. No Redis service was started or installed.
+
+### Storage and media
+
+- SQL metadata still shows `product-media` public, `studio-private` private, 8 MiB limits, and JPEG/PNG/WebP allowlists. The restrictive policy continues to deny direct anonymous/authenticated Storage operations. `storage.objects` contains 0 objects.
+- The local `.env.local` API key entries are placeholders, not usable project API keys. The first REST probes returned `Invalid Compact JWS`; no object was created. The repository now includes an opt-in, project-locked synthetic Storage verifier that rejects placeholders, supports current key header formats, and cleans up only objects it creates. It has not passed against the project because the required API keys are missing.
+- No application Storage upload/signed-URL/ownership route exists yet; the current `/api/admin/media/validate` endpoint only validates and sanitizes image bytes. No Storage API upload, public read, anonymous write denial, private signed URL, or cross-customer ownership test is accepted yet. `admin_user` currently has 0 rows, so an actual administrative journey also lacks a test identity. No private customer photograph was uploaded and Virtual Studio remains disabled.
+- All 108 product image records still reference external `images.unsplash.com` URLs; no files or references were changed. The [Unsplash License](https://unsplash.com/license) grants broad free commercial use, subject to restrictions, and does not itself clear every depicted person’s likeness, trademark, privacy, or property rights; Unsplash also calls out [model, property, privacy, and trademark release considerations](https://help.unsplash.com/en/articles/2612329-releases-and-trademarks). External URLs can also be unavailable or changed outside Zequee’s control. Review each selected image and relevant releases/rights before launch; retain source records if assets are later migrated.
+
+### Redis, customer journeys, and CI
+
+- Docker still has no Linux engine pipe; `docker info` reports the `dockerDesktopLinuxEngine` endpoint missing. `wsl --status` returned `Wsl/E_ACCESSDENIED`; port 6379 is closed. No reset, WSL unregister, volume deletion, software install, or managed service purchase occurred.
+- Memurai Developer is a possible no-cost development/test option, not production: its [FAQ](https://www.memurai.com/faq) says free for non-production use and a 10-day maximum uptime. The [current download page](https://www.memurai.com/get-memurai?version=windows-valkey) also lists a 10-host and 50%-RAM ceiling and an RC build/API version that differs from the FAQ’s compatibility version; verify the current installer/license and exact Zequee Redis/Lua commands before approval. Installation requires owner/admin approval. No Memurai compatibility or Redis behavior is accepted until installed and tested.
+- Customer registration/login/logout and authenticated order/cancellation journeys remain unverified. Registration stores a verification token hash but does not deliver a verification message; `admin_user` is empty. Do not fabricate verified users by directly changing database rows. Live payment remains disabled.
+- No authenticated GitHub PR tool or GitHub CLI is available here. No PR exists and the four CI jobs have not run. Owner PR comparison URL: `https://github.com/Sankho1769/Clothing-Store/compare/main...codex/v11-supabase-activation-progress?expand=1`. Required checks remain `verify`, `gitleaks-history`, `semgrep-sast`, and `container-build-and-trivy`.
+
+### Consolidated owner actions
+
+1. Obtain the Zequee project’s current publishable key and server-only secret key from Supabase Settings → API Keys. Put them locally in `.env.local` as `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`; never paste either value into chat, source control, or browser code. Then run the opt-in Storage verifier with `ZEQUEE_STORAGE_LIVE_TESTS=true` (PowerShell: `$env:ZEQUEE_STORAGE_LIVE_TESTS='true'; npm run db:verify:storage; Remove-Item Env:ZEQUEE_STORAGE_LIVE_TESTS`). The secret key bypasses RLS, so it must only be used by trusted server code after application authorization.
+2. Approve a supported local Redis installation only after reviewing Memurai’s current license/limits and compatibility; otherwise restore Docker/WSL through owner-supported non-destructive troubleshooting. Do not purchase managed Redis without separate approval.
+3. Configure an approved email-verification delivery path and create/provision an isolated administrator test identity through the intended secure admin onboarding flow before live account/admin journeys. Do not bypass verification with direct SQL.
+4. Open the comparison URL above, create a PR to `main`, and review the four required CI jobs. Do not merge until all required checks pass.
+
+Recovery implementation commit: `04a951b` on `codex/v11-supabase-activation-progress`. V11.0 and V11.1 remain incomplete; no completion claim is made.
+
+## V11 Infrastructure Acceptance Recheck — 2026-12-11
+
+The direct/session-pooler, runtime, admin-auth and worker database endpoints now have fresh live `verify-full` plus custom-CA evidence, and migration history reports 15 canonical migrations with no pending work. The public Supabase publishable key is sourced via the authorized connector and stored only in ignored `.env.local`; the server-only Storage secret remains owner-entered. Local Redis is not active: a signed and hash-matched Memurai Developer installer was prepared, but its standard UAC launch was canceled, so no install or Redis test occurred. Redis-backed distributed behavior and Storage API tests remain unaccepted. Email continues as a no-delivery sandbox dry run. No production, payment or Virtual Studio activation occurred.

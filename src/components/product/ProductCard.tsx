@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Heart, Eye, Plus, Check } from "lucide-react";
 import { Product } from "@/lib/commerce/types";
@@ -21,6 +21,7 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const [addedAnimation, setAddedAnimation] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const imageRef = useRef<HTMLImageElement>(null);
 
   const { toggleWishlist, isInWishlist } = useWishlistStore();
   const { currentRegion } = useMarketStore();
@@ -46,6 +47,14 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
     : isHovered
     ? hoverImage
     : baseImage;
+
+  // Cached images can finish before React hydrates and attaches onLoad. Read
+  // the committed element state as well so those product cards do not remain
+  // hidden behind their loading skeleton.
+  useEffect(() => {
+    const image = imageRef.current;
+    if (image?.complete && image.naturalWidth > 0) setImageLoaded(true);
+  }, [displayImage]);
 
   const formattedPrice = CommerceService.formatPrice(product.basePriceUSD, currentRegion);
 
@@ -85,9 +94,11 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
         <Link href={`/products/${product.slug}`} className="block w-full h-full focus:outline-none">
           {/* Subtle Skeleton Placeholder while image is decoding */}
           {!imageLoaded && !imageError && (
-            <div className="absolute inset-0 bg-neutral-100 animate-pulse" />
+            <div data-testid="product-card-image-skeleton" className="absolute inset-0 bg-neutral-100 animate-pulse" />
           )}
           <img
+            ref={imageRef}
+            data-testid="product-card-image"
             src={displayImage}
             alt={`${product.title} - ${selectedColor.name}`}
             className={`w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 ${

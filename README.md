@@ -1,202 +1,231 @@
-<div align="center">
+# ZEQUEE
 
-# ✦ ZEQUEE ✦
-### LUXURY INTERNATIONAL FASHION E-COMMERCE PLATFORM
-**Official System Identity: Zequee • Frozen Commercial Front-End • Dedicated Store (`/shop`) • PWA • Supabase PostgreSQL 16**
+**A fashion commerce platform built around an editorial storefront and a security-conscious commerce backend.**
 
-[![Next.js 16](https://img.shields.io/badge/Next.js-16.4.6_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
-[![React 18](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6_Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-74_Passed_(Local_DB)-00C853?style=for-the-badge&logo=vitest)](vitest.dev/)
-[![Playwright](https://img.shields.io/badge/Playwright_E2E-38_Passed_(Cross_Browser)-45BA4B?style=for-the-badge&logo=playwright)](tests/e2e/storefront.spec.ts)
-[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16_WASM_Verified-336791?style=for-the-badge&logo=postgresql&logoColor=white)](tests/postgres-security-integration.test.ts)
-[![Responsive](https://img.shields.io/badge/19_Viewports-Zero_Overflow-FFE51A?style=for-the-badge&logoColor=black)](tests/responsive-audit.mjs)
-[![Routes](https://img.shields.io/badge/Next.js_Build-57_Static_Pages-black?style=for-the-badge)](nextjs.org/)
+ZEQUEE brings product discovery, shopping, customer accounts, inventory-aware orders, and administrative workflows into a single Next.js application. It is a portfolio project and commercially transferable software product. The source repository is public; the application is not publicly deployed and is not represented as production-ready.
 
-<br/>
+> **Release status — portfolio handover preparation.** This public repository contains source code and demonstration materials; it does not publish or deploy the Zequee application. Live payments and Virtual Studio processing are disabled. Redis, Storage authorization, email delivery, and authenticated customer/admin acceptance still have open gates.
 
-### 📸 ACTUAL COMMERCIAL HOMEPAGE (VERIFIED AT `http://localhost:3000`)
-![Zequee Commercial Storefront](assets/screenshots/commercial-hero-fullwidth.png)
+## Product preview
 
-</div>
+![ZEQUEE storefront captured from the running desktop and mobile application](assets/readme/zequee-cover.webp)
 
----
+These are genuine browser captures from the checked-out application using the isolated demonstration catalogue and synthetic customer details. The desktop catalogue, filtered search, and corrected mobile product-detail view were captured from the rebuilt application. No order was submitted and no live payment, storage, email, Redis, or customer-photo service was used.
 
-## 1. PROJECT OVERVIEW
+The demonstration catalogue and screenshots include Unsplash photography. The Unsplash License permits copying, distribution, and commercial use of its images; it does not guarantee every depicted person, property, or trademark right. These images are illustrative demo assets, not buyer-cleared brand photography. See the [Unsplash License](https://unsplash.com/license) and [Unsplash guidance on releases and trademarks](https://help.unsplash.com/en/articles/2612329-releases-and-trademarks) before using them in a commercial storefront.
 
-**Zequee** is an international, single-brand luxury fashion direct-to-consumer (D2C) e-commerce platform delivering contemporary tailoring, architectural outerwear, and elevated essentials across **Women**, **Men**, and **Kids**.
+### Desktop storefront
 
-### Supported Platforms
-- **Responsive E-Commerce Web Application**: Next.js 16.4.6 App Router application with zero horizontal overflow across 19 viewports (320px–3840px).
-- **Progressive Web Application (PWA)**: Installable standalone application with service worker asset caching and offline catalog viewing (`/offline`).
-- **Native Mobile Roadmap**: Future native iOS and Android applications planned with React Native and Expo.
-- **Enterprise Commerce Backend**: Authoritative Next.js server APIs + Supabase PostgreSQL 16 (`pg`), Supavisor connection pooling, optional Redis (`ioredis`), and S3-compatible media storage.
+![ZEQUEE desktop home page at 1440 by 900](assets/readme/storefront-desktop.webp)
 
-### Core Capabilities
-- **Signature 7-Stage Runway Hero**: Immersive, scroll-driven fashion runway featuring all 7 original campaigns (Partywear, Formalwear, Activewear, Streetwear, Suiting, Winterwear, Kids) with alternating Left/Right compositions and zero model clipping.
-- **Dedicated Store (`/shop`)**: Live URL-synchronized multi-facet filtering (Department, Category, Size, Color, Price), 4-column vs 2-column density toggle, and Quick View modal.
-- **Server-Authoritative Pricing & Concurrency**: Client prices are ignored; inventory reservations execute row-level locking (`commerce.reserve_inventory_atomic`) with check constraints preventing overselling.
-- **OWASP ASVS Level 2 Security Baseline**: Immutable audit logging, OWASP Argon2id hashing (`MAX_CONCURRENT_HASHES=4`), timing-safe equality, actor-scoped + shared-NAT rate limiting, and PostgREST lockdown.
+The scroll-driven campaign sequence uses 28 discrete browser captures sampled across scroll positions. It shows actual application states, not a continuous video recording.
 
----
+![ZEQUEE hero animation showing its campaign scenes and copy transitions](assets/readme/hero-animation.gif)
 
-## 2. REPOSITORY DOCUMENTATION INDEX
+### Shopping experience
 
-All official engineering specifications, architecture blueprints, data dictionaries, and acceptance criteria reside in the dedicated [`documents/`](documents/) directory:
+![ZEQUEE desktop catalogue with loaded demonstration product photography](assets/readme/catalogue.webp)
 
-| Document | Purpose & Description | Link |
-| :--- | :--- | :---: |
-| **Product Requirements (PRD)** | Authoritative PRD with user personas, functional requirements, and non-functional requirements | [documents/PRD.md](documents/PRD.md) |
-| **UI/UX Design Guidelines** | Design tokens, typography, component states, 10 animation principles, and 20 UX patterns | [documents/DESIGN.md](documents/DESIGN.md) |
-| **Technology Stack** | Detailed tech stack, installed vs proposed versions, and technology decision matrix | [documents/TECH_STACK.md](documents/TECH_STACK.md) |
-| **Development Tasks** | Authoritative 20-phase engineering roadmap, task tracker, critical path, and known debt | [documents/TASKS.md](documents/TASKS.md) |
-| **System Architecture** | C4 container diagrams, sequence workflows, Supabase architecture, and ADR records | [documents/ARCHITECTURE.md](documents/ARCHITECTURE.md) |
-| **Database Schema** | Mermaid ER diagrams, entity data dictionary, least-privilege roles, and migration history | [documents/DATABASE_SCHEMA.md](documents/DATABASE_SCHEMA.md) |
-| **API Documentation** | Typed Next.js server endpoints, request/response schemas, caching, and error contracts | [documents/API_DOCUMENTATION.md](documents/API_DOCUMENTATION.md) |
-| **User Flows** | Customer, administrative, and system workflows with Mermaid sequence & state diagrams | [documents/USER_FLOWS.md](documents/USER_FLOWS.md) |
-| **Acceptance Criteria** | Given/When/Then acceptance standards, performance thresholds, and release gates | [documents/ACCEPTANCE_CRITERIA.md](documents/ACCEPTANCE_CRITERIA.md) |
+| Product detail | Shopping bag |
+|---|---|
+| ![ZEQUEE desktop product detail](assets/readme/product-details.webp) | ![ZEQUEE desktop shopping bag](assets/readme/shopping-cart.webp) |
 
-*(Note on `Security.md`: A mandatory repository audit confirmed that `Security.md` has never physically existed in the repository outside third-party vendor packages. In strict adherence to integrity constraints, all security specifications, STRIDE threat models, and ASVS Level 2 controls are fully documented in [documents/ARCHITECTURE.md](documents/ARCHITECTURE.md) and [documents/ACCEPTANCE_CRITERIA.md](documents/ACCEPTANCE_CRITERIA.md)).*
+![ZEQUEE checkout demonstration using synthetic customer details](assets/readme/checkout.webp)
 
-- **Environment Configuration Template**: [`.env.example`](.env.example)
+### Mobile experience
 
----
+| Storefront | Catalogue |
+|---|---|
+| ![ZEQUEE mobile home page](assets/readme/storefront-mobile.webp) | ![ZEQUEE mobile catalogue with product photography](assets/readme/catalogue-mobile.webp) |
 
-## 3. REPOSITORY DIRECTORY STRUCTURE
+![ZEQUEE mobile product detail with non-overlapping perspective and color labels](assets/readme/product-details-mobile.webp)
 
-```text
-Zequee/
-├── documents/                       # Authoritative Engineering Documentation Suite
-│   ├── PRD.md                       # Product Requirements Document
-│   ├── DESIGN.md                    # UI, UX & Design System Guidelines
-│   ├── TECH_STACK.md                # Technology Stack & Decision Matrix
-│   ├── TASKS.md                     # Development Roadmap & Sprint Tracker
-│   ├── ARCHITECTURE.md              # System Architecture, Security & Scalability
-│   ├── DATABASE_SCHEMA.md           # Database Design, Data Dictionary & Roles
-│   ├── API_DOCUMENTATION.md         # API Reference & Request/Response Contracts
-│   ├── USER_FLOWS.md                # Customer, Admin & System Workflows
-│   └── ACCEPTANCE_CRITERIA.md       # Product & Engineering Acceptance Standards
-│
-├── assets/                          # Editorial screenshots, wireframes & architecture diagrams
-│   ├── brand-identity-palette.svg
-│   ├── system-architecture.svg
-│   └── screenshots/
-│
-├── public/                          # Static web assets & Progressive Web App (PWA)
-│   ├── manifest.webmanifest         # PWA Web App Manifest (Zequee Flagship Atelier)
-│   ├── sw.js                        # Custom Service Worker (Cache-first static, network-first API)
-│   ├── campaigns/                   # 7 Original high-resolution fashion model assets
-│   ├── icons/                       # Scalable application SVG and PNG icons
-│   └── models/                      # 3D Garment models (Trench, Blazer, Crepe dress)
-│
-├── src/                             # Next.js 14.2 App Router Application Source
-│   ├── app/                         # App Router routes, pages, and typed API endpoints
-│   │   ├── api/                     # Server-side typed API route handlers
-│   │   │   ├── auth/                # Customer authentication (/register, /login, /logout, /session)
-│   │   │   ├── products/            # Filterable product catalog & slug lookup
-│   │   │   └── search/              # Input-sanitized search query & autocomplete
-│   │   ├── (storefront)/            # Frozen editorial routes: /, /shop, /women, /men, /kids, etc.
-│   │   ├── layout.tsx               # Root HTML layout & Zequee metadata
-│   │   └── globals.css              # Custom Tailwind utilities & editorial styles
-│   ├── components/                  # Modular React UI components
-│   │   ├── cart/                    # Slide-over Bag drawer & quantity steppers
-│   │   ├── header/                  # Sticky navigation, announcement bar, mega-menus
-│   │   ├── hero/                    # Signature 7-stage cinematic runway hero
-│   │   └── ui/                      # Toasts, modals, skeletons, buttons
-│   └── lib/                         # Core utilities, stores, and commerce services
-│       ├── auth/                    # Scrypt password hashing & constant-time verification
-│       ├── commerce/                # Typed commerce services & 96 verified luxury pieces
-│       └── store/                   # Zustand client stores (Cart, Wishlist, Markets)
-│
-├── supabase/                        # Database Migrations & Supabase Configuration
-│   └── migrations/
-│       └── 20261130000000_init_commerce_schema.sql # Enterprise schema, least-privilege roles, triggers
-│
-├── tests/                           # Comprehensive Automated Quality Assurance Suite
-│   ├── api-auth-endpoints.test.ts   # Vitest API integration & scrypt auth suite
-│   ├── postgres-security-integration.test.ts # Real PostgreSQL 16 WASM integration suite
-│   ├── commerce-service.test.ts     # Vitest commerce calculation & currency suite
-│   ├── pwa-sw.test.ts               # Vitest PWA manifest & cache exclusion suite
-│   ├── e2e/storefront.spec.ts       # Playwright E2E multi-browser user journeys
-│   ├── load/k6-10k-user-workload.js # Staged k6 load testing suite for 10k concurrent users
-│   └── verify-complete-customer-journey.mjs # 8-step end-to-end customer journey verifier
-│
-├── .env.example                     # Root-level safe environment template with placeholders
-├── docker-compose.yml               # Local development stack (Postgres 16, Redis 7, MinIO S3)
-├── package.json                     # Package metadata (zequee-storefront) & build scripts
-└── tsconfig.json                    # Strict TypeScript configuration
+Administrative screenshots are omitted because no authenticated administrator demonstration identity is available. Additional current browser captures remain in `assets/readme/` for reference.
+
+## Contents
+
+- [Product capabilities](#product-capabilities)
+- [System architecture](#system-architecture)
+- [Security and release boundaries](#security-and-release-boundaries)
+- [Technology](#technology)
+- [Local development](#local-development)
+- [Verification evidence](#verification-evidence)
+- [Repository guide](#repository-guide)
+- [Project documentation](#project-documentation)
+- [Ownership and media](#ownership-and-media)
+- [Maintainer](#maintainer)
+
+## Product capabilities
+
+| Area | In the application | Acceptance status |
+|---|---|---|
+| Storefront | Responsive collections, product catalogue, search and filters, product details | Implemented; review current browser behavior before handover |
+| Shopping | Wishlist, guest cart, inventory reservation, checkout and order APIs | Demonstration flow; live payments are disabled |
+| Customer accounts | Registration, login, session management, email verification and password reset routes | Email transport is dry-run; verified customer journeys remain open |
+| Administration | Staff roles, product/order/inventory APIs, audit events, TOTP MFA and WebAuthn flows | Code is present; no test administrator has completed secure onboarding |
+| Background processing | Transactional outbox, order-expiry and worker modules | Modules and database routines exist; live worker acceptance remains open |
+| Media | Image validation and sanitization; Supabase Storage metadata and verification tooling | No accepted application upload/ownership route; Storage API tests remain open |
+| Virtual Studio | Separate documented feature boundary | Disabled; no customer-photo processing |
+
+Feature details and activation constraints are in [`documents/FEATURE_INVENTORY.md`](documents/FEATURE_INVENTORY.md).
+
+## System architecture
+
+```mermaid
+flowchart LR
+    Shopper[Customer browser]
+    Staff[Administrator browser]
+    App[Next.js application<br/>Storefront · API · admin UI]
+    DB[(Supabase PostgreSQL<br/>commerce schema)]
+    Pooler[PostgreSQL pooler<br/>runtime identities]
+    Migrate[Direct PostgreSQL connection<br/>migration/bootstrap only]
+    Redis[(Redis-compatible service<br/>not active in this workstation)]
+    Worker[Outbox and worker modules<br/>live acceptance pending]
+    Storage[Supabase Storage<br/>authorization tests pending]
+    Email[Email provider boundary<br/>dry-run only]
+    Payments[Payment provider boundary<br/>disabled]
+    Studio[Virtual Studio<br/>disabled]
+
+    Shopper --> App
+    Staff --> App
+    App --> Pooler --> DB
+    Migrate --> DB
+    Worker --> Pooler
+    App -. session, cache and rate-limit paths .-> Redis
+    App -. media boundary .-> Storage
+    Worker -. deferred delivery .-> Email
+    App -. disabled .-> Payments
+    App -. separate future integration .-> Studio
 ```
 
----
+The database separates runtime, administrative, worker, and migration identities. The application must use least-privilege runtime credentials; the migration connection is for controlled schema work only. Redis and Storage are shown as integration boundaries, not accepted live services. See [`documents/ARCHITECTURE.md`](documents/ARCHITECTURE.md) and [`documents/DATABASE_SCHEMA.md`](documents/DATABASE_SCHEMA.md) for the canonical design and evidence.
 
-## 4. LOCAL DEVELOPMENT & REPRODUCTION
+## Security and release boundaries
+
+The codebase includes password hashing, server-managed sessions, secure cookie settings, request-origin and CSRF checks, input validation, role-based authorization, MFA/WebAuthn routes, PostgreSQL row-level security, idempotency controls, and separate database roles. Local automated coverage is not a production certification or a substitute for live integration acceptance.
+
+Latest recorded infrastructure evidence is dated **11 December 2026**. It reports verified PostgreSQL TLS hostname checking and CA use, migration identity/checksum agreement, and live runtime/admin/worker role checks. The same handover records Redis as unavailable, Storage API authorization as untested, email delivery as dry-run, and customer/admin journeys as incomplete. Refer to the dated records in [`documents/TASKS.md`](documents/TASKS.md), [`documents/SECURITY_REGISTER.md`](documents/SECURITY_REGISTER.md), and [`documents/OWNER_ACTION_REGISTER.md`](documents/OWNER_ACTION_REGISTER.md); these are historical evidence, not fresh checks from this README update.
+
+Additional release constraints:
+
+- Payment approval remains off (`ZEQUEE_PAYMENTS_APPROVED=false`); no real payment is taken.
+- Virtual Studio and customer-photo processing remain disabled.
+- Product-media and private studio Storage authorization require live synthetic-object tests.
+- Transactional email, administrator onboarding, Redis-backed distributed sessions/rate limiting, and multi-instance journeys are not accepted yet.
+- Production hosting, commercial shipping/tax rules, disaster recovery, external penetration testing, and the 10,000-concurrent-user objective require separate buyer-owned acceptance.
+- Product imagery currently references third-party hosted media. Review asset rights and availability before commercial use.
+
+## Technology
+
+| Layer | Technology | Repository evidence |
+|---|---|---|
+| Web application | Next.js 16.4.6, React 18.3.x, TypeScript 5.6.x | `package.json` |
+| UI and motion | Tailwind CSS 3.4.x, Framer Motion 11, Lenis | `package.json`, `src/` |
+| Data | PostgreSQL, `pg`, Supabase | `src/lib/`, `supabase/migrations/` |
+| Cache and distributed controls | `ioredis` 6.x, Redis-compatible commands and Lua paths | Implemented; live Redis service is not active |
+| Validation and media | Zod 4.x, Sharp 0.35.x | `src/lib/` |
+| Automated verification | Vitest 5.x, Playwright | `tests/`, `package.json` |
+| Runtime | Node.js `>=24.7.0`, npm | `package.json` |
+
+Version ranges above follow the repository manifest; they are not claims about every resolved package version.
+
+## Local development
 
 ### Prerequisites
-- **Node.js**: `v20.x` or `v22.x` (LTS recommended)
-- **Package Manager**: `npm` (v10+)
-- **Docker**: Docker Desktop (optional for local Redis/Postgres; embedded `@electric-sql/pglite` runs tests without Docker)
 
-### Installation & Startup
-```bash
-# 1. Clone repository
+- Node.js 24.7.0 or later and npm.
+- Access to a Zequee development PostgreSQL project for live database work.
+- A valid local `.env.local`, created from `.env.example`. Never commit it or paste secret values into chat.
+- Redis is needed for live distributed-session, revocation, cache, and rate-limit acceptance. No Redis service is currently accepted on the development workstation.
+
+### Install and configure
+
+```powershell
 git clone https://github.com/Sankho1769/Clothing-Store.git
-cd Clothing-Store
-
-# 2. Install dependencies
-npm install
-
-# 3. Configure local environment variables
-cp .env.example .env.local
-
-# 4. Run automated test suites (42 Vitest tests across 8 suites)
-npm test
-
-# 5. Build for production (63 SSG pages + 7 dynamic API routes)
-npm run build
-
-# 6. Start production server (served at http://localhost:3000)
-npm start
+Set-Location Clothing-Store
+npm ci
+Copy-Item .env.example .env.local
 ```
 
----
+Fill required development values directly in the ignored `.env.local` using the instructions in that file. Keep server-only credentials out of `NEXT_PUBLIC_*` variables. Confirm the target is the Zequee **development** project before running database verification or migrations.
 
-## 5. AUTOMATED VERIFICATION & TEST COMMANDS
+```powershell
+npm run db:verify:bootstrap
+```
 
-| Verification Suite | Target & Scope | Command | Verified Result |
-| :--- | :--- | :--- | :---: |
-| **Unit & Integration Tests** | Argon2id, sessions, MFA, outbox, SQL plans, roles, concurrency, webhooks | `npm test` | **74 passed / 1 live-DB skipped** |
-| **Phase 9.2 Stabilization Suite** | Argon2id cap `4`, NAT actor isolation, lease ownership Lua, `lock_timeout`/abort, windowless catalog SQL, multi-worker outbox | `npx vitest run tests/phase92-stabilization-verification.test.ts` | **6 / 6 passed (100%)** |
-| **Phase 9.1 Security Suite** | Host/Origin, chunked stream `413`, epoch Lua race, AES-256-GCM MFA replay, fencing, 1k `EXPLAIN` | `npx vitest run tests/phase9-remediation-verification.test.ts` | **7 / 7 passed (100%)** |
-| **Enterprise Milestone Suite** | Pipeline `413`/`415`/CSRF/proto, `__Host-` + Redis tombstones, AAL2 MFA, outbox, ETag | `npx vitest run tests/enterprise-milestone-verification.test.ts` | **7 / 7 passed (100%)** |
-| **PostgreSQL 16 Security Suite** | Schema isolation, least-privilege roles, audit trigger, atomic locks | `npx vitest run tests/postgres-security-integration.test.ts` | **6 / 6 passed (100%)** |
-| **PostgreSQL Commerce Suite** | 36-product seed, role grants, real cart/checkout/idempotency/webhooks | `npx vitest run tests/postgres-commerce-integration.test.ts` | **7 / 7 passed (100%)** |
-| **Cross-Browser E2E & Hero Visual Suite** | Storefront E2E + all 7 campaigns across Chromium, Mobile Chrome, Firefox (`159.0`), WebKit (`27.2`), Mixkit ORB fix & recovery | `npx playwright test` | **38 / 38 passed (100%)** |
-| **7-Phase Spin Choreography** | Transition timing & headline occlusion (`T0`, `T5`: 0%–100%) | `node tests/verify-seven-phase-spin-checkpoints.mjs` | **14 / 14 checkpoints PASS** |
-| **Customer Journey Script** | 8 critical end-to-end interactions (swatches, bag, checkout) | `node tests/verify-complete-customer-journey.mjs` | **8 / 8 passed (100%)** |
-| **Header & Document 19-Viewport Audit** | Sticky header + document zero clipping & zero overflow across `320px–3840px` | `node tests/header-responsive-audit.mjs && node tests/responsive-audit.mjs` | **19 / 19 passed (100%)** |
-| **Separated Load Benchmarks** | Scenario A (`65.96 RPS`, `0` 429s), Scenario C (`105.68 RPS`, `0` 429s), Scenario D (`400`/`403`/`200`), Scenario B (`54` 429s) | `node tests/load/scenario-*.mjs` | **All 4 scenarios passed** |
-| **Supply-Chain, Lint & Secret Audit** | `npx tsc --noEmit`, `npm run lint`, `npm audit` (dev+prod), SBOM, secret scan | `npx tsc --noEmit && npm run lint && npm audit && npm audit --omit=dev && npm run security:sbom && npm run security:secrets` | **0 TS/ESLint errs / 0 dev+prod CVEs / 664 SBOM pkgs / 0 secrets** |
-| **Production Build** | Next.js 16.4.6 Turbopack compilation + `src/proxy.ts` + type check | `npm run build` | **0 errors (57 static pages)** |
+Only apply migrations after reviewing the target and obtaining the required owner approval:
 
----
+```powershell
+npm run db:migrate
+npm run db:verify
+npm run dev
+```
 
-## 6. SUPABASE & DATABASE CONFIGURATION
+`db:verify` includes Redis-dependent acceptance and will not pass while `REDIS_URL` is unavailable. The application may start without all optional integrations, but that does not mean those integrations are operational.
 
-1. **Connection Strategy**:
-   - Runtime Application Queries: Directed through **Port 6543** (Supavisor Transaction Pooler) with prepared statement caching disabled.
-   - Schema Migrations (DDL): Directed through **Port 5432** (Direct Connection).
-   - TLS Requirement: **`sslmode=verify-full`**.
-2. **Schema & Permissions**:
-   - Sensitive tables reside in the isolated `commerce` schema across 6 ordered SQL migrations (`20261130000000`–`20261201040000`).
-   - Public PostgREST access is permanently revoked (`REVOKE ALL ON SCHEMA commerce FROM anon, authenticated`).
-   - Server-side Next.js route handlers connect with `zequee_app` least-privilege credentials.
+## Verification evidence
 
----
+The handover record for 11 December 2026 reports the following historical results on the feature branch. They were **not rerun as part of this README change**.
 
-## 7. CURRENT PROJECT STATUS & STABLE CHECKPOINTS
+| Check | Recorded evidence | Scope and limitation |
+|---|---|---|
+| Migration plan/bootstrap verification | 15 canonical migration identities matched the Supabase registry; no pending migration or checksum mismatch | Read-only verification; no migration was applied in that check |
+| PostgreSQL connectivity and TLS | Direct, runtime, admin-auth and worker checks passed with certificate and hostname verification | `db:verify` later stopped at missing Redis configuration |
+| Demonstration catalogue | 36 products, 320 variants, 108 image rows, 9 categories | Live development database snapshot; counts can change |
+| Inventory flow | Guest cart reserve/release succeeded; tested stock was restored | Synthetic test; one empty guest cart and reservation-history row remained by design |
+| Vitest | 103 tests passed across 16 files | Live PostgreSQL file was tracked separately; Redis test skipped |
+| Playwright | 72 tests passed across Chromium, mobile Chrome, Firefox and WebKit | Isolated local PGlite/browser evidence, not authenticated live-customer acceptance |
+| GitHub Actions | Latest previously observed `main` checks passed | Does not verify this feature branch or current README changes |
 
-- **Previous Checkpoint**: `16c3d67` (`checkpoint-v9.2-zequee-backend-stabilization`)
-- **Active Checkpoint**: `checkpoint-v9.3-zequee-hero-regression-fix`
-- **Frontend Status**: **Strictly Frozen & Cross-Browser Verified** (all 7 campaigns verified across Chromium, Mobile Chrome, Firefox, WebKit emulation; deduplicated preloading, SSR pre-hydration recovery + `.png`/`.jpg` fallback, `zequee-cache-v3` `.webp` migration with `{ updateViaCache: "none" }`, `WatchAndShop` poster fallback eliminating `403 ERR_BLOCKED_BY_ORB`, `38/38` Playwright tests, `0` clipping across 19 viewports; ready to resume Phase 10.0).
-- **Backend Status**: **Phase 9.2 Supply-Chain Clean & Stabilized Locally** (`Next 16.4.6` / `Vitest 5.1.2` / `Vite 7.3.8` / `ESLint 9` / `Zod 4.6.7` = `0` dev & `0` prod CVEs, Argon2id concurrency `4`, shared-NAT actor-scoped + strict IP rate limiting, ownership-checked cache lease renewal/Lua release, `pg_cancel_backend` + `lock_timeout` + `query_timeout`, windowless `ProductRepository` listing, deterministic outbox `idempotencyKey`, and separated Scenarios A–D verified).
-- **Open External Gates**: Remote Supabase `.env.local` connection (`npm run db:verify`), live Redis runtime verification, external cloud 10k load cluster, third-party pentest, and merchant payment authorization (`ZEQUEE_PAYMENTS_APPROVED=false`).
+Current integration gates and exact owner actions are maintained in [`documents/OWNER_ACTION_REGISTER.md`](documents/OWNER_ACTION_REGISTER.md). Use these commands to produce fresh local results:
+
+```powershell
+npx tsc --noEmit
+npm run lint
+npm test
+npm run test:e2e
+npm run build
+npm run db:verify
+```
+
+## Repository guide
+
+```text
+src/app/               Storefront, account, admin and API routes
+src/components/        Shared storefront and application UI
+src/lib/               Authentication, commerce, database, storage and worker modules
+supabase/migrations/   Ordered SQL migrations
+scripts/               Database, security and local maintenance utilities
+tests/                 Unit, integration and browser tests
+documents/             Product, architecture, security and buyer handover references
+assets/                Application and historical review assets
+```
+
+## Project documentation
+
+| Topic | Document |
+|---|---|
+| Product requirements | [`documents/PRD.md`](documents/PRD.md) |
+| Design system | [`documents/DESIGN.md`](documents/DESIGN.md) |
+| Architecture | [`documents/ARCHITECTURE.md`](documents/ARCHITECTURE.md) |
+| Database schema and migration evidence | [`documents/DATABASE_SCHEMA.md`](documents/DATABASE_SCHEMA.md) |
+| API contracts | [`documents/API_DOCUMENTATION.md`](documents/API_DOCUMENTATION.md) |
+| User journeys | [`documents/USER_FLOWS.md`](documents/USER_FLOWS.md) |
+| Security status | [`documents/SECURITY_REGISTER.md`](documents/SECURITY_REGISTER.md) |
+| Current owner actions | [`documents/OWNER_ACTION_REGISTER.md`](documents/OWNER_ACTION_REGISTER.md) |
+| Work tracker | [`documents/TASKS.md`](documents/TASKS.md) |
+| Buyer setup | [`documents/BUYER_SETUP_GUIDE.md`](documents/BUYER_SETUP_GUIDE.md) |
+| Feature inventory | [`documents/FEATURE_INVENTORY.md`](documents/FEATURE_INVENTORY.md) |
+| Demo guide | [`documents/DEMO_GUIDE.md`](documents/DEMO_GUIDE.md) |
+| Deployment guidance | [`documents/DEPLOYMENT_GUIDE.md`](documents/DEPLOYMENT_GUIDE.md) |
+| Production requirements | [`documents/PRODUCTION_REQUIREMENTS.md`](documents/PRODUCTION_REQUIREMENTS.md) |
+| Third-party media and package notes | [`documents/THIRD_PARTY_LICENSES.md`](documents/THIRD_PARTY_LICENSES.md) |
+| Virtual Studio boundary | [`documents/VIRTUAL_STUDIO_BOUNDARY.md`](documents/VIRTUAL_STUDIO_BOUNDARY.md) |
+
+## Ownership and media
+
+ZEQUEE is proprietary software. No open-source license has been added. Review [`documents/THIRD_PARTY_LICENSES.md`](documents/THIRD_PARTY_LICENSES.md) for dependencies and third-party media considerations. A buyer should complete legal, media-rights, infrastructure, and security acceptance before commercial operation.
+
+## Maintainer
+
+**Sankho** · [GitHub](https://github.com/Sankho1769)

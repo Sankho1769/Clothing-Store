@@ -7,6 +7,10 @@ import { loadEnvLocal } from "./env-loader.mjs";
 
 const { Pool } = pg;
 
+function canonicalMigrationVersion(version) {
+  return /^([0-9]{14})(?:_|$)/.exec(version)?.[1] ?? version;
+}
+
 function buildTlsOptions(urlStr, role) {
   const parsed = new URL(urlStr);
   const localHosts = new Set(["localhost", "127.0.0.1", "::1", "postgres", "zequee-postgres"]);
@@ -73,27 +77,74 @@ async function inspectMigrationHistory(pool) {
   `);
 
   const applied = new Map();
+  const timestampKeys = new Set();
+  const filenameKeys = new Set();
   if (existsRes.rows[0]?.exists) {
     const rowsRes = await pool.query(`SELECT version, checksum FROM commerce.schema_migrations;`);
-    for (const r of rowsRes.rows) applied.set(r.version, r.checksum);
+    for (const r of rowsRes.rows) {
+      const version = canonicalMigrationVersion(r.version);
+      if (r.version === version) timestampKeys.add(version);
+      else filenameKeys.add(version);
+      const priorChecksum = applied.get(version);
+      if (priorChecksum && priorChecksum !== r.checksum) {
+        throw new Error(`Conflicting migration checksums recorded for ${version}.`);
+      }
+      applied.set(version, r.checksum);
+    }
   }
 
   let pendingCount = 0;
+  const localVersions = new Set();
   for (const file of files) {
-    const version = file.replace(/\.sql$/, "");
+    const version = canonicalMigrationVersion(file.replace(/\.sql$/, ""));
+    localVersions.add(version);
     const sql = fs.readFileSync(path.join(migDir, file), "utf8");
     const checksum = crypto.createHash("sha256").update(sql).digest("hex");
     if (applied.has(version)) {
       if (applied.get(version) !== checksum) {
         throw new Error(`Checksum mismatch for already-applied migration ${file}.`);
       }
+      console.log(`  PLAN SKIP (verified): ${file}`);
     } else {
       pendingCount++;
+      console.log(`  PLAN APPLY (not executed): ${file}`);
     }
   }
 
+  const unexpected = [...applied.keys()].filter((version) => !localVersions.has(version));
+  if (unexpected.length > 0) {
+    throw new Error(`Unexpected database migration versions: ${unexpected.join(", ")}.`);
+  }
+
+  let legacyAliasRows = 0;
+  for (const version of filenameKeys) {
+    if (timestampKeys.has(version)) legacyAliasRows++;
+  }
+
+  const registryRes = await pool.query(`
+    SELECT name FROM supabase_migrations.schema_migrations ORDER BY name;
+  `);
+  const localRegistryNames = new Set(
+    files.flatMap((file) => {
+      const filename = file.replace(/\.sql$/, "");
+      return [filename, filename.replace(/^\d{14}_?/, "")];
+    })
+  );
+  const remoteRegistryNames = new Set(registryRes.rows.map((row) => row.name));
+  const missingRegistryNames = files.filter((file) => {
+    const filename = file.replace(/\.sql$/, "");
+    const slug = filename.replace(/^\d{14}_?/, "");
+    return !remoteRegistryNames.has(filename) && !remoteRegistryNames.has(slug);
+  });
+  const unexpectedRegistryNames = [...remoteRegistryNames].filter((name) => !localRegistryNames.has(name));
+  if (missingRegistryNames.length || unexpectedRegistryNames.length) {
+    throw new Error(
+      `Supabase migration registry mismatch: missing=[${missingRegistryNames.join(", ")}], unexpected=[${unexpectedRegistryNames.join(", ")}].`
+    );
+  }
+
   console.log(
-    `  Migration history check: total=${files.length}, applied=${applied.size}, pending=${pendingCount}`
+    `  Migration history check: local=${files.length}, commerceApplied=${applied.size}, pending=${pendingCount}, duplicateFilenameAliases=${legacyAliasRows}, supabaseRegistry=${remoteRegistryNames.size}`
   );
 }
 
@@ -138,7 +189,7 @@ async function main() {
     `POSTGRES_SSL_CA_PATH: ${process.env.POSTGRES_SSL_CA_PATH ? `${process.env.POSTGRES_SSL_CA_PATH} (exists=${fs.existsSync(process.env.POSTGRES_SSL_CA_PATH)})` : "unset"}`
   );
 
-  if (!directUrl && (stage === "pre-migrate" || !poolerUrl)) {
+  if (!directUrl && (stage === "pre-migrate" || stage === "plan" || !poolerUrl)) {
     console.error("BLOCKED: POSTGRES_DIRECT_URL is not configured.");
     console.error("Configure .env.local from .env.example with development Supabase credentials and rerun.");
     process.exit(2);
@@ -146,7 +197,7 @@ async function main() {
 
   const placeholderRegex = /\[YOUR-|your_cryptographically_secure|placeholder/i;
   const activeUrls =
-    stage === "pre-migrate"
+    stage === "pre-migrate" || stage === "plan"
       ? [directUrl]
       : [directUrl, poolerUrl, adminUrl, workerUrl, redisUrl];
 
@@ -156,8 +207,9 @@ async function main() {
     process.exit(2);
   }
 
+  const isMigrationStatusOnly = stage === "pre-migrate" || stage === "plan";
   const targets =
-    stage === "pre-migrate"
+    isMigrationStatusOnly
       ? [["DIRECT (Migration / Session Pooler)", directUrl, "migrator"]]
       : [
           ["DIRECT (Migration / Session Pooler)", directUrl, "migrator"],
@@ -213,8 +265,8 @@ async function main() {
     }
   }
 
-  if (stage === "pre-migrate") {
-    console.log("PASS [pre-migrate] Ready for `npm run db:migrate`.");
+  if (isMigrationStatusOnly) {
+    console.log("PASS [plan] Read-only migration status complete; no migration SQL was executed.");
     return;
   }
 
