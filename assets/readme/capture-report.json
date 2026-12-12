@@ -1,0 +1,130 @@
+{
+  "viewport": {
+    "desktop": "1440x900@2",
+    "mobile": "390x844@2"
+  },
+  "data": "isolated local PGlite; synthetic catalogue; no live integrations",
+  "captured": [
+    {
+      "file": "storefront-desktop.webp",
+      "route": "/",
+      "bytes": 646946
+    },
+    {
+      "file": "hero-stage-01.webp",
+      "route": "/",
+      "bytes": 648208
+    },
+    {
+      "file": "hero-stage-02.webp",
+      "route": "/#hero-02",
+      "bytes": 212562
+    },
+    {
+      "file": "hero-stage-03.webp",
+      "route": "/#hero-03",
+      "bytes": 237714
+    },
+    {
+      "file": "hero-stage-04.webp",
+      "route": "/#hero-04",
+      "bytes": 250902
+    },
+    {
+      "file": "hero-stage-05.webp",
+      "route": "/#hero-05",
+      "bytes": 153158
+    },
+    {
+      "file": "hero-stage-06.webp",
+      "route": "/#hero-06",
+      "bytes": 326504
+    },
+    {
+      "file": "hero-stage-07.webp",
+      "route": "/#hero-07",
+      "bytes": 256148
+    },
+    {
+      "file": "catalogue.webp",
+      "route": "/shop",
+      "bytes": 210114
+    },
+    {
+      "file": "search-and-filters.webp",
+      "route": "/shop?search=trench",
+      "bytes": 202730
+    },
+    {
+      "file": "product-details.webp",
+      "route": "/products/sculptural-silk-trench-coat",
+      "bytes": 262862
+    },
+    {
+      "file": "wishlist.webp",
+      "route": "/wishlist",
+      "bytes": 115244
+    },
+    {
+      "file": "shopping-cart.webp",
+      "route": "/bag",
+      "bytes": 124592
+    },
+    {
+      "file": "checkout.webp",
+      "route": "/checkout",
+      "bytes": 142408
+    },
+    {
+      "file": "customer-authentication.webp",
+      "route": "/account",
+      "bytes": 99178
+    },
+    {
+      "file": "storefront-mobile.webp",
+      "route": "/",
+      "bytes": 183994
+    },
+    {
+      "file": "mobile-navigation.webp",
+      "route": "/#mobile-navigation",
+      "bytes": 37338
+    },
+    {
+      "file": "catalogue-mobile.webp",
+      "route": "/shop",
+      "bytes": 110112
+    },
+    {
+      "file": "product-details-mobile.webp",
+      "route": "/products/sculptural-silk-trench-coat",
+      "bytes": 156592
+    },
+    {
+      "file": "shopping-cart-mobile.webp",
+      "route": "/bag",
+      "bytes": 70258
+    },
+    {
+      "file": "hero-animation.gif",
+      "route": "actual scroll-driven hero frames",
+      "bytes": 2957380
+    },
+    {
+      "file": "zequee-cover.webp",
+      "route": "composed from current desktop and mobile captures",
+      "bytes": 304554
+    }
+  ],
+  "unavailable": [],
+  "administrativeInterface": "not captured because no authenticated admin demonstration identity is available",
+  "heroAnimation": {
+    "frames": 28,
+    "intervalMilliseconds": 100,
+    "capture": "discrete real browser screenshots sampled across scroll positions; not a continuous recording",
+    "resolution": "700x438 per frame"
+  },
+  "productImageReview": "Desktop catalogue first-row photos and all three filtered results displayed after cached-image hydration handling.",
+  "mobileProductDetail": "recaptured from the rebuilt app after responsive label stacking fix",
+  "customerAuthentication": "recaptured from verified signed-out state; no session cookie or account login used"
+}
